@@ -50,7 +50,10 @@ jobs:
             panel-cache-
 
       - name: Run panels (fetch + compute + export JSON)
-        run: python export_snapshot.py
+        run: |
+          # -u：日志实时刷新。首次失败（如申万宏源偶发超时）→ 30 秒后整体重试一次：
+          # 已成功的源已写入 cache，重试时 cached() 直接命中，只补失败的数据源。
+          python -u export_snapshot.py || { echo "!! 首次导出失败，30 秒后重试一次"; sleep 30; python -u export_snapshot.py; }
 
       - name: Commit snapshot
         run: |
