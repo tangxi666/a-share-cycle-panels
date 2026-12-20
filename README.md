@@ -11,10 +11,11 @@ Python 面板 → 云上定时取数计算 → 静态快照 JSON → 手机浏�
 ```
 a-share-cycle-panels/
 ├── cyb_panel.py            # 你的原版面板（未改动一行，可随时用本机最新版覆盖）
-├── export_snapshot.py      # 快照导出器：build() → web/data/cyb.json（零依赖）
+├── export_snapshot.py      # 快照导出器：build() → web/data/cyb.json + web/index.html（零依赖）
 ├── web/
-│   ├── index.html          # 移动端 H5（ECharts 复刻七联图 + verdict 卡 + 指标表）
-│   └── data/cyb.json       # 每日快照（Actions 自动生成并提交）
+│   ├── template.html       # H5 源码模板（改页面改这里；含 <!--SNAPSHOT_DATA--> 占位符）
+│   ├── index.html          # ★ 生成的部署页面：内联当次快照，自包含、不依赖子资源请求
+│   └── data/cyb.json       # 每日快照 JSON（与内联数据同一份，备用/接口化）
 ├── cache/                  # 数据缓存（Actions 会跨次保留，抓取失败时自动兜底）
 ├── tools/
 │   └── pin-github-hosts.ps1  # github.com 不通应急：自动挑可用 IP 写 hosts
@@ -22,10 +23,17 @@ a-share-cycle-panels/
 └── .github/workflows/daily.yml
 ```
 
+> **为什么 index.html 要内联数据**：EdgeOne Pages 默认域名（`*.edgeone.run`/`*.edgeone.site`）
+> 的预览链接带 `eo_tok` 校验参数，仅 3 小时有效，且对子资源请求（fetch data/cyb.json）
+> 同样要求校验 —— 直接 fetch 会被 401 拦截、页面显示"快照加载失败"。
+> 把快照直接嵌进 HTML 后，页面只发一次文档请求（本身就是带校验的入口），彻底绕开该限制。
+> 绑定已备案自定义域名后 fetch 模式同样可用（页面里保留为兜底），双保险。
+
 ## 本地运行
 
 ```bash
-python export_snapshot.py          # 生成/更新 web/data/cyb.json
+python export_snapshot.py          # 生成 web/data/cyb.json + web/index.html（含内联快照）
+# 改页面：改 web/template.html 后重跑上面的命令即可重新生成 index.html
 # 想看 matplotlib 大图：python cyb_panel.py（需要安装 matplotlib）
 ```
 
