@@ -44,6 +44,7 @@ jobs:
           path: |
             panels/cyb/cache
             panels/hs300/cache
+            panels/chem/cache
           key: panel-cache-${{ github.run_id }}
           restore-keys: |
             panel-cache-

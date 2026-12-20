@@ -9,6 +9,7 @@
 |---|---|---|---|---|
 | 宽基 | 创业板指 | `panels/cyb/` | 399006 | top / warn / watch / mid / heavy / buy / diverge / conflict … |
 | 宽基 | 沪深300 | `panels/hs300/` | 000300 | warn / watch / deep / heavy / buy / low / mid / none |
+| 周期 | 基础化工 | `panels/chem/` | 801030（申万一级） | bottom / reduce / top / mid / na（PB 分位 × 化工PPI 分位） |
 
 访问入口：`web/index.html` 是 **总览页**（宽基 / 周期 两个主题 → 按钮跳转各面板页面）。
 
@@ -21,8 +22,12 @@ a-share-cycle-panels/
 │   │   ├── cyb_panel.py           #     原版计算脚本（未改动一行）
 │   │   ├── adapter.py             #     build() → 快照 JSON 的格式转换（不含计算）
 │   │   └── template.html          #     该面板的 H5 模板（含 <!--SNAPSHOT_DATA--> 占位符）
-│   └── hs300/                     #   沪深300面板（同上三件套）
-│       ├── hs300_panel.py
+│   ├── hs300/                     #   沪深300面板（同上三件套）
+│   │   ├── hs300_panel.py
+│   │   ├── adapter.py
+│   │   └── template.html
+│   └── chem/                      #   基础化工面板（同上三件套）
+│       ├── chem_panel.py
 │       ├── adapter.py
 │       └── template.html
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
@@ -30,9 +35,11 @@ a-share-cycle-panels/
 │   ├── index.html                 #   总览页（手写静态：宽基/周期主题 + 按钮）
 │   ├── cyb.html                   #   ★ 生成：创业板指自包含面板页（内联快照）
 │   ├── hs300.html                 #   ★ 生成：沪深300自包含面板页（内联快照）
+│   ├── chem.html                  #   ★ 生成：基础化工自包含面板页（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── cyb.json
-│       └── hs300.json
+│       ├── hs300.json
+│       └── chem.json
 ├── edgeone.json                   # 钉死输出目录 web（优先级高于控制台设置）
 ├── tools/pin-github-hosts.ps1     # github.com 不通应急：自动挑可用 IP 写 hosts
 ├── .githooks/pre-push             # push 前自动跑上面那个脚本
@@ -51,6 +58,7 @@ python export_snapshot.py          # 遍历 panels/：生成 web/data/<id>.json 
 # 单面板命令行调试（需要 matplotlib 才出图）：
 python panels/cyb/cyb_panel.py
 python panels/hs300/hs300_panel.py
+python panels/chem/chem_panel.py
 ```
 
 然后浏览器打开 `web/index.html` 即可（本地 `python -m http.server` 更佳）。
@@ -101,6 +109,11 @@ python panels/hs300/hs300_panel.py
   `cached()` 会自动用前一天缓存补位，不影响出结论；也可本地跑完 `export_snapshot.py` 再 push。
 - **Windows 本地跑提示 SSL 证书错误**（`CERTIFICATE_VERIFY_FAILED`）：个别网络/CA 环境对
   legulegu 的证书链校验不过。修复：`pip install pip-system-certs`（或给 urllib 配 certifi）。
+- **国家统计局（data.stats.gov.cn）**：化工 PPI 与辅助指标走统计局 V2.0 接口。本机 Python 若报
+  `CERTIFICATE_VERIFY_FAILED`，同属本机证书链问题（curl / Actions 正常），不影响云端定时任务。
+  面板 `cached()` 在抓取失败时沿用旧缓存（各面板 `panels/<id>/cache/`，Actions 跨次缓存）。
+- 化工面板 `chem_panel.py` 里的 `fetch()` 在分页抓取失败时会直接放弃本次更新（防月份断层）；
+  `chem_aux` 辅助指标仅展示，缺失不影响档位。
 - 快照很小（~25 KB/面板），手机流量可忽略；页面自带 localStorage 离线兜底（仅 cyb 页保留 fetch 兜底）。
 - 每个面板的判定逻辑全部在各自 `<id>_panel.py` 的 `judge()` 内，快照里的 `verdict` 原样透传，
   页面端**不做任何指标计算**（仅按阈值展示文案，与面板表格口径逐条一致）。
