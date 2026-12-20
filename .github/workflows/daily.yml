@@ -37,24 +37,27 @@ jobs:
           python-version: "3.12"
 
       # 恢复上次的数据缓存：乐咕等源偶尔抽风时，cached() 会自动沿用旧缓存
+      # 每个面板有自己独立的 cache 目录（panels/<id>/cache）
       - name: Restore data cache
         uses: actions/cache@v4
         with:
-          path: cache
+          path: |
+            panels/cyb/cache
+            panels/hs300/cache
           key: panel-cache-${{ github.run_id }}
           restore-keys: |
             panel-cache-
 
-      - name: Run panel (fetch + compute + export JSON)
+      - name: Run panels (fetch + compute + export JSON)
         run: python export_snapshot.py
 
       - name: Commit snapshot
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # index.html 由 export_snapshot.py 从 template.html 重新生成（内联最新快照），
-          # 与 web/data/cyb.json 一起提交；当日快照未变时两者都不会变。
-          git add web/data web/index.html
+          # export_snapshot.py 会重新生成每个面板的自包含页面（web/<id>.html）
+          # 与 web/data/<id>.json，并把总览页 web/index.html 一并纳入提交。
+          git add web
           if git diff --cached --quiet; then
             echo "快照无变化（节假日/非交易日），跳过 commit"
           else
