@@ -51,12 +51,16 @@ jobs:
             panels/baijiu/cache
             panels/shipping/cache
             panels/aluminum/cache
+            panels/dividend/data
           key: panel-cache-${{ github.run_id }}
           restore-keys: |
             panel-cache-
 
       - name: Run panels (fetch + compute + export JSON)
         run: |
+          # 红利面板静态输入来自仓库（nav_515180.csv / valuation_monthly.csv）：
+          # 防止 actions/cache 恢复的旧缓存覆盖刚提交的新版本。
+          git checkout -- panels/dividend/data/nav_515180.csv panels/dividend/data/valuation_monthly.csv
           # -u：日志实时刷新。首次失败（如申万宏源偶发超时）→ 30 秒后整体重试一次：
           # 已成功的源已写入 cache，重试时 cached() 直接命中，只补失败的数据源。
           python -u export_snapshot.py || { echo "!! 首次导出失败，30 秒后重试一次"; sleep 30; python -u export_snapshot.py; }

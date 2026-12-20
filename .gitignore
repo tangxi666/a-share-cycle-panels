@@ -2,3 +2,12 @@ cache/
 out/
 __pycache__/
 *.pyc
+
+# 红利面板行情缓存（运行时写入，不入库；静态输入 nav_515180.csv / valuation_monthly.csv 需要入库）
+panels/dividend/data/515180.csv
+panels/dividend/data/000922.csv
+panels/dividend/data/399998.csv
+panels/dividend/data/000928.csv
+panels/dividend/data/399986.csv
+panels/dividend/data/000001.csv
+panels/dividend/data/JM0.csv

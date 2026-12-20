@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>红利ETF 515180 · 买点 / 卖点</title>
+<style>
+:root{
+  --red:#C0392B; --deep-red:#B22222; --green:#1B7A3F; --purple:#7B2D8E;
+  --blue:#1F4FBF; --orange:#D68910; --ink:#1c1e21; --muted:#8a8f98;
+  --bg:#f6f7f9; --card:#ffffff; --line:#e8eaee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+#app{max-width:720px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:16px 2px 10px;position:sticky;top:0;background:var(--bg);z-index:10}
+header .h-title{font-size:18px;font-weight:700}
+header .h-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:7px 12px;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;white-space:nowrap}
+.btn:active{background:#eef0f3}
+.h-actions{display:flex;gap:6px;flex-shrink:0}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;color:#fff;
+  font-size:13px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:15px;margin-bottom:13px}
+.card h2{font-size:15px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.card h2 .tag{font-size:11px;font-weight:500;color:var(--muted)}
+.verdict-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.verdict-text{font-size:13.5px;color:#3d4046;margin-top:8px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+@media(min-width:560px){.hero{grid-template-columns:repeat(3,1fr)}}
+.stat{background:#f8f9fb;border:1px solid #eef0f3;border-radius:11px;padding:9px 11px}
+.stat .k{font-size:11.5px;color:var(--muted);line-height:1.5}
+.stat .v{font-size:19px;font-weight:700;margin-top:1px}
+.stat .v small{font-size:14px;font-weight:500;color:var(--muted)}
+.stat .s{font-size:11.5px;color:#7b8088;margin-top:2px;line-height:1.55}
+.buy{color:var(--red)} .sell{color:var(--green)} .neu{color:#455a64}
+.warn-box{margin-top:10px;font-size:12.5px;color:#8a5a00;background:#fff6e5;
+  border:1px solid #f3dfb5;border-radius:10px;padding:8px 11px;line-height:1.7}
+.stale-box{margin-bottom:12px;font-size:13px;color:#8a4b00;background:#fff3e0;
+  border-left:4px solid #fb8c00;border-radius:0 10px 10px 0;padding:10px 12px;line-height:1.75}
+.sig{border-left:4px solid #ccc;padding:10px 12px;margin:8px 0;background:#fafbfc;
+  border-radius:0 8px 8px 0}
+.sig.b{border-color:var(--red);background:#fdf4f4}
+.sig.s{border-color:var(--green);background:#f3f8f3}
+.sig .t{font-weight:700;font-size:14px}
+.sig .d{font-size:12.5px;color:#586069;margin-top:2px;line-height:1.7}
+.sig .det{margin-top:6px;padding:6px 9px;background:#fff8e1;border-left:3px solid #f9a825;
+  border-radius:0 5px 5px 0;font-size:12.5px;color:#5d4037;line-height:1.7}
+.sig .h{font-size:11.5px;color:#4a4e55;margin-top:6px;background:#fff;
+  display:inline-block;padding:3px 9px;border-radius:10px;border:1px solid #e0e6ec;line-height:1.6}
+.none{background:#f7f9fb;border-left:4px solid #b0bec5;padding:10px 12px;
+  border-radius:0 8px 8px 0;color:#546e7a;font-size:13.5px}
+.subhead{font-size:12px;color:var(--muted);margin:13px 0 3px}
+.ongoing{margin-top:8px;padding:9px 11px;background:#f4f5f6;border-left:3px solid #b0bec5;
+  border-radius:0 7px 7px 0;font-size:12.5px;color:#6b7480;line-height:1.75}
+.sup{background:#f3f6f8;border-left:3px solid #90a4ae;border-radius:0 7px 7px 0;
+  padding:9px 11px;margin:8px 0;font-size:12.5px;color:#546e7a;line-height:1.75}
+.hint .t{font-weight:600;color:#546e7a}
+.badge-sm{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;
+  margin-left:6px;vertical-align:1px}
+.b1{background:#eceff1;color:#546e7a}
+.b2{background:#fff3e0;color:#e65100}
+.b3{background:#ffebee;color:#c62828}
+.val-grid{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.val-grid .lab{font-size:11.5px;color:var(--muted)}
+.val-grid .big{font-size:22px;font-weight:700;line-height:1.3}
+.val-grid .mid{font-size:17px;font-weight:700;line-height:1.4}
+.val-grid .fine{font-size:11px;color:#9aa0a8;line-height:1.5}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid #f0f1f4;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500;font-size:11.5px;background:#f8f9fb}
+tr:last-child td{border-bottom:none}
+tr.hl td{background:#fff8e1;font-weight:600}
+tr.buyrow td:first-child{color:#c62828}
+tr.sellrow td:first-child{color:#2e7d32}
+.good{color:var(--green);font-weight:700}
+.bad{color:var(--red);font-weight:700}
+.stats-tbl{min-width:680px}
+.val-tbl{min-width:380px}
+.svg-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.svg-wrap svg{min-width:760px;width:100%;height:auto;display:block}
+.legend{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.7}
+.note{font-size:12px;color:#78868f;margin-top:8px;line-height:1.8}
+code{background:#eceff1;padding:1px 5px;border-radius:3px;font-size:12px}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:6px 0 30px;line-height:1.85}
+.state{padding:60px 0;text-align:center;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title">红利ETF 515180 · 买点 / 卖点 <span id="h-badge"></span></div>
+      <div class="h-sub" id="h-sub">加载中…</div>
+    </div>
+    <div class="h-actions">
+      <a class="btn" href="index.html">← 总览</a>
+      <button class="btn" onclick="location.reload()">刷新</button>
+    </div>
+  </header>
+  <main id="main"><div class="state">正在读取快照…</div></main>
+  <footer id="foot"></footer>
+</div>
+
+<!--SNAPSHOT_DATA-->
+<script>
+"use strict";
+
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fx = (v, d = 2) => (v == null ? "—" : (v >= 0 ? "+" : "") + Number(v).toFixed(d) + "%");
+const fnum = (v, d = 2) => (v == null ? "—" : Number(v).toFixed(d));
+const f0 = v => (v == null ? "—" : Math.round(v) + "%");
+const intOr = (v, alt) => (v == null ? alt : String(Math.round(v)));
+
+const STATE_COLOR = {"有买点":"#C0392B", "有卖点":"#1B7A3F", "无信号":"#7d8792"};
+
+function sigCard(x){
+  const isBuy = x.dir === "buy";
+  const lvl = ({弱:1, 中:2, 强:3})[x.strength] || 1;
+  const hist = `历史参考：独立触发过 ${x.hist_ev} 次，后续60日均值 <b>${fx(x.hist60)}</b>，`
+    + `胜率 <b>${x.hist_win == null ? "—" : Math.round(x.hist_win) + "%"}</b>`
+    + (x.sparse ? `　<b style="color:#c62828">⚠ 样本少，仅供参考</b>` : "");
+  return `<div class="sig ${isBuy ? "b" : "s"}">
+    <div class="t ${isBuy ? "buy" : "sell"}">${isBuy ? "▲ 买点" : "▼ 卖点"}：${esc(x.name)}`
+    + `<span class="badge-sm b${lvl}">${esc(x.strength)}信号</span></div>
+    <div class="d">${x.desc || ""}</div>`
+    + (x.detail ? `<div class="det">${x.detail}</div>` : "")
+    + `<div class="h">${hist}</div>
+  </div>`;
+}
+
+function signalBlock(items, side){
+  if (!items || !items.length) {
+    return `<div class="none">今日<b>无${side === "buy" ? "买点" : "卖点"}</b>触发</div>`;
+  }
+  return items.map(sigCard).join("");
+}
+
+function ongoingBlock(list){
+  if (!list || !list.length) return "";
+  return list.map(o => {
+    if (o.id === "band_ongoing") {
+      return `<div class="ongoing"><b>仍在压力带内</b>：当下价格位于压力带 `
+        + `<b>${fnum(o.lo, 3)} ~ ${fnum(o.hi, 3)}</b>（${intOr(o.n, "—")} 次触及）内，`
+        + `已连续 <b>${intOr(o.days, "—")}</b> 个交易日。进入压力带当天已给出提示，`
+        + `今日<b>不重复提示</b>——这里仅陈述状态。</div>`;
+    }
+    return `<div class="ongoing"><b>仍在偏离区</b>：年线偏离 <b>${fx(o.bias)}</b>，`
+      + `已连续 <b>${intOr(o.days, "—")}</b> 个交易日处于 10% 上方。`
+      + `卖点只在首次上穿当天计入，今日<b>不重复报卖</b>——此前已提示的那次卖点仍有效。`
+      + `这里仅陈述状态。</div>`;
+  }).join("");
+}
+
+function suppressedBlock(list){
+  if (!list || !list.length) return "";
+  const names = list.map(x => esc(x.name)).join("、");
+  return `<div class="sup"><b>卖点优先</b>：今日另有 ${list.length} 个买点条件成立（${names}），`
+    + `因卖出优先原则未予显示。卖出后等待更低位置再考虑买入。</div>`;
+}
+
+function hintBlock(list){
+  if (!list || !list.length) return "";
+  const items = list.map(h => `<div class="sig hint" style="border-color:#b0bec5;background:#f7f9fb">
+    <div class="t neu">ℹ ${esc(h.name)}</div>
+    <div class="d">${h.desc || ""}</div>`
+    + (h.detail ? `<div class="det">${h.detail}</div>` : "")
+    + `<div class="h">历史：触发 ${intOr(h.hist_ev, "—")} 次，后续20日均值 `
+    + `<b>${fx(h.hist20)}</b>，60日均值 <b>${fx(h.hist60)}</b></div>
+  </div>`).join("");
+  return `<div class="subhead">— 提示（不计入买卖点）—</div>${items}`;
+}
+
+function valBlock(val, valtab){
+  if (!val) {
+    return `<div class="card"><h2>估值背景（月频 · 中证红利 PE）<span class="tag">辅助参考</span></h2>
+      <div class="note" style="margin-top:0">估值数据缺失（valuation_monthly.csv 未找到）</div></div>`;
+  }
+  const zone = val.zone || "—";
+  const cls = zone === "便宜区" ? "buy" : (zone === "偏贵区" ? "sell" : "neu");
+  const zkey = {"便宜区":"便宜", "中性区":"中性", "偏贵区":"偏贵"}[zone] || "";
+  let rows = "";
+  if (valtab && valtab.length) {
+    rows = `<div class="tbl-wrap" style="margin-top:10px"><table class="val-tbl">
+      <thead><tr><th>PE 区间</th><th>月份数</th><th>未来12月</th><th>12月胜率</th></tr></thead><tbody>`
+      + valtab.map(r => {
+        const hl = zkey && String(r["PE 区间"]).includes(zkey) ? ` class="hl"` : "";
+        const v12 = r["未来12月%"];
+        const wr = r["12月胜率%"];
+        return `<tr${hl}><td>${esc(r["PE 区间"])}</td><td>${r["月份数"]}</td>`
+          + `<td class="${v12 == null ? "" : (v12 >= 0 ? "good" : "bad")}">${v12 == null ? "—" : fx(v12)}</td>`
+          + `<td>${wr == null ? "—" : Math.round(wr) + "%"}</td></tr>`;
+      }).join("") + `</tbody></table></div>`;
+  }
+  return `<div class="card">
+    <h2>估值背景（月频 · 中证红利 PE）<span class="tag">辅助参考，不参与买卖判定</span></h2>
+    <div class="val-grid">
+      <div><div class="lab">PE(TTM)</div>
+        <div class="big ${cls}">${fnum(val.pe)}</div>
+        <div class="fine">${esc(val.date)}　历史分位 ${fnum(val.pe_hist_pct, 1)}%</div></div>
+      <div><div class="lab">盈利收益率利差</div>
+        <div class="mid">${fnum(val.spread)}%</div>
+        <div class="fine">1/PE ${fnum(val.ey)}% − 10Y国债 ${fnum(val.bond10)}%</div></div>
+      <div><div class="lab">成交额占全指</div>
+        <div class="mid">${fnum(val.crowd)}%</div>
+        <div class="fine">拥挤度（回测不稳定，仅参考）</div></div>
+      <div style="flex:1;min-width:190px"><div class="lab">判定</div>
+        <div class="mid ${cls}">${esc(zone)}</div>
+        <div class="fine">${esc(val.note)}</div></div>
+    </div>
+    ${rows}
+    <div class="note">统计区间 ${val.n_months} 个月（2011-07 起，中证红利 PE 数据的起点）。
+    中证红利 PE 历史区间 ${fnum(val.pe_min)}~${fnum(val.pe_max)}，中位 ${fnum(val.pe_median)}。</div>
+  </div>`;
+}
+
+function statsTable(stats){
+  if (!stats || !stats.length) return `<div class="none">暂无统计数据</div>`;
+  const rows = stats.map(r => {
+    const isBuy = r["方向"] === "买点";
+    const v60 = r["后续60日%"];
+    const good = v60 != null && (isBuy ? v60 > 0 : v60 < 0);
+    const wr = r["60日胜率%"];
+    const wrGood = wr != null && (isBuy ? wr >= 60 : wr <= 40);
+    const ev = r["独立次数"];
+    const sparse = ev < 10 ? " ⚠" : "";
+    return `<tr class="${isBuy ? "buyrow" : "sellrow"}">
+      <td>${esc(r["信号"])}</td><td>${esc(r["方向"])}</td><td>${esc(r["强度"])}</td>
+      <td>${ev}${sparse}</td>
+      <td>${fx(r["后续20日%"])}</td>
+      <td class="${v60 == null ? "" : (good ? "good" : "bad")}">${fx(v60)}</td>
+      <td>${fx(r["后续120日%"])}</td>
+      <td class="${wr == null ? "" : (wrGood ? "good" : "bad")}">${wr == null ? "—" : Math.round(wr) + "%"}</td>
+      <td>${r["20日均回撤%"] == null ? "—" : fx(r["20日均回撤%"])}</td>
+      <td>${f0(r["20日跌超3%概率"])}</td>
+    </tr>`;
+  }).join("");
+  return `<div class="tbl-wrap"><table class="stats-tbl">
+    <thead><tr><th>信号</th><th>方向</th><th>强度</th><th>独立事件</th>
+    <th>后续20日</th><th>后续60日</th><th>后续120日</th><th>60日上涨率</th>
+    <th>20日均回撤</th><th>20日跌&gt;3%</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+
+function render(snap){
+  const c = snap.cur || {};
+  const vd = snap.verdict || {};
+  const th = snap.thresholds || {};
+  const state = vd.state || "无信号";
+  const col = STATE_COLOR[state] || "#7d8792";
+
+  document.getElementById("h-badge").innerHTML =
+    `<span class="badge" style="background:${col}">${esc(state)}</span>`;
+  document.getElementById("h-sub").textContent =
+    `${snap.index.name} ${snap.index.code} · 数据截至 ${c.asof} · 更新于 ${snap.generated_at}`;
+
+  const stale = c.is_stale ? `<div class="stale-box">⚠ <b>数据可能不是最新的</b>：最后交易日 `
+    + `${esc(c.asof)}，距今 ${c.lag_days == null ? "?" : c.lag_days} 天。`
+    + ((c.stale_keys && c.stale_keys.length) ? `（连接失败改用缓存：${esc(c.stale_keys.join("、"))}）` : "")
+    + ` 请检查网络后重跑。</div>` : "";
+
+  const rsiCls = (c.rsi6 != null && c.rsi6 >= th.rsi6_sell) ? "sell"
+    : ((c.rsi6 != null && c.rsi6 <= th.rsi6_buy) ? "buy" : "neu");
+  const biasCls = (c.bias || 0) < 0 ? "buy" : ((c.bias || 0) >= 15 ? "sell" : "neu");
+  const wkpos = c.wma60_ok
+    ? (c.adj_px > c.wma60 ? "周MA60 上方" : "周MA60 下方") : "周MA60 数据不足";
+  const z = snap.valuation && snap.valuation.zone;
+  const zCls = z === "便宜区" ? "buy" : (z === "偏贵区" ? "sell" : "neu");
+
+  const hero = `<div class="card">
+    <div class="verdict-top">
+      <span class="badge" style="background:${col}">${esc(state)}</span>
+      <span style="font-size:12.5px;color:var(--muted)">数据截至 ${esc(c.asof)}　收盘 `
+      + `${fnum(c.px, 3)}（复权 ${fnum(c.adj_px, 3)}）</span>
+    </div>
+    <div class="verdict-text">今日结论：<b style="color:${col}">${esc(state)}</b>`
+    + (snap.valuation ? `　｜　估值背景：<b class="${zCls}">${esc(snap.valuation.zone)}</b>`
+       + `（PE ${fnum(snap.valuation.pe)}）` : "")
+    + `　｜　位置状态：<b>${esc(c.regime)}</b></div>
+    <div class="hero">
+      <div class="stat">
+        <div class="k">RSI6 / RSI24（买≤${th.rsi6_buy}/≤${th.rsi24_buy}，卖≥${th.rsi6_sell}/≥${th.rsi24_sell}）</div>
+        <div class="v ${rsiCls}">${fnum(c.rsi6, 1)}<small> / </small>${fnum(c.rsi24, 1)}</div>
+        <div class="s">RSI14 ${fnum(c.rsi, 1)}（仅展示）</div>
+      </div>
+      <div class="stat">
+        <div class="k">年线偏离（MA250 ${fnum(c.ma250, 3)}）</div>
+        <div class="v ${biasCls}">${fx(c.bias, 1)}</div>
+        <div class="s">卖1 阈值：首次 ≥ ${th.bias_sell}%（四舍五入）</div>
+      </div>
+      <div class="stat">
+        <div class="k">周线位置</div>
+        <div class="v neu" style="font-size:15px">${wkpos}</div>
+        <div class="s">MA60 ${c.wma60_ok ? fnum(c.wma60, 3) : "—"} / MA90 ${c.wma90_ok ? fnum(c.wma90, 3) : "—"} / MA120 ${c.wma120_ok ? fnum(c.wma120, 3) : "—"}${c.wma120_ok ? "" : "（周线窗口未满）"}</div>
+        <div class="s">最低 ${fnum(c.low_adj, 3)}　探破60/90/120：${c.touch60 ? 1 : 0}/${c.touch90 ? 1 : 0}/${c.touch120 ? 1 : 0}</div>
+      </div>
+      <div class="stat">
+        <div class="k">位置状态（描述性，不预测）</div>
+        <div class="v neu" style="font-size:16px">${esc(c.regime)}</div>
+        <div class="s">ER ${fnum(c.er, 2)}　仅描述当前位置</div>
+      </div>
+      <div class="stat">
+        <div class="k">煤炭/银行 250日分位</div>
+        <div class="v neu">${fnum(c.coal_hi, 0)}<small> / </small>${fnum(c.bank_hi, 0)}</div>
+        <div class="s">20日动量 ${fx(c.coal_mom, 1)} / ${fx(c.bank_mom, 1)}</div>
+      </div>
+      <div class="stat">
+        <div class="k">今日信号计数</div>
+        <div class="v neu">${vd.buy_n || 0}<small> 买 </small>· ${vd.sell_n || 0}<small> 卖</small></div>
+        <div class="s">卖点优先：有卖点时不显示买点</div>
+      </div>
+    </div>
+  </div>`;
+
+  const today = snap.today || [];
+  const buys = today.filter(x => x.dir === "buy");
+  const sells = today.filter(x => x.dir === "sell");
+  const signalCard = `<div class="card">
+    <h2>今日信号 <span class="tag">数据截至 ${esc(c.asof)} 收盘</span></h2>
+    <div style="font-size:14px;margin-bottom:6px">结论：<b style="color:${col}">${esc(state)}</b></div>
+    <div class="subhead">— 买点 —</div>
+    ${signalBlock(buys, "buy")}
+    ${suppressedBlock(snap.suppressed)}
+    <div class="subhead">— 卖点 —</div>
+    ${signalBlock(sells, "sell")}
+    ${ongoingBlock(snap.ongoing)}
+    ${hintBlock(snap.hints)}
+    <div class="note">「强度」只描述该信号自身的历史可靠性（弱/中/强），<b>不是仓位建议</b>。仓位由您自行决定。</div>
+  </div>`;
+
+  const chartCard = `<div class="card">
+    <h2>价格与买点分布 <span class="tag">复权口径 · 2022-01 起</span></h2>
+    <div class="svg-wrap">${snap.svg || ""}</div>
+    <div class="legend">红点为历史买点触发位置（按独立事件首日标注）——可直观看到它们大多落在阶段低位。
+    口径已用净值修正分红缺口（减法式前复权）。</div>
+  </div>`;
+
+  const few = snap.few || [];
+  const fewNote = few.length
+    ? `<b>样本提醒</b>：${few.map(f => `${esc(f.name)} 仅 ${f.ev} 次`).join("、")}，样本很少，胜率 100% 不代表必然。`
+    : `<b>样本提醒</b>：所有信号独立事件均 ≥ ${th.sample_min} 次。`;
+
+  const statsCard = `<div class="card">
+    <h2>各信号历史表现 <span class="tag">买点看正收益 · 卖点看负收益</span></h2>
+    ${statsTable(snap.stats)}
+    <div class="note">
+      · 统计区间：${esc(th.bt_start || "2020-03")} ~ ${esc(c.asof)}，复权价计算，60日≈3个月、120日≈半年。<br>
+      · 「独立事件」= 该信号被独立触发的次数（连续多日触发只算 1 次）。
+        这是判断样本是否足够的<b>唯一正确口径</b>——按"触发天数"计数会把一次事件放大多倍。<br>
+      · 买点看后续收益为正、卖点看后续收益为负，才算"有效"，表中绿色标出。<br>
+      · ${fewNote}<br>
+      · <b>关于"市场状态"</b>：复核显示用当期指标预测"未来是单边还是震荡"基本做不到
+        （7 个指标 × 4 个窗口，相关系数全部在 ±0.22 内）。因此该标签只用于描述<b>当前位置</b>
+        （偏热/偏冷/中性），<b>不作为买卖依据</b>。
+    </div>
+  </div>`;
+
+  document.getElementById("main").innerHTML =
+    stale + hero + valBlock(snap.valuation, snap.valtab) + signalCard + chartCard + statsCard;
+
+  document.getElementById("foot").innerHTML =
+    `买点（8 条，均要求短期在跌=价格同时低于5日/10日均价）：周线跌破周MA60/90/120 · 盘中探破周MA60/90/120 · `
+    + `短期急跌 RSI6≤${th.rsi6_buy} 且 RSI24≤${th.rsi24_buy} · 20日跌幅≥${th.etf_drop}%（四舍五入）<br>`
+    + `卖点（3 条）：年线偏离首次≥${th.bias_sell}%（四舍五入，仅首日） · 20日涨幅≥${th.mom20_sell}% 或 30日涨幅≥${th.mom30_sell}%（四舍五入） · `
+    + `RSI6≥${th.rsi6_sell} 且 RSI24≥${th.rsi24_sell} 且 偏离≥${th.bias_combo}%<br>`
+    + `提示（不计入买卖）：煤炭+银行 20日双涨 &gt; ${th.sect_mom}% · 震荡上沿压力带（ER120&lt;${th.er_range}）<br>`
+    + `数据：新浪财经（515180/指数/焦煤）· 基金公告（分红明细，用于减法式前复权）· 中证指数官网（中证红利 PE/收盘/成交额）· 乐咕乐股（10Y国债）<br>`
+    + `每个交易日 15:10 自动更新（非周末）　｜　本面板仅为量化研究工具，不构成投资建议`;
+}
+
+function renderErr(){
+  document.getElementById("main").innerHTML =
+    `<div class="state">快照数据缺失：请稍后重试<br><br>
+     <button class="btn" onclick="location.reload()">重新加载</button></div>`;
+}
+
+if (window.INLINE_SNAPSHOT) {
+  render(window.INLINE_SNAPSHOT);
+} else {
+  renderErr();
+}
+</script>
+</body>
+</html>

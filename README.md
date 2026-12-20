@@ -16,8 +16,9 @@
 | 周期 | 白酒 | `panels/baijiu/` | 399997（中证指数） | bottom / mid / reduce / top / na（PB 扩张分位 × 白酒PPI 同比；顶部需连续 2 月确认） |
 | 周期 | 航运（中远海控） | `panels/shipping/` | 601919（个股） | bottom / mid / top / na（PB 分位 × 单季营收同比分位） |
 | 周期 | 电解铝 | `panels/aluminum/` | 850551（申万三级「铝」） | bottom_c / bottom_w / mid / top_w / top_c / na（PB 扩张分位 + 连续 2 月确认） |
+| 红利 | 515180（红利ETF） | `panels/dividend/` | 515180（ETF） | buy / sell / none（8 买点 + 3 卖点 + 2 提示，日频做T时机；卖点优先） |
 
-访问入口：`web/index.html` 是 **总览页**（宽基 / 周期 两个主题 → 按钮跳转各面板页面）。
+访问入口：`web/index.html` 是 **总览页**（宽基 / 周期 / 红利 三个主题 → 按钮跳转各面板页面）。
 
 ## 项目结构
 
@@ -56,10 +57,17 @@ a-share-cycle-panels/
 │       ├── shipping_panel.py
 │       ├── adapter.py
 │       └── template.html
-│   └── aluminum/                   #   电解铝面板（同上三件套）
-│       ├── aluminum_panel.py
+│   ├── aluminum/                   #   电解铝面板（同上三件套）
+│   │   ├── aluminum_panel.py
+│   │   ├── adapter.py
+│   │   └── template.html
+│   └── dividend/                   #   红利ETF 515180 做T买点/卖点面板
+│       ├── dividend_515180.py      #     原版计算脚本（未改动一行）
 │       ├── adapter.py
-│       └── template.html
+│       ├── template.html
+│       └── data/                   #     静态输入（入库）+ 行情 CSV 缓存（不入库，走 Actions cache）
+│           ├── nav_515180.csv      #       分红明细（除息日/每份金额，减法式前复权用）
+│           └── valuation_monthly.csv #     中证红利 PE / 10Y国债 / 成交额占全指（月度，2011-07 起）
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
 ├── web/                           # 部署目录（EdgeOne 输出目录 = web）
 │   ├── index.html                 #   总览页（手写静态：宽基/周期主题 + 按钮）
@@ -72,6 +80,7 @@ a-share-cycle-panels/
 │   ├── baijiu.html                #   ★ 生成：白酒自包含面板页（内联快照）
 │   ├── shipping.html              #   ★ 生成：航运（中远海控）自包含面板页（内联快照）
 │   ├── aluminum.html              #   ★ 生成：电解铝自包含面板页（内联快照）
+│   ├── dividend.html              #   ★ 生成：红利ETF 515180 自包含面板页（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── cyb.json
 │       ├── hs300.json
@@ -81,8 +90,10 @@ a-share-cycle-panels/
 │       ├── paper.json
 │       ├── baijiu.json
 │       ├── shipping.json
-│       └── aluminum.json
+│       ├── aluminum.json
+│       └── dividend.json
 ├── edgeone.json                   # 钉死输出目录 web（优先级高于控制台设置）
+├── tools/build_dividend_inputs.py # 重建红利面板两个静态输入（分红明细 / 估值月度表）
 ├── tools/pin-github-hosts.ps1     # github.com 不通应急：自动挑可用 IP 写 hosts
 ├── .githooks/pre-push             # push 前自动跑上面那个脚本
 └── .github/workflows/daily.yml    # 每个交易日 15:10 自动跑全部面板
@@ -107,6 +118,8 @@ python panels/paper/paper_panel.py
 python panels/baijiu/baijiu_panel.py
 python panels/shipping/shipping_panel.py
 python panels/aluminum/aluminum_panel.py
+python panels/dividend/dividend_515180.py
+# 更新红利面板静态输入（分红/估值）：python tools/build_dividend_inputs.py
 ```
 
 然后浏览器打开 `web/index.html` 即可（本地 `python -m http.server` 更佳）。
@@ -203,6 +216,22 @@ python panels/aluminum/aluminum_panel.py
   > 运维注：**电解铝首轮缓存已随仓库内置**（`panels/aluminum/cache/*.json`，`git add -f` 强行入库）。
   > SHFE 仓单 145 个月在 GitHub runner 冷抓约 28 分钟（每次请求 ~2s 且月末遇周末/假期要回退重试）；
   > Actions 首次成功后会写入自己的 cache（panel-cache-*），之后每天只补当月/上月，几秒到几十秒。
+- **红利面板（红利ETF 515180 · 做T买点/卖点）**：不是周期档位判断，而是日频「今天有没有买点/卖点」；
+  逻辑全在 `panels/dividend/dividend_515180.py`（原样放入）。
+  - 买点 8 条（均要求短期在跌＝同时低于 5/10 日均价）：周线跌破周MA60/90/120、盘中探破周MA60/90/120、
+    RSI6≤20 且 RSI24≤40、ETF 自身 20 日跌幅≥5%（四舍五入）；
+    卖点 3 条：年线偏离首次≥10%（四舍五入，仅上穿首日）、20 日涨幅≥10% 或 30 日涨幅≥12%（四舍五入）、
+    RSI6≥80 且 RSI24≥65 且年线偏离≥8%；提示 2 条（不计入买卖）：煤炭+银行 20 日双涨>3%、
+    震荡压力带（ER120<0.10 且进入分形高点聚类区间首日）。
+  - 卖点优先：有卖点当天不显示买点，被压制的买点在页面注明；仍在偏离区/仍在压力带内仅显示灰色状态。
+    统计按「独立事件」（连续触发算 1 次），样本 <10 次标注样本少。
+  - 两个静态输入（已入库，可用 `python tools/build_dividend_inputs.py` 重建）：
+    `nav_515180.csv`（天天基金 F10 分红 7 次，除息日 + 每份金额，减法式前复权）；
+    `valuation_monthly.csv`（中证指数官网 000922 滚动市盈率/收盘/成交额 ÷ 000985 成交额（成交额占全指）
+    + 乐咕 10Y 国债月度，2011-07 起；估值只做背景展示，不参与买卖判定，建议每月重建一次）。
+  - 行情缓存 CSV（515180/000922/… 由面板运行时写入 `panels/dividend/data/`）**不入库**（避免 git 检出把
+    mtime 刷新成"刚抓的新数据"）；改走 Actions cache（`panels/dividend/data`），运行前 workflow 会
+    `git checkout --` 恢复两个静态输入，防止旧缓存覆盖仓库新版本。本地调试后缓存文件也不会被 git 提交。
 - 快照很小（~25 KB/面板），手机流量可忽略；页面自带 localStorage 离线兜底（仅 cyb 页保留 fetch 兜底）。
 - 每个面板的判定逻辑全部在各自 `<id>_panel.py` 的 `judge()` 内，快照里的 `verdict` 原样透传，
   页面端**不做任何指标计算**（仅按阈值展示文案，与面板表格口径逐条一致）。
