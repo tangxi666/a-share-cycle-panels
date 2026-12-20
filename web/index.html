@@ -358,15 +358,28 @@ function renderErr(){
      <button class="btn" onclick="location.reload()">重新加载</button></div>`;
 }
 
-/* ---------------- 加载（含离线兜底） ---------------- */
+/* ---------------- 加载（含离线兜底） ----------------
+   注意 EdgeOne Pages 预览链接：形如 ?eo_tok=xxx 的校验参数必须透传给子资源请求，
+   否则 EdgeOne 会以「未携带校验信息的链接」拦截 data/cyb.json（返回 401/403），
+   页面就会报「快照加载失败」。绑定自定义域名后没有 eo_tok，此逻辑自动失效、无副作用。
+*/
+function withEoToken(url){
+  const q = location.search;
+  if (!q) return url;
+  const sep = url.includes("?") ? "&" : "?";
+  return url + sep + q.replace(/^\?/, "");
+}
 async function load(){
   try{
-    const r = await fetch(`data/cyb.json?t=${Date.now()}`, {cache:"no-store"});
-    if (!r.ok) throw new Error(r.status);
+    const url = withEoToken(`data/cyb.json?t=${Date.now()}`);
+    const r = await fetch(url, {cache:"no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
     const snap = await r.json();
     try{ localStorage.setItem("cyb_snap", JSON.stringify(snap)); }catch(e){}
     render(snap, false);
   }catch(e){
+    // 诊断信息写进页面，便于定位 401/403（eo_tok 丢失或过期）等问题
+    console.warn("快照加载失败：", e.message);
     const cachedStr = (()=>{ try{ return localStorage.getItem("cyb_snap"); }catch(_){ return null; } })();
     if (cachedStr){
       render(JSON.parse(cachedStr), true);
