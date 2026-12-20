@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>半导体 · 周期相位监控</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.5.1/echarts.min.js"><\/script>');
+}
+</script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://unpkg.com/echarts@5.5.1/dist/echarts.min.js"><\/script>');
+}
+</script>
+<style>
+:root{
+  --red:#C0392B; --deep-red:#B22222; --green:#1B7A3F; --purple:#6A3D9A;
+  --blue:#1F4FBF; --orange:#D68910; --ink:#1c1e21; --muted:#8a8f98;
+  --bg:#f6f7f9; --card:#ffffff; --line:#e8eaee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+#app{max-width:720px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;
+  padding:16px 2px 10px;position:sticky;top:0;background:var(--bg);z-index:10}
+header .h-title{font-size:19px;font-weight:700}
+header .h-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:7px 14px;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.btn:active{background:#eef0f3}
+.h-actions{display:flex;gap:8px;flex-shrink:0}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;color:#fff;
+  font-size:13px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:16px;margin-bottom:14px}
+.verdict-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.verdict-short{font-size:16px;font-weight:700;margin:10px 2px 4px}
+.verdict-text{font-size:14px;color:#3d4046}
+.margin-line{margin-top:8px;font-size:12.5px;color:#777777}
+.hyst{margin-top:8px;font-size:12.5px;color:#7D3C98;background:#f7f2fb;border:1px solid #e7dbf1;
+  border-radius:10px;padding:6px 10px;font-weight:600}
+.warn-box{margin-top:10px;font-size:13px;color:#C0392B;background:#fdf0ee;
+  border:1px solid #f5d4cf;border-radius:10px;padding:8px 12px;font-weight:600}
+.legs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.leg{border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px;
+  background:#fafbfc;display:flex;align-items:center;gap:6px}
+.leg b{font-weight:700}
+.leg .ok{font-weight:800;font-size:14px}
+.kv-lines{margin-top:10px}
+.kv-lines li{list-style:none;font-size:13.5px;color:#4a4e55;padding:3px 0 3px 14px;position:relative}
+.kv-lines li::before{content:"·";position:absolute;left:2px;font-weight:700}
+.trig h4{font-size:13.5px;color:#333;margin-bottom:4px}
+.trig li{list-style:none;font-size:13px;color:var(--green);padding:2px 0 2px 16px;position:relative}
+.trig li::before{content:"→";position:absolute;left:0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:6px 4px;
+  border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid #f0f1f4;vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.c-val{font-weight:700;white-space:nowrap}
+td.c-sub{color:var(--muted);font-size:12px}
+.s-up{color:var(--red)} .s-down{color:var(--green)} .s-red{color:var(--red)}
+.s-green{color:var(--green)} .s-purple{color:var(--purple)} .s-gray{color:var(--muted)}
+.s-orange{color:var(--orange)} .s-blue{color:var(--blue)}
+.stats-box{margin-top:12px;background:#f7f8fa;border:1px solid #eceef2;border-radius:10px;
+  padding:9px 12px;font-size:12.8px;color:#555}
+.stats-box b{color:#222}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 10px 8px;margin-bottom:14px}
+.chart-card h3{font-size:14px;font-weight:600;padding:0 6px 8px}
+.chart-card .chart-note{font-size:12px;color:var(--muted);padding:2px 6px 6px}
+.chart{width:100%;height:280px}
+.chip{display:inline-block;font-size:11px;color:#fff;border-radius:6px;
+  padding:1px 7px;margin-left:8px;vertical-align:middle;background:#8a8f98}
+h4.sec{font-size:13.5px;font-weight:600;color:#333;margin-bottom:6px}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:6px 0 30px;line-height:1.8}
+.state{padding:60px 0;text-align:center;color:var(--muted);font-size:14px}
+.spin{display:inline-block;width:22px;height:22px;border:3px solid #d7dade;
+  border-top-color:var(--blue);border-radius:50%;animation:r 0.8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (min-width:600px){ .chart{height:320px} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title">半导体 · 周期相位 <span id="h-badges"></span></div>
+      <div class="h-sub" id="h-sub">加载中…</div>
+    </div>
+    <div class="h-actions">
+      <a class="btn" href="index.html">← 总览</a>
+      <button class="btn" onclick="location.reload()">刷新</button>
+    </div>
+  </header>
+  <main id="main"><div class="state"><span class="spin"></span><div style="margin-top:10px">正在读取快照…</div></div></main>
+  <footer id="foot"></footer>
+</div>
+
+<script>window.INLINE_SNAPSHOT={"schema":1,"index":{"id":"semi","name":"半导体","code":"801081"},"generated_at":"2026-12-20 16:10:44","months":["2010-01","2010-02","2010-03","2010-04","2010-05","2010-06","2010-07","2010-08","2010-09","2010-10","2010-11","2010-12","2011-01","2011-02","2011-03","2011-04","2011-05","2011-06","2011-07","2011-08","2011-09","2011-10","2011-11","2011-12","2012-01","2012-02","2012-03","2012-04","2012-05","2012-06","2012-07","2012-08","2012-09","2012-10","2012-11","2012-12","2013-01","2013-02","2013-03","2013-04","2013-05","2013-06","2013-07","2013-08","2013-09","2013-10","2013-11","2013-12","2014-01","2014-02","2014-03","2014-04","2014-05","2014-06","2014-07","2014-08","2014-09","2014-10","2014-11","2014-12","2015-01","2015-02","2015-03","2015-04","2015-05","2015-06","2015-07","2015-08","2015-09","2015-10","2015-11","2015-12","2016-01","2016-02","2016-03","2016-04","2016-05","2016-06","2016-07","2016-08","2016-09","2016-10","2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"],"series":{"close":[966.38,998.49,1149.55,1101.17,1039.11,978.16,1119.05,1270.84,1248.4,1347.12,1388.4,1369.73,1255.16,1394.63,1314.53,1203.95,1075.03,1107.89,1122.66,1082.71,894.27,934.81,895.64,784.86,751.08,862.37,794.57,826.86,848.39,768.03,687.43,736.19,734.36,705.22,619.01,703.74,754.63,791.65,756.74,720.78,908.04,830.42,901.84,961.22,1074.51,1027.04,1192.51,1119.92,1202.29,1223.84,1104.88,1087.28,1214.34,1252.19,1268.96,1428.09,1560.95,1566.38,1582.32,1420.82,1592.34,1734.86,2052.62,2400.85,3245.97,2465.06,2154.89,1693.61,1585.38,1912.55,2401.87,2461.34,1843.16,1795.12,1989.64,1923.37,1986.72,2255.1,2035.2,2071.49,2067.17,2110.23,2106.53,1938.06,1853.46,1887.36,1932.57,1791.98,1689.3,1721.0,1654.25,1801.71,2123.98,2095.38,2281.37,2294.29,1927.14,2017.58,2280.12,2314.0,2028.51,1946.3,1957.63,1842.28,1695.59,1435.89,1495.61,1362.8,1406.9,1761.29,2094.57,1877.26,2009.09,2000.84,2160.73,2356.28,2492.12,2509.91,2610.23,2995.92,3832.66,4263.56,3389.31,3851.33,3879.37,4428.99,4966.76,4538.47,4251.18,4404.31,4791.52,4832.14,4934.24,4808.94,4372.97,5007.89,5255.47,6585.32,7451.01,6308.4,6085.23,6149.85,6683.4,6442.42,5478.15,5747.76,5146.11,4264.7,4654.84,5060.21,4606.25,4548.54,3987.33,4162.13,4252.63,4051.53,4360.14,4208.97,4499.35,4227.99,4205.03,4110.85,4135.69,3833.67,3740.48,3956.73,3967.75,3824.51,2882.43,3440.59,3319.84,3307.78,3248.89,3331.53,3502.6,3189.17,3906.99,4663.46,4772.62,4760.9,4685.15,5261.78,4961.92,4992.71,4681.86,4960.91,5113.87,6506.07,7421.2,6978.87,6653.13,6950.35,8204.15,8091.38,6887.79,8848.26,10480.14,14331.88,9261.73,10088.57,9195.63,6763.74,7917.26,7516.33],"pb":[3.97,4.08,4.73,4.37,4.22,4.31,4.85,5.54,5.4,5.12,5.23,4.94,4.55,5.03,4.73,4.19,3.74,3.87,3.89,3.68,3.05,3.08,2.86,2.51,2.4,2.75,2.53,2.63,2.62,2.38,2.13,2.32,2.3,2.2,1.9,2.05,2.2,2.3,2.22,2.1,2.67,2.42,2.63,2.73,3.05,2.88,3.35,3.15,3.32,3.43,3.07,2.98,3.34,3.44,3.51,3.91,4.1,4.0,4.05,3.6,4.04,4.39,5.24,6.0,8.11,6.13,5.59,4.37,4.02,4.79,5.67,5.49,4.12,4.03,4.43,4.38,4.55,5.25,4.76,4.6,4.53,4.57,4.42,4.01,3.79,3.87,3.86,3.54,3.36,3.4,3.61,3.72,4.36,4.1,4.5,4.49,3.62,3.83,4.33,4.45,3.88,3.75,3.56,3.23,2.91,2.41,2.52,2.3,2.41,2.98,3.58,3.22,3.63,3.49,3.78,3.82,4.01,3.9,4.0,4.53,5.38,6.01,4.77,5.53,5.85,6.65,7.92,7.11,6.62,6.43,7.11,7.34,7.25,7.07,7.68,8.12,8.53,10.68,12.06,9.53,9.31,8.72,9.41,8.95,7.62,7.98,6.9,4.91,5.37,5.81,5.31,4.96,4.35,4.35,4.37,4.17,4.48,4.39,4.65,4.33,4.24,4.16,4.19,3.82,3.7,3.89,3.78,3.68,2.82,3.34,3.33,3.19,3.34,3.42,3.62,3.26,3.99,4.68,4.8,4.8,4.72,5.3,4.99,4.92,4.61,4.87,5.03,6.33,7.23,6.54,6.25,6.62,7.83,7.73,6.48,7.87,9.3,12.79,8.34,8.59,7.87,5.29,6.08,5.78],"inv":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,12.5,13.6,8.4,12.3,12.4,11.8,14.9,13.4,14.1,13.1,16.7,16.7,8.8,7.6,10.7,7.2,6.9,5.1,0.6,0.4,-0.6,-0.6,-0.3,-0.3,0.1,5.3,9.6,15.8,12.0,10.2,9.4,14.0,10.3,9.3,8.0,8.0,17.8,13.6,6.1,5.7,9.7,15.3,18.8,11.8,19.4,21.1,21.3,21.3,25.6,26.2,27.2,27.5,25.4,19.9,18.3,17.1,13.4,16.2,16.5,16.5,12.5,9.6,6.1,-0.4,0.7,-0.4,0.1,1.6,-1.7,-3.3,-3.5,-3.5,-1.9,1.7,5.0,7.2,5.5,7.9,9.4,8.6,9.5,9.5,10.5,10.5,12.6,9.2,9.3,10.2,7.8,7.1,6.0,8.0,9.8,10.3,6.7,6.7,9.7,7.8,10.0,10.2,14.0,18.7,20.2,23.5,25.8,25.8],"ppi":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,97.4,97.7,98.1,98.0,98.3,98.4,98.5,98.6,98.6,98.6,98.4,98.7,98.5,98.5,98.5,98.7,98.5,98.6,98.4,98.1,98.6,98.5,98.4,98.1,98.3,98.3,98.2,98.1,98.2,98.4,98.7,98.9,98.5,98.8,99.2,99.8,99.9,99.8,100.1,100.4,100.5,100.2,100.0,99.8,99.3,99.3,99.0,98.5,98.5,97.8,97.4,97.2,97.2,97.5,98.4,99.2,99.8,99.8,100.2,100.4,100.4,100.1,100.2,100.3,100.1,100.2,99.0,97.9,98.3,98.0,97.4,97.4,97.5,98.0,98.5,99.0,99.1,99.0,99.2,99.4,98.1,98.3,98.1,98.0,98.2,98.0,98.2,98.6,99.2,99.4,100.3,100.7,101.4,101.6,101.7,101.6,101.4,101.6,101.0,100.3,100.6,100.7,100.0,99.6,99.8,100.6,101.2,101.3,100.4,99.5,100.0,99.3,98.3,98.0,98.3,98.1,98.2,97.1,96.5,96.1,97.0,97.9,97.5,98.0,98.1,97.9,97.4,97.6,97.2,97.1,97.5,98.1,98.2,98.2,97.6,97.6,97.8,97.7,97.6,97.6,97.5,98.0,97.9,97.8,98.4,99.1,100.4,101.5,102.1,103.3,104.4,105.3,105.8,105.9,105.4],"p_pb":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0.05555555555555555,0.13513513513513514,0.18421052631578946,0.15384615384615385,0.075,0.4146341463414634,0.30952380952380953,0.4186046511627907,0.45454545454545453,0.5333333333333333,0.5,0.574468085106383,0.5625,0.5714285714285714,0.6,0.5098039215686274,0.46153846153846156,0.5849056603773585,0.6296296296296297,0.6363636363636364,0.7142857142857143,0.7543859649122807,0.7241379310344828,0.7288135593220338,0.6,0.7213114754098361,0.8360655737704918,0.9672131147540983,1.0,1.0,0.9836065573770492,0.9508196721311475,0.7704918032786885,0.7049180327868853,0.8524590163934426,0.9508196721311475,0.9180327868852459,0.7704918032786885,0.7213114754098361,0.8524590163934426,0.8360655737704918,0.8688524590163934,0.9016393442622951,0.8524590163934426,0.8360655737704918,0.8032786885245902,0.819672131147541,0.7540983606557377,0.5901639344262295,0.5409836065573771,0.5409836065573771,0.5245901639344263,0.47540983606557374,0.4098360655737705,0.4098360655737705,0.4918032786885246,0.4918032786885246,0.6885245901639344,0.6557377049180327,0.7704918032786885,0.7540983606557377,0.4098360655737705,0.4426229508196721,0.639344262295082,0.7377049180327869,0.4426229508196721,0.36065573770491804,0.2786885245901639,0.11475409836065574,0.03278688524590164,0.01639344262295082,0.03278688524590164,0.01639344262295082,0.04918032786885246,0.11475409836065574,0.2786885245901639,0.13114754098360656,0.32786885245901637,0.19672131147540983,0.36065573770491804,0.3770491803278688,0.4918032786885246,0.45901639344262296,0.47540983606557374,0.7868852459016393,0.9016393442622951,0.9672131147540983,0.819672131147541,0.9016393442622951,0.9508196721311475,1.0,1.0,0.9836065573770492,0.9508196721311475,0.9344262295081968,0.9836065573770492,0.9836065573770492,0.9672131147540983,0.9180327868852459,0.9836065573770492,1.0,1.0,1.0,1.0,0.9672131147540983,0.9508196721311475,0.9344262295081968,0.9508196721311475,0.9180327868852459,0.819672131147541,0.8524590163934426,0.7049180327868853,0.5737704918032787,0.5737704918032787,0.6065573770491803,0.5409836065573771,0.5245901639344263,0.39344262295081966,0.4098360655737705,0.4098360655737705,0.36065573770491804,0.45901639344262296,0.4262295081967213,0.47540983606557374,0.3442622950819672,0.3442622950819672,0.3114754098360656,0.32786885245901637,0.22950819672131148,0.18032786885245902,0.22950819672131148,0.18032786885245902,0.13114754098360656,0.03278688524590164,0.06557377049180328,0.04918032786885246,0.03278688524590164,0.08196721311475409,0.09836065573770492,0.11475409836065574,0.04918032786885246,0.2459016393442623,0.47540983606557374,0.4918032786885246,0.4918032786885246,0.4426229508196721,0.5409836065573771,0.5409836065573771,0.5081967213114754,0.4098360655737705,0.5081967213114754,0.5901639344262295,0.6721311475409836,0.7704918032786885,0.7049180327868853,0.6721311475409836,0.7213114754098361,0.8360655737704918,0.819672131147541,0.7049180327868853,0.8360655737704918,0.9180327868852459,1.0,0.8688524590163934,0.8852459016393442,0.8524590163934426,0.6065573770491803,0.6885245901639344,0.6721311475409836],"p_inv":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0.3888888888888889,1.0,0.8157894736842105,0.2564102564102564,0.25,0.5365853658536586,0.9047619047619048,1.0,0.6136363636363636,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.9245283018867925,0.8518518518518519,0.8,0.7678571428571429,0.5964912280701754,0.7241379310344828,0.7288135593220338,0.7333333333333333,0.5245901639344263,0.36065573770491804,0.19672131147540983,0.04918032786885246,0.14754098360655737,0.06557377049180328,0.13114754098360656,0.19672131147540983,0.01639344262295082,0.01639344262295082,0.01639344262295082,0.03278688524590164,0.06557377049180328,0.29508196721311475,0.3114754098360656,0.4426229508196721,0.36065573770491804,0.4426229508196721,0.5081967213114754,0.45901639344262296,0.5081967213114754,0.5081967213114754,0.5901639344262295,0.5901639344262295,0.639344262295082,0.3770491803278688,0.39344262295081966,0.5245901639344263,0.29508196721311475,0.2786885245901639,0.2459016393442623,0.39344262295081966,0.5573770491803278,0.5901639344262295,0.29508196721311475,0.3114754098360656,0.5409836065573771,0.3770491803278688,0.5901639344262295,0.6065573770491803,0.7213114754098361,0.819672131147541,0.8688524590163934,0.9180327868852459,0.9508196721311475,0.9508196721311475],"p_ppi":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,1.0,1.0,0.9736842105263158,1.0,1.0,1.0,0.9523809523809523,0.9069767441860465,0.8636363636363636,0.8,0.8043478260869565,0.7446808510638298,0.5208333333333334,0.5306122448979592,0.06,0.0392156862745098,0.019230769230769232,0.03773584905660377,0.09259259259259259,0.41818181818181815,0.8035714285714286,0.8947368421052632,0.896551724137931,0.9661016949152542,0.9833333333333333,0.9836065573770492,0.9016393442622951,0.9344262295081968,0.9344262295081968,0.8688524590163934,0.9180327868852459,0.6229508196721312,0.09836065573770492,0.22950819672131148,0.11475409836065574,0.06557377049180328,0.08196721311475409,0.11475409836065574,0.18032786885245902,0.4918032786885246,0.6229508196721312,0.6229508196721312,0.6065573770491803,0.6557377049180327,0.6885245901639344,0.22950819672131148,0.32786885245901637,0.2459016393442623,0.19672131147540983,0.29508196721311475,0.21311475409836064,0.32786885245901637,0.45901639344262296,0.639344262295082,0.6885245901639344,0.9344262295081968,1.0,1.0,1.0,1.0,0.9836065573770492,0.9508196721311475,0.9836065573770492,0.9016393442622951,0.8032786885245902,0.8688524590163934,0.8852459016393442,0.6721311475409836,0.6065573770491803,0.6557377049180327,0.8524590163934426,0.9016393442622951,0.9016393442622951,0.7868852459016393,0.5245901639344263,0.6065573770491803,0.45901639344262296,0.2786885245901639,0.16393442622950818,0.2786885245901639,0.19672131147540983,0.2459016393442623,0.01639344262295082,0.01639344262295082,0.01639344262295082,0.04918032786885246,0.14754098360655737,0.13114754098360656,0.26229508196721313,0.32786885245901637,0.18032786885245902,0.11475409836065574,0.16393442622950818,0.08196721311475409,0.08196721311475409,0.19672131147540983,0.39344262295081966,0.4426229508196721,0.4426229508196721,0.18032786885245902,0.19672131147540983,0.21311475409836064,0.21311475409836064,0.21311475409836064,0.22950819672131148,0.16393442622950818,0.39344262295081966,0.32786885245901637,0.29508196721311475,0.5901639344262295,0.6065573770491803,0.7868852459016393,0.9344262295081968,1.0,1.0,1.0,1.0,1.0,1.0,0.9672131147540983]},"tiers":["na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","na","bottom","bottom","bottom","bottom","bottom","mid","bottom","mid","mid","mid","mid","mid","mid","mid","mid","mid","mid","mid","mid","mid","pending","pending","pending","pending","mid","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","mid","mid","mid","mid","mid","mid","mid","mid","mid","pending","mid","pending","pending","mid","mid","mid","pending","mid","mid","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","mid","mid","mid","mid","mid","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","pending","top","top","top","top","top","top","top","top","top","top","top","top","mid","mid","mid","mid","mid","mid","mid","mid","mid","mid","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","bottom","mid","mid","mid","mid","mid","mid","mid","mid","mid","mid","pending","pending","pending","pending","pending","pending","pending","pending","top","top","top","top","top","top","top","top","top"],"bands":[{"tier":"bottom","from":35,"to":39},{"tier":"bottom","from":41,"to":41},{"tier":"pending","from":55,"to":58},{"tier":"pending","from":60,"to":82},{"tier":"pending","from":92,"to":92},{"tier":"pending","from":94,"to":95},{"tier":"pending","from":99,"to":99},{"tier":"bottom","from":102,"to":113},{"tier":"pending","from":119,"to":138},{"tier":"top","from":139,"to":150},{"tier":"bottom","from":161,"to":176},{"tier":"pending","from":187,"to":194},{"tier":"top","from":195,"to":203}],"aux":[{"name":"产能利用率","value":"80.2%","sub":"2026Q3 · 窗口仅 23 季 · 分位 91%","rank":0.9090909090909091,"note":"统计局该表只有 2021 起的季度"},{"name":"产成品存货同比","value":"+25.8%","sub":"2026-10 · 近 97 月 · 分位 97%","rank":0.96875,"note":""},{"name":"集成电路产量","value":"+15.3%","sub":"2026-11 · 近 206 月 · 分位 60%","rank":0.5951219512195122,"note":""}],"cur":{"m":"2026-12","close":7516.33,"pb":5.78,"p_pb":0.6721311475409836,"inv":25.8,"inv_src":"2026-10","p_inv":0.9508196721311475,"ppi":105.4,"ppi_src":"2026-11","ppi_yoy":5.400000000000006,"p_ppi":0.9672131147540983,"partial":true},"verdict":{"tier":"top","name":"顶部确认","short":"顶部确认","full":"顶部确认：PB 分位 67% ≥ 67% 且 电子设备PPI 105.4 > 100（同比 +5.4%，价格端确认）","static_tier":"top","static_name":"顶部确认","hysteresis":{"active":false,"note":null},"margin":"边界余量　PPI +5.4 · PB 分位 +17.2pp","warn":null,"notes":[],"legs":[{"name":"PB 分位","value":"67%","state":"高位","ok":true,"color":"#C0392B"},{"name":"存货分位","value":"95%","state":"高位","ok":false,"color":"#1F6FB2"},{"name":"电子设备PPI","value":"105.4","state":"已转正","ok":true,"color":"#D68910"}],"stats":{"tier":{"n":12,"segs":2,"med":-0.37096589863675655,"worst":-0.4738314942088113,"best":-0.22438155087110456},"cell":{"n":9,"segs":5,"med":-0.39229123073996575,"worst":-0.4738314942088113}},"analogs":[{"m":"2022-03","p_pb":0.7049180327868853,"p_inv":1.0,"p_ppi":0.9836065573770492,"ppi":101.6,"fwd":-0.35488359168381545,"dist":0.082},{"m":"2022-06","p_pb":0.6065573770491803,"p_inv":1.0,"p_ppi":0.8688524590163934,"ppi":100.6,"fwd":-0.34162218564051683,"dist":0.115},{"m":"2022-04","p_pb":0.5737704918032787,"p_inv":1.0,"p_ppi":0.9016393442622951,"ppi":101.0,"fwd":-0.22438155087110456,"dist":0.148},{"m":"2022-05","p_pb":0.5737704918032787,"p_inv":1.0,"p_ppi":0.8032786885245902,"ppi":100.3,"fwd":-0.30204045681484226,"dist":0.148},{"m":"2022-07","p_pb":0.5409836065573771,"p_inv":0.9245283018867925,"p_ppi":0.8852459016393442,"ppi":100.7,"fwd":-0.23959837177747623,"dist":0.157}],"lines":["指数 7516.3　PB 5.78（分位 67%）","电子产成品存货 +25.8%（2026-10）　分位 95%","电子设备PPI 105.4（同比 +5.4%，2026-11）　分位 97%","判定：底部区 PB<33%（存货≥67% 否决）｜高位待确认 PB≥67% 且 PPI≤100｜顶部确认 PB≥67% 且 PPI>100（滞回：PB 跌破 50% 或 PPI≤100 退出）","口径：存货/PPI 按发布滞后 1 个月对齐（统计局次月公布）；PB 分位滚动 60 月（2013 起可算），存货分位 2021 起可算"],"triggers":["PB 分位跌破 50% 或 电子设备PPI 回落 ≤100 → 退出顶部确认（滞回退出条件；当前 67% / 95% / 105.4）"],"thresholds":{"band_lo":0.3333333333333333,"band_hi":0.6666666666666666,"top_ppi":100.0,"top_exit_pb":0.5,"veto_inv":0.6666666666666666,"inv_lag":1,"ppi_lag":1,"max_stale":2,"min_n":5}}};</script>
+<script>
+"use strict";
+
+/* 相位颜色（与 semi_panel.TIER_COLORS 一致） */
+const TIER_COLORS = {bottom:"#1B7A3F", pending:"#D68910", top:"#C0392B",
+  mid:"#8C8C8C", na:"#8a8f98"};
+const BAND_COLORS = {bottom:"rgba(27,122,63,.20)", pending:"rgba(214,137,16,.20)",
+  top:"rgba(192,57,43,.20)"};
+
+const pct = v => v == null ? "—" : Math.round(v*100) + "%";
+const fx  = (v,d=1) => v == null ? "—" : (v>=0?"+":"") + v.toFixed(d);
+const fv  = (v,d=2) => v == null ? "—" : Number(v).toFixed(d);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const scale100 = arr => (arr || []).map(v => v == null ? null : v * 100);
+const bandCol = (months, bands, tier) => {
+  const out = new Array(months.length).fill(null);
+  (bands || []).forEach(b => {
+    if (b.tier !== tier) return;
+    for (let i = b.from; i <= b.to && i < out.length; i++) out[i] = 1;
+  });
+  return out;
+};
+
+/* ---------------- 图表 ---------------- */
+let CHART_DONE = {};
+function chartCommon(months){
+  return {
+    animationDuration: 300,
+    grid: {left:52, right:22, top:36, bottom:26},
+    xAxis: {type:"category", data:months, boundaryGap:false,
+      axisLine:{lineStyle:{color:"#e0e2e6"}}, axisTick:{show:false},
+      axisLabel:{fontSize:10, color:"#9aa0a8",
+        interval: i => months[i].endsWith("-01") && (+months[i].slice(0,4)) % 2 === 0,
+        formatter: v => v.slice(0,4)}},
+    dataZoom: [{type:"inside", zoomLock:false}],
+  };
+}
+function y(name, color, extra){
+  return Object.assign({type:"value", scale:true, name:"", nameTextStyle:{color},
+    axisLabel:{fontSize:10, color}, splitLine:{lineStyle:{color:"#f0f1f4"}}}, extra||{});
+}
+function renderCharts(snap){
+  Object.values(CHART_DONE).forEach(c => { try{ c.dispose(); }catch(e){} });
+  CHART_DONE = {};
+  const months = snap.months, S = snap.series, cur = snap.cur, vd = snap.verdict || {};
+  const specs = [];
+
+  /* ① 指数走势（对数）+ 相位底色（底部区 / 高位待确认 / 顶部确认） */
+  const bandSeries = ["bottom", "pending", "top"].map(tk => ({
+    name: tk, type: "bar", yAxisIndex: 1, barWidth: "100%", barGap: "-100%",
+    data: bandCol(months, snap.bands, tk), silent: true, animation: false, z: 1,
+    itemStyle: {color: BAND_COLORS[tk]}, tooltip: {show: false}
+  }));
+  specs.push({id:"idx", title:"① 半导体指数走势（对数）｜绿底=底部区 橙底=高位待确认 红底=顶部确认",
+    note: `最新 ${fv(cur.close,1)}（${cur.m}${cur.partial ? "，未走完" : ""}）`,
+    opt: Object.assign(chartCommon(months), {
+      tooltip: {trigger:"axis", valueFormatter: v => v == null ? "—" : v},
+      yAxis:[y("指数（对数）", "#6A3D9A", {type:"log", logBase:10, scale:true,
+               axisLabel:{fontSize:10, color:"#6A3D9A", formatter: v => v >= 1000 ? v.toFixed(0) : v}}),
+             {type:"value", show:false, min:0, max:1}],
+      series: bandSeries.concat([{
+        name:"半导体", type:"line", yAxisIndex:0, data:S.close, showSymbol:false,
+        lineStyle:{color:"#6A3D9A", width:2}, itemStyle:{color:"#6A3D9A"}, z:6
+      }])
+    })});
+
+  /* ② PB 分位 + 电子存货分位 */
+  specs.push({id:"pct", title:"② 双维度分位：PB（估值）+ 电子行业产成品存货（库存周期）",
+    note: `PB ${pct(cur.p_pb)}　存货 ${pct(cur.p_inv)}（${cur.inv == null ? "缺失" : fx(cur.inv,1) + "%，" + (cur.inv_src || "")}）`,
+    opt: Object.assign(chartCommon(months), {
+      legend:{top:0, itemWidth:14, textStyle:{fontSize:10, color:"#666"}},
+      yAxis:[y("滚动分位（%）", "#666", {min:0, max:100})],
+      series:[
+        {name:"PB 分位", type:"line", data:scale100(S.p_pb), showSymbol:false,
+         lineStyle:{color:"#C0392B", width:2}, itemStyle:{color:"#C0392B"}, z:6,
+         markArea:{silent:true, data:[
+           [{yAxis:0, itemStyle:{color:"rgba(27,122,63,.12)"}}, {yAxis:33.33}],
+           [{yAxis:66.67, itemStyle:{color:"rgba(192,57,43,.09)"}}, {yAxis:100}]
+         ]},
+         markLine:{silent:true, symbol:"none",
+           lineStyle:{color:"#888", type:"dashed", width:1},
+           label:{formatter:"50%", position:"insideEndTop", fontSize:9, color:"#888"},
+           data:[{yAxis:50}]}},
+        {name:"存货分位", type:"line", data:scale100(S.p_inv), showSymbol:false,
+         lineStyle:{color:"#1F6FB2", width:2}, itemStyle:{color:"#1F6FB2"}, z:5}
+      ]})});
+
+  /* ③ 电子设备 PPI：绝对水平（左）+ 滚动分位（右） */
+  const ppiNow = cur.ppi;
+  const ppiNote = ppiNow == null ? "PPI 数据缺失"
+    : `当前 PPI ${ppiNow.toFixed(1)}（同比 ${fx(cur.ppi_yoy,1)}%，${cur.ppi_src || "—"}）　`
+      + (ppiNow > (vd.thresholds ? vd.thresholds.top_ppi : 100)
+         ? "已转正 → 价格端确认" : "未转正 → 价格端未确认");
+  specs.push({id:"ppi", title:"③ 电子设备 PPI（价格端）：绝对水平（左）与滚动分位（右，仅参考）",
+    note: ppiNote,
+    opt: Object.assign(chartCommon(months), {
+      grid:{left:52, right:44, top:40, bottom:26},
+      legend:{top:0, itemWidth:14, textStyle:{fontSize:10, color:"#666"}},
+      yAxis:[y("PPI（上年同月=100）", "#D68910",
+               {axisLabel:{fontSize:10, color:"#D68910", formatter: v => v.toFixed(1)}}),
+             y("PPI 分位（%）", "#B22222", {min:0, max:100, splitLine:{show:false},
+               axisLabel:{fontSize:10, color:"#B22222"}})],
+      series:[
+        {name:"电子设备PPI", type:"line", yAxisIndex:0, data:S.ppi, showSymbol:false,
+         connectNulls:false, lineStyle:{color:"#D68910", width:2}, itemStyle:{color:"#D68910"}, z:6,
+         markLine:{silent:true, symbol:"none",
+           lineStyle:{color:"#888", type:"dashed", width:1.1},
+           label:{formatter:"100 门槛", position:"insideEndTop", fontSize:9, color:"#888"},
+           data:[{yAxis:100}]}},
+        {name:"PPI 分位（右）", type:"line", yAxisIndex:1, data:scale100(S.p_ppi), showSymbol:false,
+         lineStyle:{color:"#B22222", width:1.4, type:"dashed"}, itemStyle:{color:"#B22222"}, z:4}
+      ]})});
+
+  const host = document.getElementById("charts");
+  if (typeof echarts === "undefined") {
+    host.innerHTML = '<div class="chart-card"><div class="chart-note">' +
+      '图表库（ECharts CDN）加载失败：verdict 与指标表已正常显示，' +
+      '刷新页面或换网络重试即可恢复图表。</div></div>';
+    return;
+  }
+  host.innerHTML = specs.map(s =>
+    `<div class="chart-card"><h3>${esc(s.title)}</h3>
+     <div class="chart-note">${esc(s.note)}</div>
+     <div class="chart" id="ch-${s.id}"></div></div>`).join("");
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.id.slice(3);
+      const sp = specs.find(x => x.id === id);
+      if (sp && !CHART_DONE[id]) {
+        CHART_DONE[id] = echarts.init(e.target);
+        CHART_DONE[id].setOption(sp.opt);
+      }
+      io.unobserve(e.target);
+    });
+  }, {rootMargin:"120px"});
+  document.querySelectorAll(".chart").forEach(el => io.observe(el));
+}
+window.addEventListener("resize", () => {
+  Object.values(CHART_DONE).forEach(c => { try{ c.resize(); }catch(e){} });
+});
+
+/* ---------------- 页面渲染 ---------------- */
+function render(snap, stale){
+  const cur = snap.cur, vd = snap.verdict || {};
+  const tier = vd.tier || "na";
+  const col = TIER_COLORS[tier] || "#555555";
+
+  document.getElementById("h-badges").innerHTML =
+    `<span class="badge" style="background:${col}">${esc(vd.name || "—")}</span>`
+    + (cur.partial ? `<span class="chip" style="background:#D68910">${esc(cur.m)} 未走完</span>` : "")
+    + (vd.hysteresis && vd.hysteresis.active ? `<span class="chip" style="background:#7D3C98">滞回保持</span>` : "")
+    + (stale ? `<span class="chip" style="background:#8a8f98">离线缓存</span>` : "");
+  document.getElementById("h-sub").textContent =
+    `${snap.index.name}（${snap.index.code}）· 更新于 ${snap.generated_at}`;
+
+  /* 判定腿（✓ = 该腿在支持当前档位） */
+  const legs = (vd.legs || []).map(l =>
+    `<span class="leg"><span style="color:${esc(l.color)}">${esc(l.name)}</span>` +
+    `<b>${esc(l.value)}</b><span>${esc(l.state)}</span>` +
+    `<span class="ok" style="color:${l.ok ? esc(l.color) : "#c9ccd1"}">${l.ok ? "✓" : "·"}</span></span>`).join("");
+
+  /* 历史统计 */
+  let statsHtml = "";
+  const st = (vd.stats || {}).tier, cc = (vd.stats || {}).cell;
+  if (st && st.n) {
+    let s = `历史同档（带滞回）：<b>n=${st.n} · 段=${st.segs}</b>`;
+    if (st.med != null) s += `　24月中位 <b>${(st.med*100>=0?"+":"") + (st.med*100).toFixed(1)}%</b>`;
+    if (st.worst != null) s += `　最差 ${(st.worst*100).toFixed(1)}%`;
+    if (st.best != null) s += `　最好 ${(st.best*100>=0?"+":"") + (st.best*100).toFixed(1)}%`;
+    if (st.segs < 3) s += "　（段数不足，只作参考）";
+    statsHtml += `<div class="stats-box">${s}</div>`;
+  }
+  if (cc && cc.n) {
+    statsHtml += `<div class="stats-box" style="margin-top:6px">当前格（PB×存货 三分位）：` +
+      `<b>n=${cc.n} · 段=${cc.segs}</b>　中位 ${(cc.med*100>=0?"+":"") + (cc.med*100).toFixed(1)}%` +
+      `　最差 ${(cc.worst*100).toFixed(1)}%</div>`;
+  }
+
+  /* 最相似历史月份 */
+  const ag = vd.analogs || [];
+  const agRows = ag.map(a => {
+    const tw = `PB ${pct(a.p_pb)} · 存货 ${pct(a.p_inv)}` + (a.p_ppi != null ? ` · PPI 分位 ${pct(a.p_ppi)}` : "");
+    const f = a.fwd == null ? "—" : ((a.fwd >= 0 ? "+" : "") + (a.fwd * 100).toFixed(1) + "%");
+    const fcls = a.fwd == null ? "s-gray" : (a.fwd >= 0 ? "s-up" : "s-down");
+    return `<tr><td>${esc(a.m)}</td><td class="c-sub">${esc(tw)}</td>` +
+      `<td class="c-val ${fcls}">${f}</td></tr>`;
+  }).join("");
+  const agCard = agRows
+    ? `<div class="card" style="padding:12px 14px">
+         <h4 class="sec">最相似的历史月份（PB 分位 + 存货分位 二维距离）</h4>
+         <table><tr><th>月份</th><th>当时分位</th><th>其后 24 个月</th></tr>${agRows}</table>
+       </div>` : "";
+
+  /* 辅助指标 */
+  const auxRows = (snap.aux || []).map(r => {
+    const cls = r.rank == null ? "s-gray" : (r.rank <= 0.25 ? "s-green" : (r.rank >= 0.75 ? "s-red" : "s-gray"));
+    return `<tr><td>${esc(r.name)}${r.note ? `<div class="c-sub" style="margin-top:2px">${esc(r.note)}</div>` : ""}</td>` +
+      `<td class="c-val ${cls}">${esc(r.value)}</td>` +
+      `<td class="c-sub">${esc(r.sub || "")}</td></tr>`;
+  }).join("");
+  const auxCard = auxRows
+    ? `<div class="card" style="padding:12px 14px">
+         <h4 class="sec">辅助指标（仅最新值，不进公式，供交叉验证）</h4>
+         <table><tr><th>指标</th><th>当前值</th><th>说明 / 自身历史分位</th></tr>${auxRows}</table>
+       </div>`
+    : `<div class="card" style="padding:12px 14px">
+         <h4 class="sec">辅助指标</h4>
+         <div class="c-sub">暂无数据（统计局接口未返回，不影响档位判定）</div>
+       </div>`;
+
+  const notes = (vd.notes || []).map(n => `<div class="warn-box">※ ${esc(n)}</div>`).join("");
+  const lines = (vd.lines || []).map(l => `<li>${esc(l)}</li>`).join("");
+  const trigs = (vd.triggers || []).map(t => `<li>${esc(t)}</li>`).join("");
+
+  document.getElementById("main").innerHTML = `
+  <div class="card">
+    <div class="verdict-top">
+      <span class="badge" style="background:${col}">${esc(vd.name || "—")}</span>
+      <span style="font-size:12.5px;color:var(--muted)">${esc(cur.m)}${cur.partial ? "（未走完）" : ""}</span>
+    </div>
+    <div class="verdict-short" style="color:${col}">${esc(vd.short || "—")}</div>
+    <div class="verdict-text">${esc(vd.full || "")}</div>
+    ${vd.hysteresis && vd.hysteresis.note ? `<div class="hyst">${esc(vd.hysteresis.note)}</div>` : ""}
+    ${legs ? `<div class="legs">${legs}</div>` : ""}
+    ${vd.margin ? `<div class="margin-line">${esc(vd.margin)}</div>` : ""}
+    ${vd.warn ? `<div class="warn-box">⚠ ${esc(vd.warn)}</div>` : ""}
+    ${notes}
+    ${statsHtml}
+    <ul class="kv-lines">${lines}</ul>
+    ${trigs ? `<div class="trig" style="margin-top:10px"><h4>档位切换条件（阈值同 tier_of / tier_seq）</h4><ul>${trigs}</ul></div>` : ""}
+  </div>
+  ${agCard}
+  ${auxCard}
+  <div id="charts"></div>`;
+
+  document.getElementById("foot").innerHTML =
+    `四档（带滞回）：底部区 PB 分位 &lt;33%（存货分位 ≥67% 时否决）｜中间区｜` +
+    `高位待确认 PB≥67% 且 PPI≤100｜顶部确认 PB≥67% 且 PPI&gt;100<br>` +
+    `滞回：进入顶部后，PB 跌破 50% 或 PPI 不再 &gt;100 才退出<br>` +
+    `发布滞后：电子存货/PPI 次月公布，一律按 lag=1 对齐；断更超过 2 个月当缺失<br>` +
+    `数据：申万宏源 二级行业 801081 · 国家统计局 电子设备PPI / 电子产成品存货 · 集成电路产量｜每个交易日 15:10 自动更新<br>` +
+    `档位是周期相位，不是买卖点｜本页为量化研究工具，所有输出不构成投资建议`;
+
+  renderCharts(snap);
+}
+
+function renderErr(){
+  document.getElementById("main").innerHTML =
+    `<div class="state">快照数据缺失：请稍后重试<br><br>
+     <button class="btn" onclick="location.reload()">重新加载</button></div>`;
+}
+
+/* ---------------- 启动：内联快照优先（EdgeOne 预览模式下无子资源请求） ---------------- */
+if (window.INLINE_SNAPSHOT) {
+  render(window.INLINE_SNAPSHOT, false);
+} else {
+  renderErr();
+}
+</script>
+</body>
+</html>

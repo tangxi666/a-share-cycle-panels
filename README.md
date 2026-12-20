@@ -11,6 +11,7 @@
 | 宽基 | 沪深300 | `panels/hs300/` | 000300 | warn / watch / deep / heavy / buy / low / mid / none |
 | 周期 | 基础化工 | `panels/chem/` | 801030（申万一级） | bottom / reduce / top / mid / na（PB 分位 × 化工PPI 分位） |
 | 周期 | 有色金属 | `panels/nonferrous/` | 801050（申万一级） | bottom / mid / top / na（PB 分位 × 铜金比 × 冶炼PPI 分位） |
+| 周期 | 半导体 | `panels/semi/` | 801081（申万二级） | bottom / mid / pending / top / na（PB 分位 × 电子存货分位 × 电子设备PPI，带滞回） |
 
 访问入口：`web/index.html` 是 **总览页**（宽基 / 周期 两个主题 → 按钮跳转各面板页面）。
 
@@ -31,8 +32,12 @@ a-share-cycle-panels/
 │   │   ├── chem_panel.py
 │   │   ├── adapter.py
 │   │   └── template.html
-│   └── nonferrous/                #   有色金属面板（同上三件套）
-│       ├── nonferrous_panel.py
+│   ├── nonferrous/                #   有色金属面板（同上三件套）
+│   │   ├── nonferrous_panel.py
+│   │   ├── adapter.py
+│   │   └── template.html
+│   └── semi/                       #   半导体面板（同上三件套）
+│       ├── semi_panel.py
 │       ├── adapter.py
 │       └── template.html
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
@@ -42,11 +47,13 @@ a-share-cycle-panels/
 │   ├── hs300.html                 #   ★ 生成：沪深300自包含面板页（内联快照）
 │   ├── chem.html                  #   ★ 生成：基础化工自包含面板页（内联快照）
 │   ├── nonferrous.html            #   ★ 生成：有色金属自包含面板页（内联快照）
+│   ├── semi.html                  #   ★ 生成：半导体自包含面板页（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── cyb.json
 │       ├── hs300.json
 │       ├── chem.json
-│       └── nonferrous.json
+│       ├── nonferrous.json
+│       └── semi.json
 ├── edgeone.json                   # 钉死输出目录 web（优先级高于控制台设置）
 ├── tools/pin-github-hosts.ps1     # github.com 不通应急：自动挑可用 IP 写 hosts
 ├── .githooks/pre-push             # push 前自动跑上面那个脚本
@@ -67,6 +74,7 @@ python panels/cyb/cyb_panel.py
 python panels/hs300/hs300_panel.py
 python panels/chem/chem_panel.py
 python panels/nonferrous/nonferrous_panel.py
+python panels/semi/semi_panel.py
 ```
 
 然后浏览器打开 `web/index.html` 即可（本地 `python -m http.server` 更佳）。
@@ -127,6 +135,11 @@ python panels/nonferrous/nonferrous_panel.py
   PPI 2007 起，滚 36/60 月）。辅助指标含申万二级行业 PB（工业金属/贵金属/能源金属，仅展示）。
   `tier_of` 分三档：底部区 PB<30% 且 铜金比<25%；顶部确认 PB≥70% 且 冶炼PPI≥50%；其余中间区。
   铜金比近 24 个月有 ≥22 个月分位 <25% 时会把「过滤失效」提示写进 verdict.notes（照 `cg_warning`）。
+- **半导体面板**：申万二级 801081 PB；电子产成品存货（统计局 V2.0）与电子设备 PPI 均按发布滞后 1 个月对齐；
+  PPI 用绝对水平（>100 转正）而非分位；四档带滞回：底部区 PB<33%（存货≥67% 否决）｜高位待确认 PB≥67% 且 PPI≤100｜
+  顶部确认 PB≥67% 且 PPI>100（进入顶部后 PB 跌破 50% 或 PPI≤100 才退出）。verdict 里带 `tier_seq` 滞回序列、
+  `tier_margin` 边界余量、`tier_stat`/`cell_stat` 历史样本统计（含 MIN_N 门槛）与 `analogs` 最相似历史月份。
+  辅助指标：产能利用率 / 产成品存货 / 集成电路产量（仅展示）。
 - 快照很小（~25 KB/面板），手机流量可忽略；页面自带 localStorage 离线兜底（仅 cyb 页保留 fetch 兜底）。
 - 每个面板的判定逻辑全部在各自 `<id>_panel.py` 的 `judge()` 内，快照里的 `verdict` 原样透传，
   页面端**不做任何指标计算**（仅按阈值展示文案，与面板表格口径逐条一致）。

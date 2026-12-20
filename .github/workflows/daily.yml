@@ -46,6 +46,7 @@ jobs:
             panels/hs300/cache
             panels/chem/cache
             panels/nonferrous/cache
+            panels/semi/cache
           key: panel-cache-${{ github.run_id }}
           restore-keys: |
             panel-cache-
