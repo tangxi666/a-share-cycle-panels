@@ -48,6 +48,7 @@ jobs:
             panels/nonferrous/cache
             panels/semi/cache
             panels/paper/cache
+            panels/baijiu/cache
           key: panel-cache-${{ github.run_id }}
           restore-keys: |
             panel-cache-

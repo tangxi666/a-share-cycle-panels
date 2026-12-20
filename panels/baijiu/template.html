@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>白酒 · 周期位置判断</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.5.1/echarts.min.js"><\/script>');
+}
+</script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://unpkg.com/echarts@5.5.1/dist/echarts.min.js"><\/script>');
+}
+</script>
+<style>
+:root{
+  --red:#C0392B; --deep-red:#B22222; --green:#1B7A3F; --purple:#7B2D8E;
+  --blue:#1F4FBF; --orange:#D68910; --ink:#1c1e21; --muted:#8a8f98;
+  --bg:#f6f7f9; --card:#ffffff; --line:#e8eaee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+#app{max-width:720px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;
+  padding:16px 2px 10px;position:sticky;top:0;background:var(--bg);z-index:10}
+header .h-title{font-size:19px;font-weight:700}
+header .h-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:7px 14px;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.btn:active{background:#eef0f3}
+.h-actions{display:flex;gap:8px;flex-shrink:0}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;color:#fff;
+  font-size:13px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:16px;margin-bottom:14px}
+.verdict-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.verdict-short{font-size:16px;font-weight:700;margin:10px 2px 4px}
+.verdict-text{font-size:14px;color:#3d4046}
+.warn-box{margin-top:10px;font-size:12.8px;color:#C0392B;background:#fdf0ee;
+  border:1px solid #f5d4cf;border-radius:10px;padding:8px 12px;font-weight:600}
+.kv-lines{margin-top:10px}
+.kv-lines li{list-style:none;font-size:13px;color:#4a4e55;padding:3px 0 3px 14px;position:relative}
+.kv-lines li::before{content:"·";position:absolute;left:2px;font-weight:700}
+.trig h4{font-size:13.5px;color:#333;margin-bottom:4px}
+.trig li{list-style:none;font-size:13px;color:var(--green);padding:2px 0 2px 16px;position:relative}
+.trig li::before{content:"→";position:absolute;left:0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:6px 4px;
+  border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid #f0f1f4;vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.c-val{font-weight:700;white-space:nowrap}
+td.c-sub{color:var(--muted);font-size:12px}
+.ok{color:var(--green);font-weight:700}
+.no{color:var(--red);font-weight:700}
+.na{color:#999;font-weight:700}
+.stat-line{margin-top:10px;font-size:12.8px;color:#555;line-height:1.75}
+.stats-box{margin-top:10px;background:#f7f8fa;border:1px solid #eceef2;border-radius:10px;
+  padding:9px 12px;font-size:12.5px;color:#555;line-height:1.9}
+.stats-box b{color:#222}
+.stats-box .row2{display:flex;justify-content:space-between;gap:8px}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 10px 8px;margin-bottom:14px}
+.chart-card h3{font-size:14px;font-weight:600;padding:0 6px 8px}
+.chart-card .chart-note{font-size:12px;color:var(--muted);padding:2px 6px 6px}
+.chart{width:100%;height:280px}
+.chip{display:inline-block;font-size:11px;color:#fff;border-radius:6px;
+  padding:1px 7px;margin-left:8px;vertical-align:middle;background:#8a8f98}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:6px 0 30px;line-height:1.8}
+.state{padding:60px 0;text-align:center;color:var(--muted);font-size:14px}
+.spin{display:inline-block;width:22px;height:22px;border:3px solid #d7dade;
+  border-top-color:var(--blue);border-radius:50%;animation:r 0.8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (min-width:600px){ .chart{height:320px} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title">白酒 · 周期位置判断 <span id="h-badges"></span></div>
+      <div class="h-sub" id="h-sub">加载中…</div>
+    </div>
+    <div class="h-actions">
+      <a class="btn" href="index.html">← 总览</a>
+      <button class="btn" onclick="location.reload()">刷新</button>
+    </div>
+  </header>
+  <main id="main"><div class="state"><span class="spin"></span><div style="margin-top:10px">正在读取快照…</div></div></main>
+  <footer id="foot"></footer>
+</div>
+
+<!--SNAPSHOT_DATA-->
+<script>
+"use strict";
+
+const TIER_COLORS = {bottom:"#1B7A3F", mid:"#666666", na:"#8a8f98",
+  reduce:"#C0392B", top:"#7B2D8E"};
+const BAND_COLORS = {bottom:"rgba(27,122,63,.22)", top:"rgba(123,45,142,.20)",
+  reduce:"rgba(192,57,43,.10)"};
+const STAT_NAMES = {bottom:"底部区", mid:"中间区", reduce:"减仓区", top:"顶部确认"};
+
+const pct = v => v == null ? "—" : Math.round(v*100) + "%";
+const fx  = (v,d=1) => v == null ? "—" : (v>=0?"+":"") + v.toFixed(d);
+const fv  = (v,d=2) => v == null ? "—" : Number(v).toFixed(d);
+const med = v => v == null ? "—" : (v>=0?"+":"") + (v*100).toFixed(1) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const scale100 = arr => (arr || []).map(v => v == null ? null : v * 100);
+const bandCol = (months, bands, tier) => {
+  const out = new Array(months.length).fill(null);
+  (bands || []).forEach(b => {
+    if (b.tier !== tier) return;
+    for (let i = b.from; i <= b.to && i < out.length; i++) out[i] = 1;
+  });
+  return out;
+};
+
+/* ---------------- 图表 ---------------- */
+let CHART_DONE = {};
+function chartCommon(months){
+  return {
+    animationDuration: 300,
+    grid: {left:52, right:52, top:36, bottom:26},
+    xAxis: {type:"category", data:months, boundaryGap:false,
+      axisLine:{lineStyle:{color:"#e0e2e6"}}, axisTick:{show:false},
+      axisLabel:{fontSize:10, color:"#9aa0a8",
+        interval: i => months[i].endsWith("-01") && (+months[i].slice(0,4)) % 2 === 0,
+        formatter: v => v.slice(0,4)}},
+    dataZoom: [{type:"inside", zoomLock:false}],
+  };
+}
+function y(name, color, extra){
+  return Object.assign({type:"value", scale:true, name:"", nameTextStyle:{color},
+    axisLabel:{fontSize:10, color}, splitLine:{lineStyle:{color:"#f0f1f4"}}}, extra||{});
+}
+function renderCharts(snap){
+  Object.values(CHART_DONE).forEach(c => { try{ c.dispose(); }catch(e){} });
+  CHART_DONE = {};
+  const months = snap.months, S = snap.series, cur = snap.cur;
+  const specs = [];
+
+  /* ① 指数走势（对数）+ 底部区(绿)/减仓区(红)/顶部确认(紫) */
+  const bandSeries = ["bottom", "reduce", "top"].map(tk => ({
+    name: tk, type: "bar", yAxisIndex: 1, barWidth: "100%", barGap: "-100%",
+    data: bandCol(months, snap.bands, tk), silent: true, animation: false, z: 1,
+    itemStyle: {color: BAND_COLORS[tk]}, tooltip: {show: false}
+  }));
+  specs.push({id:"idx", title:"① 中证白酒指数走势（对数）｜绿底=底部区 红底=减仓区 紫底=顶部确认",
+    note: `最新 ${fv(cur.close,0)}（${cur.m}${cur.partial ? "，月内快照" : ""}）`,
+    opt: Object.assign(chartCommon(months), {
+      tooltip: {trigger:"axis", valueFormatter: v => v == null ? "—" : v},
+      yAxis:[y("指数（对数）", "#8E44AD", {type:"log", logBase:10, scale:true,
+               axisLabel:{fontSize:10, color:"#8E44AD",
+                 formatter: v => v >= 1000 ? (v/1000).toFixed(0) + "k" : v.toFixed(0)}}),
+             {type:"value", show:false, min:0, max:1}],
+      series: bandSeries.concat([{
+        name:"中证白酒", type:"line", yAxisIndex:0, data:S.close, showSymbol:false,
+        lineStyle:{color:"#8E44AD", width:2}, itemStyle:{color:"#8E44AD"}, z:6
+      }])
+    })});
+
+  /* ② PB 扩张分位（左轴 0–100）+ 白酒 PPI 同比（右轴绝对水平，101 门槛） */
+  specs.push({id:"pct", title:"② 估值 × 价格：PB 扩张分位（左）· 白酒 PPI 同比（右）",
+    note: `PB 扩张分位 ${pct(cur.p_pb)}　白酒PPI ${fv(cur.ppi,1)}`
+      + (cur.ppi_yoy == null ? "（缺失）" : `（同比 ${fx(cur.ppi_yoy,1)}%）`)
+      + `　截至 ${cur.ppi_ref || "—"}`,
+    opt: Object.assign(chartCommon(months), {
+      legend:{top:0, itemWidth:14, textStyle:{fontSize:10, color:"#666"}},
+      yAxis:[y("PB 扩张分位（%）", "#C0392B", {min:0, max:100}),
+             y("白酒 PPI（上年同月=100）", "#D68910", {scale:true,
+               splitLine:{show:false}})],
+      series:[
+        {name:"PB 扩张分位", type:"line", yAxisIndex:0, data:scale100(S.p_pb),
+         showSymbol:false, lineStyle:{color:"#C0392B", width:2},
+         itemStyle:{color:"#C0392B"}, z:6,
+         markArea:{silent:true, data:[
+           [{yAxis:0, itemStyle:{color:"rgba(27,122,63,.12)"}}, {yAxis:30}],
+           [{yAxis:80, itemStyle:{color:"rgba(192,57,43,.09)"}}, {yAxis:100}]
+         ]},
+         markLine:{silent:true, symbol:"none",
+           lineStyle:{color:"#888", type:"dashed", width:1},
+           label:{formatter:"50%", position:"insideEndTop", fontSize:9, color:"#888"},
+           data:[{yAxis:50}]}},
+        {name:"白酒 PPI 同比", type:"line", yAxisIndex:1, data:S.ppi,
+         showSymbol:false, connectNulls:false,
+         lineStyle:{color:"#D68910", width:2}, itemStyle:{color:"#D68910"}, z:5,
+         markLine:{silent:true, symbol:"none",
+           lineStyle:{color:"#D68910", type:"dashed", width:1, opacity:.75},
+           label:{formatter:"101", position:"insideEndTop", fontSize:9, color:"#D68910"},
+           data:[{yAxis:101}]}}
+      ]})});
+
+  /* ③ 飞天茅台批价（原箱 / 散瓶）；横轴从首个有数据的月份开始 */
+  const po = S.pj_o || [], ps = S.pj_s || [];
+  let i0 = po.findIndex(v => v != null);
+  if (i0 < 0) i0 = ps.findIndex(v => v != null);
+  if (i0 >= 0) {
+    const st = Math.max(0, i0 - 1);
+    const m3 = months.slice(st), o3 = po.slice(st), s3 = ps.slice(st);
+    specs.push({id:"price", title:"③ 飞天茅台批价（原箱 / 散瓶，元/瓶）",
+      note: (cur.pj_o == null ? "批价数据缺失"
+        : `原箱 ${fv(cur.pj_o,0)} · 散瓶 ${fv(cur.pj_s,0)} 元`
+          + (cur.prem == null ? "" : `　对合同价 ${(snap.verdict.thresholds || {}).price_contract || 1269} 溢价 ${fx(cur.prem*100,0)}%`)
+          + (cur.pj_yoy == null ? "" : `　同比 ${fx(cur.pj_yoy*100,1)}%`))
+        + "　（2021-08 起双月锚点、2026-01 起逐日）",
+      opt: Object.assign(chartCommon(m3), {
+        legend:{top:0, itemWidth:14, textStyle:{fontSize:10, color:"#666"}},
+        yAxis:[y("元/瓶", "#C0392B")],
+        series:[
+          {name:"飞天原箱", type:"line", data:o3, showSymbol:false, connectNulls:true,
+           lineStyle:{color:"#C0392B", width:1.9}, itemStyle:{color:"#C0392B"}, z:6,
+           markLine:{silent:true, symbol:"none",
+             lineStyle:{color:"#555", type:"dashed", width:1},
+             label:{formatter:"合同价 1269", position:"insideEndTop", fontSize:9, color:"#555"},
+             data:[{yAxis:1269}]}},
+          {name:"飞天散瓶", type:"line", data:s3, showSymbol:false, connectNulls:true,
+           lineStyle:{color:"#D68910", width:1.6}, itemStyle:{color:"#D68910"}, z:5}
+        ]})});
+  } else {
+    specs.push({id:"price", title:"③ 飞天茅台批价（原箱 / 散瓶，元/瓶）",
+      note:"批价数据缺失（主源与备用源均未取到）",
+      opt:Object.assign(chartCommon(months.slice(-24)), {
+        yAxis:[y("元/瓶", "#C0392B")], series:[]})});
+  }
+
+  /* ④ 库存（左） / 合同负债同比（右） */
+  specs.push({id:"stock", title:"④ 库存与回款：产成品存货同比（左）· 合同负债同比（右）",
+    note: `存货同比 ${fx(cur.inv,1)}%（${cur.inv_ref || "—"}）　合同负债同比 `
+      + (cur.cl_yoy == null ? "—" : fx(cur.cl_yoy*100,1) + "%")
+      + `（${cur.cl_ref || "—"}）`,
+    opt: Object.assign(chartCommon(months), {
+      legend:{top:0, itemWidth:14, textStyle:{fontSize:10, color:"#666"}},
+      yAxis:[y("产成品存货同比（%）", "#2E86C1", {scale:true}),
+             y("合同负债同比（%）", "#8E44AD", {scale:true, splitLine:{show:false}})],
+      series:[
+        {name:"产成品存货同比", type:"line", yAxisIndex:0, data:S.inv,
+         showSymbol:false, connectNulls:false,
+         lineStyle:{color:"#2E86C1", width:1.9}, itemStyle:{color:"#2E86C1"}, z:5},
+        {name:"合同负债同比", type:"line", yAxisIndex:1, data:scale100(S.cl_yoy),
+         showSymbol:false, connectNulls:false,
+         lineStyle:{color:"#8E44AD", width:1.9}, itemStyle:{color:"#8E44AD"}, z:6}
+      ]})});
+
+  const host = document.getElementById("charts");
+  if (typeof echarts === "undefined") {
+    host.innerHTML = '<div class="chart-card"><div class="chart-note">' +
+      '图表库（ECharts CDN）加载失败：verdict 与指标表已正常显示，' +
+      '刷新页面或换网络重试即可恢复图表。</div></div>';
+    return;
+  }
+  host.innerHTML = specs.map(s =>
+    `<div class="chart-card"><h3>${esc(s.title)}</h3>
+     <div class="chart-note">${esc(s.note)}</div>
+     <div class="chart" id="ch-${s.id}"></div></div>`).join("");
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.id.slice(3);
+      const sp = specs.find(x => x.id === id);
+      if (sp && !CHART_DONE[id]) {
+        CHART_DONE[id] = echarts.init(e.target);
+        CHART_DONE[id].setOption(sp.opt);
+      }
+      io.unobserve(e.target);
+    });
+  }, {rootMargin:"120px"});
+  document.querySelectorAll(".chart").forEach(el => io.observe(el));
+}
+window.addEventListener("resize", () => {
+  Object.values(CHART_DONE).forEach(c => { try{ c.resize(); }catch(e){} });
+});
+
+/* ---------------- 页面渲染 ---------------- */
+function render(snap, stale){
+  const cur = snap.cur, vd = snap.verdict || {};
+  const tier = vd.tier || "na";
+  const col = TIER_COLORS[tier] || "#555555";
+  const th = vd.thresholds || {};
+
+  document.getElementById("h-badges").innerHTML =
+    `<span class="badge" style="background:${col}">${esc(vd.name || "—")}</span>`
+    + (cur.partial ? `<span class="chip" style="background:#D68910">月内快照</span>` : "")
+    + (stale ? `<span class="chip" style="background:#8a8f98">离线缓存</span>` : "");
+  document.getElementById("h-sub").textContent =
+    `${snap.index.name} ${snap.index.code} · 更新于 ${snap.generated_at}`;
+
+  const notes = (vd.notes || []).map(n => `<div class="warn-box">※ ${esc(n)}</div>`).join("");
+  const lines = (vd.lines || []).map(l => `<li>${esc(l)}</li>`).join("");
+  const trigs = (vd.triggers || []).map(t => `<li>${esc(t)}</li>`).join("");
+
+  /* 按档位统计 */
+  const stats = vd.stats || {};
+  const statRow = k => {
+    const s = stats[k] || {}, nm = STAT_NAMES[k] || k;
+    if (s.insufficient || s.median == null) {
+      return `<div><b>${nm}</b>：样本不足（n=${s.n == null ? 0 : s.n}）</div>`;
+    }
+    return `<div><b>${nm}</b>：n=${s.n} · ${s.segs} 段 · 中位 <b>${med(s.median)}</b>`
+      + ` · 最差 ${med(s.worst)}</div>`;
+  };
+  const statsHtml = `
+  <div class="stats-box">
+    <div style="color:#888">按档位统计（未来 ${24} 个月；顶部确认只计连续 2 月确认的月份，单月归中间区）</div>
+    ${statRow("bottom")}${statRow("mid")}${statRow("reduce")}${statRow("top")}
+  </div>`;
+
+  /* 拐点确认（四条规则，不进分档公式） */
+  const chk = vd.checks || [];
+  const chkRows = chk.map(c => {
+    const cls = c.ok === true ? "ok" : (c.ok === false ? "no" : "na");
+    return `<tr><td>${esc(c.name)}</td><td class="${cls}">${esc(c.mark)}</td>`
+      + `<td class="c-sub">${esc(c.detail)}</td></tr>`;
+  }).join("");
+  const checksCard = `
+  <div class="card" style="padding:12px 14px">
+    <h4 style="font-size:14px;font-weight:600;margin-bottom:4px">拐点确认（不进分档公式，只做底部区升级确认）</h4>
+    ${chkRows
+      ? `<table><tr><th>条件</th><th>状态</th><th>明细（阈值留缓冲，避免 +0.1 噪声）</th></tr>${chkRows}</table>`
+      : `<div class="c-sub">暂无数据</div>`}
+    <div class="stat-line"><b>${vd.checks_ok ?? 0}/${vd.checks_av ?? 0} 项满足</b>`
+      + `（底部区升级需 ≥2 条同时成立且上一期也 ≥2，连续 2 期防抖）</div>
+  </div>`;
+
+  /* 辅助指标 */
+  const aux = vd.aux || [];
+  const auxCard = aux.length ? `
+  <div class="card" style="padding:12px 14px">
+    <h4 style="font-size:14px;font-weight:600;margin-bottom:4px">辅助指标（不进分档，只做确认）</h4>
+    <table><tr><th>指标</th><th>当前值</th><th>说明</th></tr>
+    ${aux.map(a => `<tr><td>${esc(a.name)}</td>`
+      + `<td class="c-val" style="color:${esc(a.color || "#333")}">${esc(a.value)}</td>`
+      + `<td class="c-sub">${esc(a.sub || "")}</td></tr>`).join("")}
+    </table>
+  </div>` : "";
+
+  document.getElementById("main").innerHTML = `
+  <div class="card">
+    <div class="verdict-top">
+      <span class="badge" style="background:${col}">${esc(vd.label || vd.name || "—")}</span>
+      <span style="font-size:12.5px;color:var(--muted)">${esc(cur.m)}${cur.partial ? "（月内快照，非完整月）" : ""}</span>
+      ${vd.top_conf ? `<span class="chip" style="background:#7B2D8E">顶部连续 2 月已确认</span>` : ""}
+    </div>
+    <div class="verdict-short" style="color:${col}">${esc(vd.name || "—")}</div>
+    <div class="verdict-text">${esc(vd.full || "")}</div>
+    ${notes}
+    <ul class="kv-lines">${lines}</ul>
+    ${statsHtml}
+    ${trigs ? `<div class="trig" style="margin-top:10px"><h4>档位切换条件（阈值同 tier_of / TH_*）</h4><ul>${trigs}</ul></div>` : ""}
+  </div>
+  ${checksCard}
+  ${auxCard}
+  <div id="charts"></div>`;
+
+  document.getElementById("foot").innerHTML =
+    `正式档位：底部区 PB 扩张分位 &lt;${pct(th.bot_pb)} 且 白酒PPI 同比 &lt;+1%（101）｜`
+    + `顶部确认 PB≥${pct(th.top_pb)} 且 PPI≥+1% 且连续 2 个月｜`
+    + `减仓区 PB≥${pct(th.top_pb)} 且 PPI&lt;+1%（或缺失）｜其余中间区<br>`
+    + `引擎结论：档位优先（顶部确认 / 顶部未确认 / 减仓区 / 底部确认 / 底部区·待确认 / 底部区·等确认 / 中间区）<br>`
+    + `口径：扩张分位（全历史、最少 60 个月）；统计局 PPI / 存货滞后 1 个月对齐；季报滞后 2 个月；`
+    + `未来收益按日历月 +24；数据过期会关闭对应提示<br>`
+    + `数据：中证指数 399997 · 乐咕乐股 PB/PE · 国家统计局（酒饮料PPI/存货/产量/营收利润）· 东方财富财表(18家) · 天天基金/东财机构持股 · bebuffett 批价 · 申万 801125 股息率｜每个交易日 15:10 自动更新<br>`
+    + `PE 不参与分档（盈利塌陷时分位失真）；批价无公开长历史只做当前值；估值底历史上领先批价底约 10 个月`
+
+  renderCharts(snap);
+}
+
+function renderErr(){
+  document.getElementById("main").innerHTML =
+    `<div class="state">快照数据缺失：请稍后重试<br><br>
+     <button class="btn" onclick="location.reload()">重新加载</button></div>`;
+}
+
+/* ---------------- 启动：内联快照优先（EdgeOne 预览模式下无子资源请求） ---------------- */
+if (window.INLINE_SNAPSHOT) {
+  render(window.INLINE_SNAPSHOT, false);
+} else {
+  renderErr();
+}
+</script>
+</body>
+</html>

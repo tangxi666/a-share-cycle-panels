@@ -13,6 +13,7 @@
 | 周期 | 有色金属 | `panels/nonferrous/` | 801050（申万一级） | bottom / mid / top / na（PB 分位 × 铜金比 × 冶炼PPI 分位） |
 | 周期 | 半导体 | `panels/semi/` | 801081（申万二级） | bottom / mid / pending / top / na（PB 分位 × 电子存货分位 × 电子设备PPI，带滞回） |
 | 周期 | 造纸 | `panels/paper/` | 801143（申万二级） | bottom / mid / na（PB 分位 × 造纸PPI 分位；顶部区仅图上标注） |
+| 周期 | 白酒 | `panels/baijiu/` | 399997（中证指数） | bottom / mid / reduce / top / na（PB 扩张分位 × 白酒PPI 同比；顶部需连续 2 月确认） |
 
 访问入口：`web/index.html` 是 **总览页**（宽基 / 周期 两个主题 → 按钮跳转各面板页面）。
 
@@ -41,8 +42,12 @@ a-share-cycle-panels/
 │   │   ├── semi_panel.py
 │   │   ├── adapter.py
 │   │   └── template.html
-│   └── paper/                      #   造纸面板（同上三件套）
-│       ├── paper_panel.py
+│   ├── paper/                      #   造纸面板（同上三件套）
+│   │   ├── paper_panel.py
+│   │   ├── adapter.py
+│   │   └── template.html
+│   └── baijiu/                     #   白酒面板（同上三件套）
+│       ├── baijiu_panel.py
 │       ├── adapter.py
 │       └── template.html
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
@@ -54,13 +59,15 @@ a-share-cycle-panels/
 │   ├── nonferrous.html            #   ★ 生成：有色金属自包含面板页（内联快照）
 │   ├── semi.html                  #   ★ 生成：半导体自包含面板页（内联快照）
 │   ├── paper.html                 #   ★ 生成：造纸自包含面板页（内联快照）
+│   ├── baijiu.html                #   ★ 生成：白酒自包含面板页（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── cyb.json
 │       ├── hs300.json
 │       ├── chem.json
 │       ├── nonferrous.json
 │       ├── semi.json
-│       └── paper.json
+│       ├── paper.json
+│       └── baijiu.json
 ├── edgeone.json                   # 钉死输出目录 web（优先级高于控制台设置）
 ├── tools/pin-github-hosts.ps1     # github.com 不通应急：自动挑可用 IP 写 hosts
 ├── .githooks/pre-push             # push 前自动跑上面那个脚本
@@ -83,6 +90,7 @@ python panels/chem/chem_panel.py
 python panels/nonferrous/nonferrous_panel.py
 python panels/semi/semi_panel.py
 python panels/paper/paper_panel.py
+python panels/baijiu/baijiu_panel.py
 ```
 
 然后浏览器打开 `web/index.html` 即可（本地 `python -m http.server` 更佳）。
@@ -154,6 +162,13 @@ python panels/paper/paper_panel.py
   面板带数据新鲜度守卫（STALE_LIMITS 分源设置：指数/PPI 2 月，存货/固投 3 月），超限关闭对应结论位。
   ④ 的三个底部必要条件（库存见底/供给收缩/浆价止跌，`compute_conditions`）与历史区间统计（`zone_stats`）、
   24 月 Spearman ρ（`rho`）都原样进 verdict；页面只展示不算。
+- **白酒面板**：中证白酒 399997 的 PB / PE 扩张分位（乐咕；全历史、最少 60 个月）+ 酒饮料制造业 PPI 同比
+  （统计局，2014-01 起，滞后 1 个月）。档位：底部区 PB 扩张分位<30% 且 PPI<101；顶部确认 PB≥80% 且 PPI≥101
+  且**连续 2 个月**（`top_conf`，单月归中间区）；减仓区 PB≥80% 且 PPI<101 或缺失；其余中间区。
+  引擎结论走 `verdict()`（档位优先），拐点四条规则（批价止跌 / 回款改善 / 出厂价企稳 / 报表收窄，
+  `inflection_flags`）只影响底部区能否升级为「底部确认」。辅助指标另含：飞天茅台批价（bebuffett JSON，
+  2021-08 起）、产成品存货、合同负债同比（18 家财表，东财 F10）、规上酒饮茶营收/利润、基金持股占流通市值、
+  股息率(申万 801125)−10Y 国债、白酒产量（统计局）。PE 只做参照，不进分档。
 - 快照很小（~25 KB/面板），手机流量可忽略；页面自带 localStorage 离线兜底（仅 cyb 页保留 fetch 兜底）。
 - 每个面板的判定逻辑全部在各自 `<id>_panel.py` 的 `judge()` 内，快照里的 `verdict` 原样透传，
   页面端**不做任何指标计算**（仅按阈值展示文案，与面板表格口径逐条一致）。
