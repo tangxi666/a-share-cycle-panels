@@ -10,6 +10,7 @@
 | 宽基 | 创业板指 | `panels/cyb/` | 399006 | top / warn / watch / mid / heavy / buy / diverge / conflict … |
 | 宽基 | 沪深300 | `panels/hs300/` | 000300 | warn / watch / deep / heavy / buy / low / mid / none |
 | 周期 | 基础化工 | `panels/chem/` | 801030（申万一级） | bottom / reduce / top / mid / na（PB 分位 × 化工PPI 分位） |
+| 周期 | 有色金属 | `panels/nonferrous/` | 801050（申万一级） | bottom / mid / top / na（PB 分位 × 铜金比 × 冶炼PPI 分位） |
 
 访问入口：`web/index.html` 是 **总览页**（宽基 / 周期 两个主题 → 按钮跳转各面板页面）。
 
@@ -26,8 +27,12 @@ a-share-cycle-panels/
 │   │   ├── hs300_panel.py
 │   │   ├── adapter.py
 │   │   └── template.html
-│   └── chem/                      #   基础化工面板（同上三件套）
-│       ├── chem_panel.py
+│   ├── chem/                      #   基础化工面板（同上三件套）
+│   │   ├── chem_panel.py
+│   │   ├── adapter.py
+│   │   └── template.html
+│   └── nonferrous/                #   有色金属面板（同上三件套）
+│       ├── nonferrous_panel.py
 │       ├── adapter.py
 │       └── template.html
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
@@ -36,10 +41,12 @@ a-share-cycle-panels/
 │   ├── cyb.html                   #   ★ 生成：创业板指自包含面板页（内联快照）
 │   ├── hs300.html                 #   ★ 生成：沪深300自包含面板页（内联快照）
 │   ├── chem.html                  #   ★ 生成：基础化工自包含面板页（内联快照）
+│   ├── nonferrous.html            #   ★ 生成：有色金属自包含面板页（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── cyb.json
 │       ├── hs300.json
-│       └── chem.json
+│       ├── chem.json
+│       └── nonferrous.json
 ├── edgeone.json                   # 钉死输出目录 web（优先级高于控制台设置）
 ├── tools/pin-github-hosts.ps1     # github.com 不通应急：自动挑可用 IP 写 hosts
 ├── .githooks/pre-push             # push 前自动跑上面那个脚本
@@ -59,6 +66,7 @@ python export_snapshot.py          # 遍历 panels/：生成 web/data/<id>.json 
 python panels/cyb/cyb_panel.py
 python panels/hs300/hs300_panel.py
 python panels/chem/chem_panel.py
+python panels/nonferrous/nonferrous_panel.py
 ```
 
 然后浏览器打开 `web/index.html` 即可（本地 `python -m http.server` 更佳）。
@@ -114,6 +122,11 @@ python panels/chem/chem_panel.py
   面板 `cached()` 在抓取失败时沿用旧缓存（各面板 `panels/<id>/cache/`，Actions 跨次缓存）。
 - 化工面板 `chem_panel.py` 里的 `fetch()` 在分页抓取失败时会直接放弃本次更新（防月份断层）；
   `chem_aux` 辅助指标仅展示，缺失不影响档位。
+- **有色金属面板**：PB 来自申万 801050，铜金比 = 新浪期货沪铜 CU0 ÷ 沪金 AU0，冶炼PPI 来自统计局
+  （推后 1 月），美元指数东财 100.UDI 仅展示。分位在「完整原始序列」上算 as-of（铜金比 2008 起、
+  PPI 2007 起，滚 36/60 月）。辅助指标含申万二级行业 PB（工业金属/贵金属/能源金属，仅展示）。
+  `tier_of` 分三档：底部区 PB<30% 且 铜金比<25%；顶部确认 PB≥70% 且 冶炼PPI≥50%；其余中间区。
+  铜金比近 24 个月有 ≥22 个月分位 <25% 时会把「过滤失效」提示写进 verdict.notes（照 `cg_warning`）。
 - 快照很小（~25 KB/面板），手机流量可忽略；页面自带 localStorage 离线兜底（仅 cyb 页保留 fetch 兜底）。
 - 每个面板的判定逻辑全部在各自 `<id>_panel.py` 的 `judge()` 内，快照里的 `verdict` 原样透传，
   页面端**不做任何指标计算**（仅按阈值展示文案，与面板表格口径逐条一致）。
