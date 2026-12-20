@@ -1,0 +1,43 @@
+name: probe
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe data sources from runner
+        run: |
+          set +e
+          echo "=== 1) swsresearch 首页 ==="
+          curl -sS -m 25 -o /dev/null -w "http=%{http_code} total=%{time_total}s err=%{errormsg}\n" \
+            -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36" \
+            "https://www.swsresearch.com/" | tail -1
+          echo "=== 2) swsresearch API page1 ==="
+          URL="https://www.swsresearch.com/institute-sw/api/index_analysis/index_analysis_report/?page=1&page_size=500&index_type=%E4%B8%80%E7%BA%A7%E8%A1%8C%E4%B8%9A&start_date=2010-01-01&end_date=2026-12-20&type=DAY&swindexcode=801030"
+          curl -sS -m 30 -o /tmp/sws.json -w "http=%{http_code} total=%{time_total}s size=%{size_download}\n" \
+            -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36" \
+            "$URL" | tail -1
+          head -c 300 /tmp/sws.json; echo
+          python3 - <<'PY'
+          import json
+          try:
+              d = json.load(open('/tmp/sws.json', encoding='utf-8'))
+              print('json keys:', list(d.keys())[:5], '| data.count:', (d.get('data') or {}).get('count'))
+          except Exception as e:
+              print('json parse fail:', type(e).__name__, e)
+          PY
+          echo "=== 3) 统计局 V2.0 queryIndicatorsByCid ==="
+          curl -sS -m 25 -o /tmp/nbs.json -w "http=%{http_code} total=%{time_total}s size=%{size_download}\n" \
+            -A "Mozilla/5.0" -e "https://data.stats.gov.cn/" -H "Accept: application/json, text/plain, */*" \
+            "https://data.stats.gov.cn/dg/website/publicrelease/web/external/new/queryIndicatorsByCid?cid=8bc27b5fd28e46df9b8fda8a5d336306" | tail -1
+          head -c 200 /tmp/nbs.json; echo
+          echo "=== 4) 新浪外盘 WTI ==="
+          curl -sS -m 25 -o /tmp/wti.txt -w "http=%{http_code} total=%{time_total}s size=%{size_download}\n" \
+            -A "Mozilla/5.0" -e "https://finance.sina.com.cn/" \
+            "https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_CL=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=CL" | tail -1
+          head -c 120 /tmp/wti.txt; echo
+          echo "=== 5) DNS ==="
+          getent hosts www.swsresearch.com data.stats.gov.cn stock2.finance.sina.com.cn
+          exit 0
