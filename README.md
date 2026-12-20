@@ -15,6 +15,7 @@
 | 周期 | 造纸 | `panels/paper/` | 801143（申万二级） | bottom / mid / na（PB 分位 × 造纸PPI 分位；顶部区仅图上标注） |
 | 周期 | 白酒 | `panels/baijiu/` | 399997（中证指数） | bottom / mid / reduce / top / na（PB 扩张分位 × 白酒PPI 同比；顶部需连续 2 月确认） |
 | 周期 | 航运（中远海控） | `panels/shipping/` | 601919（个股） | bottom / mid / top / na（PB 分位 × 单季营收同比分位） |
+| 周期 | 电解铝 | `panels/aluminum/` | 850551（申万三级「铝」） | bottom_c / bottom_w / mid / top_w / top_c / na（PB 扩张分位 + 连续 2 月确认） |
 
 访问入口：`web/index.html` 是 **总览页**（宽基 / 周期 两个主题 → 按钮跳转各面板页面）。
 
@@ -55,6 +56,10 @@ a-share-cycle-panels/
 │       ├── shipping_panel.py
 │       ├── adapter.py
 │       └── template.html
+│   └── aluminum/                   #   电解铝面板（同上三件套）
+│       ├── aluminum_panel.py
+│       ├── adapter.py
+│       └── template.html
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
 ├── web/                           # 部署目录（EdgeOne 输出目录 = web）
 │   ├── index.html                 #   总览页（手写静态：宽基/周期主题 + 按钮）
@@ -66,6 +71,7 @@ a-share-cycle-panels/
 │   ├── paper.html                 #   ★ 生成：造纸自包含面板页（内联快照）
 │   ├── baijiu.html                #   ★ 生成：白酒自包含面板页（内联快照）
 │   ├── shipping.html              #   ★ 生成：航运（中远海控）自包含面板页（内联快照）
+│   ├── aluminum.html              #   ★ 生成：电解铝自包含面板页（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── cyb.json
 │       ├── hs300.json
@@ -74,7 +80,8 @@ a-share-cycle-panels/
 │       ├── semi.json
 │       ├── paper.json
 │       ├── baijiu.json
-│       └── shipping.json
+│       ├── shipping.json
+│       └── aluminum.json
 ├── edgeone.json                   # 钉死输出目录 web（优先级高于控制台设置）
 ├── tools/pin-github-hosts.ps1     # github.com 不通应急：自动挑可用 IP 写 hosts
 ├── .githooks/pre-push             # push 前自动跑上面那个脚本
@@ -99,6 +106,7 @@ python panels/semi/semi_panel.py
 python panels/paper/paper_panel.py
 python panels/baijiu/baijiu_panel.py
 python panels/shipping/shipping_panel.py
+python panels/aluminum/aluminum_panel.py
 ```
 
 然后浏览器打开 `web/index.html` 即可（本地 `python -m http.server` 更佳）。
@@ -184,6 +192,14 @@ python panels/shipping/shipping_panel.py
   顶部确认 两者都 ≥66.7%；其余中间区（缺一个不定档）。verdict 里带贴线（`flip`：当前 PB/营收走到窗口内
   哪个价位换档）、窗口敏感性（36/48/60/72/84 月）、Spearman 相关（12/24 月）、按档位统计（段首 24 月收益、
   期间低点）以及 CCFI 综合指数（航交所公开页只有本期/上期，仅展示）。样本仅 48 个满 24 月月份（覆盖 2021 一轮）。
+- **电解铝面板（申万三级 850551）**：档位只用 PB 扩张分位（**2017-04 起**扩张分位、最少 24 个月；2019-03 起可判定）：
+  底部区 <30% / 顶部确认 ≥80% / 其余中间区；结论状态机 `verdict_of()` 带持续性（连续 2 个月同侧才「确认」，
+  首月只报「待确认」：`bottom_c / bottom_w / top_c / top_w / mid / na`）。拐点确认 5+5（`inflection_flags` /
+  `inflection_flags_top`，需求 flag 用汽车产量同比）+ 底部拐点（`turn_flags_bottom`，翻转≥1 项且 PB<50%）只做验证。
+  成本验证 = 铝价 vs 模型完全成本（1.93×氧化铝 + 13500kWh×0.45 + 0.45t×4500 + 其他1000，电价/阳极/其他是假设值）
+  + 价差；库存 = SHFE 仓单（2014-12 至今，2025-11-18 起网页版）+ 滚动 60 月分位；需求 = 新能源车/光伏/汽车产量同比；
+  供给 = 原铝产量同比 + 有色冶炼产能利用率（季度）。辅助现货 = 生意社现期表。已知缺口：社会库存、运行产能、
+  分省电价、LME 库存（付费/JS 渲染）。
 - 快照很小（~25 KB/面板），手机流量可忽略；页面自带 localStorage 离线兜底（仅 cyb 页保留 fetch 兜底）。
 - 每个面板的判定逻辑全部在各自 `<id>_panel.py` 的 `judge()` 内，快照里的 `verdict` 原样透传，
   页面端**不做任何指标计算**（仅按阈值展示文案，与面板表格口径逐条一致）。

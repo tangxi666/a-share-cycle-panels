@@ -29,7 +29,7 @@ DATA_DIR = os.path.join(WEB_DIR, "data")
 MARKER = "<!--SNAPSHOT_DATA-->"
 
 # 导出顺序（未列出的按字母序排在后面）
-PANEL_ORDER = ["cyb", "hs300", "chem", "nonferrous", "semi", "paper", "baijiu", "shipping"]
+PANEL_ORDER = ["cyb", "hs300", "chem", "nonferrous", "semi", "paper", "baijiu", "shipping", "aluminum"]
 
 
 def _load_module(path, name):
