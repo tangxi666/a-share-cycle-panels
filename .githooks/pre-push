@@ -1,0 +1,17 @@
+#!/bin/sh
+# pre-push hook: re-pin github.com in Windows hosts before pushing
+# (github IPs flap on this network; tools/pin-github-hosts.ps1 picks a live one)
+# Never block the push: always exit 0.
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+SCRIPT="$ROOT/tools/pin-github-hosts.ps1"
+[ -f "$SCRIPT" ] || exit 0
+
+if command -v cygpath >/dev/null 2>&1; then
+  WSCRIPT="$(cygpath -w "$SCRIPT")"
+else
+  WSCRIPT="$SCRIPT"
+fi
+
+MSYS_NO_PATHCONV=1 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$WSCRIPT" -Quiet >/dev/null 2>&1
+exit 0

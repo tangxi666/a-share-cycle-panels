@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>创业板指 · 顶底监控</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+:root{
+  --red:#C0392B; --deep-red:#B22222; --green:#1B7A3F; --purple:#6A3D9A;
+  --blue:#1F4FBF; --orange:#D68910; --ink:#1c1e21; --muted:#8a8f98;
+  --bg:#f6f7f9; --card:#ffffff; --line:#e8eaee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+#app{max-width:720px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;
+  padding:16px 2px 10px;position:sticky;top:0;background:var(--bg);z-index:10}
+header .h-title{font-size:19px;font-weight:700}
+header .h-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:7px 14px;font-size:13px;color:var(--ink);cursor:pointer}
+.btn:active{background:#eef0f3}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;color:#fff;
+  font-size:13px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:16px;margin-bottom:14px}
+.verdict-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.verdict-short{font-size:16px;font-weight:700;margin:10px 2px 4px}
+.verdict-text{font-size:14px;color:#3d4046}
+.verdict-meta{margin-top:10px;font-size:13px;color:#3d4046;background:#f2f4f7;
+  border-radius:10px;padding:8px 12px}
+.kv-lines{margin-top:10px}
+.kv-lines li{list-style:none;font-size:13.5px;color:#4a4e55;padding:3px 0 3px 14px;position:relative}
+.kv-lines li::before{content:"·";position:absolute;left:2px;font-weight:700}
+.trig h4{font-size:13.5px;color:#333;margin-bottom:4px}
+.trig li{list-style:none;font-size:13px;color:var(--green);padding:2px 0 2px 16px;position:relative}
+.trig li::before{content:"→";position:absolute;left:0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:6px 4px;
+  border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid #f0f1f4;vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.c-val{font-weight:700;white-space:nowrap}
+td.c-thr{color:var(--muted);font-size:12px;white-space:nowrap}
+td.c-st{font-weight:600}
+.s-red{color:var(--red)} .s-green{color:var(--green)} .s-purple{color:var(--purple)}
+.s-gray{color:var(--muted)} .s-orange{color:var(--orange)} .s-blue{color:var(--blue)}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 10px 8px;margin-bottom:14px}
+.chart-card h3{font-size:14px;font-weight:600;padding:0 6px 8px}
+.chart-card .chart-note{font-size:12px;color:var(--muted);padding:2px 6px 6px}
+.chart{width:100%;height:280px}
+.chip{display:inline-block;font-size:11px;color:#fff;border-radius:6px;
+  padding:1px 7px;margin-left:8px;vertical-align:middle;background:#8a8f98}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:6px 0 30px;line-height:1.8}
+.state{padding:60px 0;text-align:center;color:var(--muted);font-size:14px}
+.spin{display:inline-block;width:22px;height:22px;border:3px solid #d7dade;
+  border-top-color:var(--blue);border-radius:50%;animation:r 0.8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (min-width:600px){ .chart{height:320px} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title">创业板指 · 顶底监控 <span id="h-badges"></span></div>
+      <div class="h-sub" id="h-sub">加载中…</div>
+    </div>
+    <button class="btn" onclick="location.reload()">刷新</button>
+  </header>
+  <main id="main"><div class="state"><span class="spin"></span><div style="margin-top:10px">正在拉取最新快照…</div></div></main>
+  <footer id="foot"></footer>
+</div>
+
+<script>
+"use strict";
+
+const TIER_COLORS = {top:"#C0392B", warn:"#D68910", watch:"#D68910", mid:"#1F4FBF",
+  none:"#555555", heavy:"#6A3D9A", buy:"#1B7A3F", diverge:"#2E86C1",
+  conflict:"#8E44AD", na:"#8a8f98"};
+const TIER_NAMES = {top:"顶部预警", warn:"顶部风险偏高", watch:"估值偏高",
+  mid:"结构分化", none:"中性观望", heavy:"底部重仓区", buy:"底部定投区",
+  diverge:"底部分歧", conflict:"信号冲突", na:"数据不足"};
+const TOP_NAMES = {top:"顶部", warn:"顶部风险", watch:"估值偏高",
+  mid:"结构分化", none:"无顶部信号", na:"缺数据"};
+const BOT_NAMES = {heavy:"重仓区", buy:"定投区", mid:"中性", na:"缺数据",
+  diverge:"分歧（跌幅深 / 红利比未到定投区）"};
+
+const pct = v => v == null ? "—" : Math.round(v*100) + "%";
+const fx  = (v,d=1) => v == null ? "—" : (v>=0?"+":"") + v.toFixed(d);
+const f3  = v => v == null ? "—" : v.toFixed(3);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------------- 指标达标表（口径与面板 ⑦ 完全一致） ---------------- */
+function buildRows(cur){
+  const rows = [];
+  const pbsuf = cur.pb_stale ? `　截至 ${cur.pb_ref}` : "";
+  const rtsuf = cur.ratio_stale ? `　截至 ${cur.ratio_ref}` : "";
+  let pv = cur.pb_pct, row;
+
+  if (pv == null)
+    row = {v:`${(cur.pb||0).toFixed(2)}（— ）`, st:"数据缺失", cls:"s-gray"};
+  else if (pv >= 0.85)
+    row = {v:`${(cur.pb||0).toFixed(2)}（${pct(pv)}）${pbsuf}`, st:`顶部达标（${pct(pv)} ≥ 85%）`, cls:"s-red"};
+  else if (pv <= 0.30)
+    row = {v:`${(cur.pb||0).toFixed(2)}（${pct(pv)}）${pbsuf}`, st:`底部达标（${pct(pv)} ≤ 30%）`, cls:"s-green"};
+  else
+    row = {v:`${(cur.pb||0).toFixed(2)}（${pct(pv)}）${pbsuf}`, st:`两端都没到（${pct(pv)} 在 30%~85% 之间）`, cls:"s-gray"};
+  rows.push(["创业板 PB 分位", row.v, "≥85% / ≤30%", row.st, row.cls]);
+
+  const cc = cur.conc || 0;
+  rows.push(["抱团度（宽度）", cc.toFixed(1), "≥120",
+    cc >= 120 ? `已抱团（${cc.toFixed(1)} ≥ 120）` : `未抱团（${cc.toFixed(1)} < 120，差 ${(120-cc).toFixed(1)}）`,
+    cc >= 120 ? "s-red" : "s-gray"]);
+
+  if (cur.gap == null)
+    rows.push(["量价分位差", "不适用", "≥0.15", "不适用（当前不在 252 周新高）", "s-gray"]);
+  else if (cur.gap >= 0.15)
+    rows.push(["量价分位差", fx(cur.gap,2), "≥0.15", `顶背离（${fx(cur.gap,2)} ≥ 0.15）`, "s-red"]);
+  else
+    rows.push(["量价分位差", fx(cur.gap,2), "≥0.15", `无背离（${fx(cur.gap,2)} < 0.15）`, "s-gray"]);
+
+  const dev = cur.ma_dev || 0;
+  let devSt, devCls;
+  if (dev >= 35){ devSt = `顶部警示（${fx(dev,1)}% ≥ 35%）`; devCls = "s-red"; }
+  else if (dev <= -25){ devSt = `底部达标（${fx(dev,1)}% ≤ -25%）`; devCls = "s-green"; }
+  else { devSt = `居中（${fx(dev,1)}% 在 -25%~35% 之间）`; devCls = "s-gray"; }
+  rows.push(["距年线偏离", fx(dev,1)+"%", "≥35% / ≤-25%", devSt, devCls]);
+
+  const dd = cur.dd;
+  if (dd == null) rows.push(["250 日回撤","数据缺失","≤-30%","数据缺失","s-gray"]);
+  else if (dd <= -30) rows.push(["250 日回撤", fx(dd,1)+"%", "≤-30%", `底部达标（${fx(dd,1)}% ≤ -30%）`, "s-green"]);
+  else rows.push(["250 日回撤", fx(dd,1)+"%", "≤-30%", `跌幅不够（${fx(dd,1)}% > -30%）`, "s-gray"]);
+
+  const rt = cur.ratio, rp = cur.ratio_pct, q30 = cur.ratio_q30;
+  if (rt == null || rp == null)
+    rows.push(["创业板红利比","数据缺失","分位 ≤15% / ≤30%","数据缺失","s-gray"]);
+  else if (rp <= 0.15)
+    rows.push(["创业板红利比", `${f3(rt)}（10年分位 ${pct(rp)}）${rtsuf}`, "分位 ≤15% / ≤30%", `重仓区（分位 ${pct(rp)} ≤ 15%）`, "s-purple"]);
+  else if (rp <= 0.30)
+    rows.push(["创业板红利比", `${f3(rt)}（10年分位 ${pct(rp)}）${rtsuf}`, "分位 ≤15% / ≤30%", `定投区（分位 ${pct(rp)} ≤ 30%）`, "s-green"]);
+  else
+    rows.push(["创业板红利比", `${f3(rt)}（10年分位 ${pct(rp)}）${rtsuf}`, "分位 ≤15% / ≤30%",
+      q30 != null ? `未达定投线（分位 ${pct(rp)} > 30%，比值需跌到 ${q30.toFixed(3)}）`
+                  : `未达定投线（分位 ${pct(rp)} > 30%）`, "s-gray"]);
+
+  const mv = cur.macd;
+  if (!mv) rows.push(["月K MACD","数据缺失","确认维度","数据缺失","s-gray"]);
+  else if (mv[0] > mv[1]) rows.push(["月K MACD",`DIF ${mv[0].toFixed(0)} / DEA ${mv[1].toFixed(0)}`,"确认维度",
+    `金叉（DIF 高于 DEA ${(mv[0]-mv[1]).toFixed(0)}）`, "s-green"]);
+  else rows.push(["月K MACD",`DIF ${mv[0].toFixed(0)} / DEA ${mv[1].toFixed(0)}`,"确认维度",
+    `死叉（DIF 低于 DEA ${(mv[1]-mv[0]).toFixed(0)}）`, "s-red"]);
+
+  const sp = cur.star_pct;
+  if (sp == null) rows.push(["科创50 PB",(cur.star_pb||0).toFixed(2),"≥90%","历史不足，算不出分位","s-gray"]);
+  else if (sp >= 0.90) rows.push(["科创50 PB",`${(cur.star_pb||0).toFixed(2)}（${pct(sp)}）`,"≥90%",
+    `偏高（${pct(sp)} ≥ 90%，交叉验证）`, "s-red"]);
+  else rows.push(["科创50 PB",`${(cur.star_pb||0).toFixed(2)}（${pct(sp)}）`,"≥90%",
+    `未到极端（${pct(sp)} < 90%）`, "s-gray"]);
+
+  return rows;
+}
+
+/* ---------------- 图表 ---------------- */
+let CHART_DONE = {};
+function chartCommon(months){
+  return {
+    animationDuration: 300,
+    grid: {left:52, right:22, top:36, bottom:26},
+    xAxis: {type:"category", data:months, boundaryGap:false,
+      axisLine:{lineStyle:{color:"#e0e2e6"}}, axisTick:{show:false},
+      axisLabel:{fontSize:10, color:"#9aa0a8",
+        interval: i => months[i].endsWith("-01") && (+months[i].slice(0,4)) % 2 === 0,
+        formatter: v => v.slice(0,4)}},
+    dataZoom: [{type:"inside", zoomLock:false}],
+  };
+}
+function y(name, color, extra){
+  return Object.assign({type:"value", scale:true, name:"", nameTextStyle:{color},
+    axisLabel:{fontSize:10, color}, splitLine:{lineStyle:{color:"#f0f1f4"}}}, extra||{});
+}
+function markLineY(v, color, label, dash){
+  return {silent:true, symbol:"none", lineStyle:{color, type:dash||"dashed", width:1.3},
+    label:{formatter:label, position:"insideStartTop", fontSize:10, color},
+    data:[{yAxis:v}]};
+}
+function renderCharts(snap){
+  Object.values(CHART_DONE).forEach(c => { try{ c.dispose(); }catch(e){} });
+  CHART_DONE = {};
+  const months = snap.months, S = snap.series, cur = snap.cur;
+  const specs = [];
+
+  specs.push({id:"pb", title:"① 估值：创业板 PB（实线）与科创50 PB（虚线）",
+    note:`当前 创业板 ${(cur.pb||0).toFixed(2)}（${pct(cur.pb_pct)} 分位）`
+      + (cur.star_pb ? `　科创50 ${cur.star_pb.toFixed(2)}（${pct(cur.star_pct)} 分位）` : ""),
+    opt: Object.assign(chartCommon(months), {
+      yAxis:[y("PB", "#B22222"), y("PB", "#1F4FBF")],
+      series:[
+        {name:"创业板 PB", type:"line", data:S.pb, showSymbol:false,
+         lineStyle:{color:"#B22222", width:2}, itemStyle:{color:"#B22222"}},
+        {name:"科创50 PB", type:"line", data:S.star_pb, yAxisIndex:1, showSymbol:false,
+         connectNulls:false, lineStyle:{color:"#1F4FBF", width:1.5, type:"dashed"},
+         itemStyle:{color:"#1F4FBF"}}]})});
+
+  const concMax = Math.max.apply(null, S.conc.filter(v => v != null).concat([130]));
+  specs.push({id:"conc", title:"② 市场宽度：抱团度 = 沪深300 ÷ 沪深300等权",
+    note:`当前 ${(cur.conc||0).toFixed(1)}　` + ((cur.conc||0) >= 120 ? "已达抱团线" : "未达抱团线"),
+    opt: Object.assign(chartCommon(months), {
+      yAxis:[y("抱团度", "#6A3D9A")],
+      series:[{name:"抱团度", type:"line", data:S.conc, showSymbol:false,
+        lineStyle:{color:"#6A3D9A", width:2}, itemStyle:{color:"#6A3D9A"}, markLine:markLineY(120, "#C0392B", "120 抱团线"),
+        markArea:{silent:true, itemStyle:{color:"rgba(192,57,43,.06)"},
+          data:[[{yAxis:120},{yAxis:concMax*1.05}]]}}]})});
+
+  specs.push({id:"gap", title:"③ 顶背离：价格 252 周分位 − 日均量 252 周分位",
+    note: cur.gap != null
+      ? `当前 ${fx(cur.gap,2)}　` + (cur.gap >= 0.15 ? "已背离" : "未背离")
+      : "当前不在 252 周新高，背离指标不适用",
+    opt: Object.assign(chartCommon(months), {
+      yAxis:[y("分位差", "#1F4FBF")],
+      series:[{name:"量价分位差", type:"line", data:S.gap, connectNulls:false,
+        symbol:"circle", symbolSize:5, lineStyle:{color:"#1F4FBF", width:1.4, opacity:.75},
+        itemStyle:{color:"#1F4FBF"},
+        markLine:[markLineY(0.15, "#C0392B", "0.15 背离线"),
+                  {silent:true, symbol:"none", lineStyle:{color:"#999", type:"dotted", width:1},
+                   label:{show:false}, data:[{yAxis:0}]}]}]})});
+
+  const devMin = Math.min.apply(null, S.ma_dev.filter(v => v != null).concat([-25]));
+  specs.push({id:"madev", title:"④ 位置：创业板距年线偏离",
+    note:`当前 ${fx(cur.ma_dev,1)}%` + ((cur.ma_dev||0) <= -25 ? "（✓ 已达标）" : ""),
+    opt: Object.assign(chartCommon(months), {
+      yAxis:[y("%", "#B22222")],
+      series:[{name:"距年线偏离", type:"line", data:S.ma_dev, showSymbol:false,
+        lineStyle:{color:"#B22222", width:2}, itemStyle:{color:"#B22222"},
+        markLine:[markLineY(35, "#C0392B", "+35% 顶部警示"), markLineY(-25, "#1B7A3F", "-25% 底部达标"),
+                  {silent:true, symbol:"none", lineStyle:{color:"#999", type:"dotted", width:1},
+                   label:{show:false}, data:[{yAxis:0}]}],
+        markArea:{silent:true, itemStyle:{color:"rgba(27,122,63,.07)"},
+          data:[[{yAxis:devMin*1.15},{yAxis:-25}]]}}]})});
+
+  specs.push({id:"ratio", title:"⑤ 位置感：创业板红利比 = 创业板指 ÷ 中证红利",
+    note: cur.ratio != null && cur.ratio_pct != null
+      ? `当前 ${f3(cur.ratio)}　10年分位 ${pct(cur.ratio_pct)}`
+        + (cur.ratio_q30 != null ? `　距30%线 ${((cur.ratio_q30/cur.ratio-1)*100).toFixed(1)}%` : "")
+      : "当前数据缺失",
+    opt: Object.assign(chartCommon(months), {
+      legend:{top:0, itemWidth:14, textStyle:{fontSize:10, color:"#666"}},
+      yAxis:[y("红利比", "#37474F")],
+      series:[
+        {name:"红利比", type:"line", data:S.ratio, showSymbol:false,
+         lineStyle:{color:"#37474F", width:2}, itemStyle:{color:"#37474F"},
+         endLabel:{show:true, formatter:"红利比", fontSize:10, color:"#37474F", distance:4}},
+        {name:"15% 重仓线", type:"line", data:S.ratio_q15, showSymbol:false,
+         lineStyle:{color:"#6A3D9A", width:1.5, type:"dashed", opacity:.95}, itemStyle:{color:"#6A3D9A"}},
+        {name:"30% 定投线", type:"line", data:S.ratio_q30, showSymbol:false,
+         lineStyle:{color:"#1B7A3F", width:1.5, type:"dashed", opacity:.95}, itemStyle:{color:"#1B7A3F"}}]})});
+
+  const idxOf = {}; months.forEach((m,i) => idxOf[m] = i);
+  const goldPts = snap.marks.macd_gold.filter(m => m in idxOf)
+    .map(m => ({value:[idxOf[m], S.macd_dif[idxOf[m]]]}));
+  const deadPts = snap.marks.macd_dead.filter(m => m in idxOf)
+    .map(m => ({value:[idxOf[m], S.macd_dif[idxOf[m]]]}));
+  const mvv = cur.macd;
+  specs.push({id:"macd", title:"⑥ 月K MACD(12,26,9)：▲金叉 ▼死叉（确认维度，不作触发）",
+    note: mvv ? `当前 DIF ${mvv[0].toFixed(1)}　DEA ${mvv[1].toFixed(1)}　柱 ${mvv[2].toFixed(1)}　`
+        + (mvv[0] > mvv[1] ? "金叉区间" : "死叉区间") : "数据不足",
+    opt: Object.assign(chartCommon(months), {
+      yAxis:[y("MACD", "#666")],
+      series:[
+        {name:"柱", type:"bar", data:S.macd_bar, barWidth:"55%",
+         itemStyle:{color:p => (p.value >= 0 ? "rgba(192,57,43,.45)" : "rgba(27,122,63,.45)")}},
+        {name:"DIF", type:"line", data:S.macd_dif, showSymbol:false,
+         lineStyle:{color:"#1F4FBF", width:1.6}, itemStyle:{color:"#1F4FBF"}},
+        {name:"DEA", type:"line", data:S.macd_dea, showSymbol:false,
+         lineStyle:{color:"#D68910", width:1.6}, itemStyle:{color:"#D68910"}},
+        {name:"金叉", type:"scatter", data:goldPts, symbol:"triangle", symbolSize:11,
+         itemStyle:{color:"#1B7A3F", borderColor:"#fff", borderWidth:1}},
+        {name:"死叉", type:"scatter", data:deadPts, symbol:"triangle", symbolSize:11,
+         symbolRotate:180, itemStyle:{color:"#C0392B", borderColor:"#fff", borderWidth:1}}]})});
+
+  const host = document.getElementById("charts");
+  host.innerHTML = specs.map(s =>
+    `<div class="chart-card"><h3>${esc(s.title)}</h3>
+     <div class="chart-note">${esc(s.note)}</div>
+     <div class="chart" id="ch-${s.id}"></div></div>`).join("");
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.id.slice(3);
+      const sp = specs.find(x => x.id === id);
+      if (sp && !CHART_DONE[id]) {
+        CHART_DONE[id] = echarts.init(e.target);
+        CHART_DONE[id].setOption(sp.opt);
+      }
+      io.unobserve(e.target);
+    });
+  }, {rootMargin:"120px"});
+  document.querySelectorAll(".chart").forEach(el => io.observe(el));
+}
+
+/* ---------------- 页面渲染 ---------------- */
+function render(snap, stale){
+  const cur = snap.cur, vd = snap.verdict;
+  const tier = vd.tier || "na";
+  const col = TIER_COLORS[tier] || "#555555";
+
+  document.getElementById("h-badges").innerHTML =
+    `<span class="badge" style="background:${col}">${esc(TIER_NAMES[tier]||"—")}</span>`
+    + (cur.partial ? `<span class="chip" style="background:#D68910">${esc(cur.m)} 未走完</span>` : "")
+    + (stale ? `<span class="chip" style="background:#8a8f98">离线缓存</span>` : "");
+  document.getElementById("h-sub").textContent =
+    `${snap.index.name}（${snap.index.code}）· 更新于 ${snap.generated_at}`;
+
+  const rows = buildRows(cur).map(r =>
+    `<tr><td>${esc(r[0])}</td><td class="c-val">${esc(r[1])}</td>` +
+    `<td class="c-thr">${esc(r[2])}</td><td class="c-st ${r[4]}">${esc(r[3])}</td></tr>`).join("");
+
+  const lines = (vd.lines||[]).map(l => `<li>${esc(l)}</li>`).join("");
+  const trigs = (vd.triggers||[]).map(t => `<li>${esc(t)}</li>`).join("");
+
+  document.getElementById("main").innerHTML = `
+  <div class="card">
+    <div class="verdict-top">
+      <span class="badge" style="background:${col}">${esc(TIER_NAMES[tier]||"—")}</span>
+      <span style="font-size:12.5px;color:var(--muted)">${esc(cur.m)}${cur.partial?"（未走完）":""}</span>
+    </div>
+    <div class="verdict-short" style="color:${col}">${esc(vd.short||"—")}</div>
+    <div class="verdict-text">${esc(vd.verdict||"")}</div>
+    <div class="verdict-meta">顶部判定：${esc(TOP_NAMES[vd.top_tier]||"—")}
+      ｜ 底部判定：${esc(BOT_NAMES[vd.bot_tier]||"—")}
+      ｜ 底部三项打分 ${vd.bscore||0}/3</div>
+    <ul class="kv-lines">${lines}</ul>
+    ${trigs ? `<div class="trig" style="margin-top:10px"><h4>触发 / 解除条件</h4><ul>${trigs}</ul></div>` : ""}
+  </div>
+  <div class="card" style="padding:12px 14px">
+    <h3 style="font-size:14px;font-weight:600;margin-bottom:4px">指标解读（口径与回测一致）</h3>
+    <table><tr><th>指标</th><th>当前值</th><th>阈值</th><th>状态</th></tr>${rows}</table>
+  </div>
+  <div id="charts"></div>`;
+
+  document.getElementById("foot").innerHTML =
+    `口径：PB/科创50 用逐步扩张分位；红利比用 10 年滚动分位；抱团度/回撤/距年线用原始数值<br>
+     数据：新浪 399006 日线 · 乐咕 PB · 中证官网 · 腾讯 000922 ｜ 每个交易日 15:10 自动更新<br>
+     本页为量化研究工具，所有输出不构成投资建议`;
+
+  renderCharts(snap);
+}
+
+function renderErr(){
+  document.getElementById("main").innerHTML =
+    `<div class="state">快照加载失败：请检查网络后重试<br><br>
+     <button class="btn" onclick="location.reload()">重新加载</button></div>`;
+}
+
+/* ---------------- 加载（含离线兜底） ---------------- */
+async function load(){
+  try{
+    const r = await fetch(`data/cyb.json?t=${Date.now()}`, {cache:"no-store"});
+    if (!r.ok) throw new Error(r.status);
+    const snap = await r.json();
+    try{ localStorage.setItem("cyb_snap", JSON.stringify(snap)); }catch(e){}
+    render(snap, false);
+  }catch(e){
+    const cachedStr = (()=>{ try{ return localStorage.getItem("cyb_snap"); }catch(_){ return null; } })();
+    if (cachedStr){
+      render(JSON.parse(cachedStr), true);
+    }else{
+      renderErr();
+    }
+  }
+}
+load();
+</script>
+</body>
+</html>

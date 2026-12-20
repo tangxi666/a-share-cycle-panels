@@ -1,0 +1,73 @@
+name: daily-update
+
+# 每个交易日收盘后自动更新快照并部署页面
+# cron 用的是 UTC：07:10 UTC = 北京时间 15:10，周一至周五
+# 注意：
+#   1. 法定节假日不会跳过（照跑无害：数据没变化时 commit 自动跳过）
+#   2. GitHub 的 schedule 触发可能有 5~30 分钟延迟，对日更监控无影响
+#   3. 想手动触发：Actions 页面 → daily-update → Run workflow
+
+on:
+  schedule:
+    - cron: "10 7 * * 1-5"
+  workflow_dispatch: {}
+
+env:
+  TZ: Asia/Shanghai   # 让面板里的 datetime.now() 按北京时间走
+
+permissions:
+  contents: write      # commit 快照
+  pages: write         # 部署 GitHub Pages（备用出口）
+  id-token: write
+
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 恢复上次的数据缓存：乐咕等源偶尔抽风时，cached() 会自动沿用旧缓存
+      - name: Restore data cache
+        uses: actions/cache@v4
+        with:
+          path: cache
+          key: panel-cache-${{ github.run_id }}
+          restore-keys: |
+            panel-cache-
+
+      - name: Run panel (fetch + compute + export JSON)
+        run: python export_snapshot.py
+
+      - name: Commit snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data
+          if git diff --cached --quiet; then
+            echo "快照无变化（节假日/非交易日），跳过 commit"
+          else
+            git commit -m "snapshot: $(TZ=Asia/Shanghai date +%F)"
+            git push
+          fi
+
+      # ---------- GitHub Pages 备用出口 ----------
+      # 主出口建议用 EdgeOne Pages（控制台连接本仓库，输出目录填 web，
+      # push 后自动部署）。GitHub Pages 在大陆多数网络无法直连，仅作备用。
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
