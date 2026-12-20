@@ -49,6 +49,7 @@ jobs:
             panels/semi/cache
             panels/paper/cache
             panels/baijiu/cache
+            panels/shipping/cache
           key: panel-cache-${{ github.run_id }}
           restore-keys: |
             panel-cache-

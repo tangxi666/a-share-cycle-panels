@@ -14,6 +14,7 @@
 | 周期 | 半导体 | `panels/semi/` | 801081（申万二级） | bottom / mid / pending / top / na（PB 分位 × 电子存货分位 × 电子设备PPI，带滞回） |
 | 周期 | 造纸 | `panels/paper/` | 801143（申万二级） | bottom / mid / na（PB 分位 × 造纸PPI 分位；顶部区仅图上标注） |
 | 周期 | 白酒 | `panels/baijiu/` | 399997（中证指数） | bottom / mid / reduce / top / na（PB 扩张分位 × 白酒PPI 同比；顶部需连续 2 月确认） |
+| 周期 | 航运（中远海控） | `panels/shipping/` | 601919（个股） | bottom / mid / top / na（PB 分位 × 单季营收同比分位） |
 
 访问入口：`web/index.html` 是 **总览页**（宽基 / 周期 两个主题 → 按钮跳转各面板页面）。
 
@@ -46,8 +47,12 @@ a-share-cycle-panels/
 │   │   ├── paper_panel.py
 │   │   ├── adapter.py
 │   │   └── template.html
-│   └── baijiu/                     #   白酒面板（同上三件套）
-│       ├── baijiu_panel.py
+│   ├── baijiu/                     #   白酒面板（同上三件套）
+│   │   ├── baijiu_panel.py
+│   │   ├── adapter.py
+│   │   └── template.html
+│   └── shipping/                   #   航运（中远海控）面板（同上三件套）
+│       ├── shipping_panel.py
 │       ├── adapter.py
 │       └── template.html
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
@@ -60,6 +65,7 @@ a-share-cycle-panels/
 │   ├── semi.html                  #   ★ 生成：半导体自包含面板页（内联快照）
 │   ├── paper.html                 #   ★ 生成：造纸自包含面板页（内联快照）
 │   ├── baijiu.html                #   ★ 生成：白酒自包含面板页（内联快照）
+│   ├── shipping.html              #   ★ 生成：航运（中远海控）自包含面板页（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── cyb.json
 │       ├── hs300.json
@@ -67,7 +73,8 @@ a-share-cycle-panels/
 │       ├── nonferrous.json
 │       ├── semi.json
 │       ├── paper.json
-│       └── baijiu.json
+│       ├── baijiu.json
+│       └── shipping.json
 ├── edgeone.json                   # 钉死输出目录 web（优先级高于控制台设置）
 ├── tools/pin-github-hosts.ps1     # github.com 不通应急：自动挑可用 IP 写 hosts
 ├── .githooks/pre-push             # push 前自动跑上面那个脚本
@@ -91,6 +98,7 @@ python panels/nonferrous/nonferrous_panel.py
 python panels/semi/semi_panel.py
 python panels/paper/paper_panel.py
 python panels/baijiu/baijiu_panel.py
+python panels/shipping/shipping_panel.py
 ```
 
 然后浏览器打开 `web/index.html` 即可（本地 `python -m http.server` 更佳）。
@@ -169,6 +177,13 @@ python panels/baijiu/baijiu_panel.py
   `inflection_flags`）只影响底部区能否升级为「底部确认」。辅助指标另含：飞天茅台批价（bebuffett JSON，
   2021-08 起）、产成品存货、合同负债同比（18 家财表，东财 F10）、规上酒饮茶营收/利润、基金持股占流通市值、
   股息率(申万 801125)−10Y 国债、白酒产量（统计局）。PE 只做参照，不进分档。
+- **航运面板（中远海控 601919）**：跟踪中远海控（不跟申万航运/油轮）；后复权 = 新浪等比复权因子 × 不复权收盘
+  （含分红；报价仅显示）。两个维度：东财 PB_MRQ 月末、单季营收同比（东财累计营收做差；按**法定披露截止月**
+  才使用：一季报 4 月、半年报 8 月、三季报 10 月、年报次年 4 月；4 月同有年报+一季报取报告期更晚）。
+  滚动分位 60 月/最少 36 月，同值用中位秩（小于+半个等于）。档位：底部区 PB 分位<30% 且 营收分位<50%；
+  顶部确认 两者都 ≥66.7%；其余中间区（缺一个不定档）。verdict 里带贴线（`flip`：当前 PB/营收走到窗口内
+  哪个价位换档）、窗口敏感性（36/48/60/72/84 月）、Spearman 相关（12/24 月）、按档位统计（段首 24 月收益、
+  期间低点）以及 CCFI 综合指数（航交所公开页只有本期/上期，仅展示）。样本仅 48 个满 24 月月份（覆盖 2021 一轮）。
 - 快照很小（~25 KB/面板），手机流量可忽略；页面自带 localStorage 离线兜底（仅 cyb 页保留 fetch 兜底）。
 - 每个面板的判定逻辑全部在各自 `<id>_panel.py` 的 `judge()` 内，快照里的 `verdict` 原样透传，
   页面端**不做任何指标计算**（仅按阈值展示文案，与面板表格口径逐条一致）。

@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>航运 · 中远海控周期判断</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.5.1/echarts.min.js"><\/script>');
+}
+</script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://unpkg.com/echarts@5.5.1/dist/echarts.min.js"><\/script>');
+}
+</script>
+<style>
+:root{
+  --red:#C0392B; --deep-red:#B22222; --green:#1B7A3F; --purple:#8E44AD;
+  --blue:#1A5276; --orange:#D68910; --ink:#1c1e21; --muted:#8a8f98;
+  --bg:#f6f7f9; --card:#ffffff; --line:#e8eaee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+#app{max-width:720px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;
+  padding:16px 2px 10px;position:sticky;top:0;background:var(--bg);z-index:10}
+header .h-title{font-size:19px;font-weight:700}
+header .h-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:7px 14px;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.btn:active{background:#eef0f3}
+.h-actions{display:flex;gap:8px;flex-shrink:0}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;color:#fff;
+  font-size:13px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:16px;margin-bottom:14px}
+.verdict-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.verdict-short{font-size:16px;font-weight:700;margin:10px 2px 4px}
+.verdict-text{font-size:14px;color:#3d4046}
+.warn-box{margin-top:10px;font-size:12.8px;color:#C0392B;background:#fdf0ee;
+  border:1px solid #f5d4cf;border-radius:10px;padding:8px 12px;font-weight:600}
+.kv-lines{margin-top:10px}
+.kv-lines li{list-style:none;font-size:13px;color:#4a4e55;padding:3px 0 3px 14px;position:relative}
+.kv-lines li::before{content:"·";position:absolute;left:2px;font-weight:700}
+.trig h4{font-size:13.5px;color:#333;margin-bottom:4px}
+.trig li{list-style:none;font-size:13px;color:var(--green);padding:2px 0 2px 16px;position:relative}
+.trig li::before{content:"→";position:absolute;left:0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:6px 4px;
+  border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid #f0f1f4;vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.c-val{font-weight:700;white-space:nowrap}
+td.c-sub{color:var(--muted);font-size:12px}
+.stat-line{margin-top:10px;font-size:12.8px;color:#555;line-height:1.75}
+.stats-box{margin-top:10px;background:#f7f8fa;border:1px solid #eceef2;border-radius:10px;
+  padding:9px 12px;font-size:12.5px;color:#555;line-height:1.85}
+.stats-box b{color:#222}
+.stats-box .sub{color:#999;font-size:12px;margin-left:4px}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 10px 8px;margin-bottom:14px}
+.chart-card h3{font-size:14px;font-weight:600;padding:0 6px 8px}
+.chart-card .chart-note{font-size:12px;color:var(--muted);padding:2px 6px 6px}
+.chart{width:100%;height:280px}
+.chip{display:inline-block;font-size:11px;color:#fff;border-radius:6px;
+  padding:1px 7px;margin-left:8px;vertical-align:middle;background:#8a8f98}
+.ccfi-val{font-size:22px;font-weight:800;color:#1A5276}
+.ccfi-sub{font-size:12px;color:var(--muted);margin-top:2px}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:6px 0 30px;line-height:1.8}
+.state{padding:60px 0;text-align:center;color:var(--muted);font-size:14px}
+.spin{display:inline-block;width:22px;height:22px;border:3px solid #d7dade;
+  border-top-color:var(--blue);border-radius:50%;animation:r 0.8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (min-width:600px){ .chart{height:320px} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title">航运 · 中远海控周期判断 <span id="h-badges"></span></div>
+      <div class="h-sub" id="h-sub">加载中…</div>
+    </div>
+    <div class="h-actions">
+      <a class="btn" href="index.html">← 总览</a>
+      <button class="btn" onclick="location.reload()">刷新</button>
+    </div>
+  </header>
+  <main id="main"><div class="state"><span class="spin"></span><div style="margin-top:10px">正在读取快照…</div></div></main>
+  <footer id="foot"></footer>
+</div>
+
+<!--SNAPSHOT_DATA-->
+<script>
+"use strict";
+
+const TIER_COLORS = {bottom:"#1B7A3F", top:"#8E44AD", mid:"#666666", na:"#8a8f98"};
+const BAND_COLORS = {bottom:"rgba(27,122,63,.22)", top:"rgba(142,68,173,.20)"};
+const TIER_NAMES = {bottom:"底部区", top:"顶部确认", mid:"中间区", na:"数据不足"};
+
+const pct = v => v == null ? "—" : Math.round(v*100) + "%";
+const fx  = (v,d=1) => v == null ? "—" : (v>=0?"+":"") + v.toFixed(d);
+const fv  = (v,d=2) => v == null ? "—" : Number(v).toFixed(d);
+const med = v => v == null ? "—" : (v>=0?"+":"") + (v*100).toFixed(1) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const scale100 = arr => (arr || []).map(v => v == null ? null : v * 100);
+const bandCol = (months, bands, tier) => {
+  const out = new Array(months.length).fill(null);
+  (bands || []).forEach(b => {
+    if (b.tier !== tier) return;
+    for (let i = b.from; i <= b.to && i < out.length; i++) out[i] = 1;
+  });
+  return out;
+};
+
+/* ---------------- 图表 ---------------- */
+let CHART_DONE = {};
+function chartCommon(months){
+  return {
+    animationDuration: 300,
+    grid: {left:52, right:22, top:36, bottom:26},
+    xAxis: {type:"category", data:months, boundaryGap:false,
+      axisLine:{lineStyle:{color:"#e0e2e6"}}, axisTick:{show:false},
+      axisLabel:{fontSize:10, color:"#9aa0a8",
+        interval: i => months[i].endsWith("-01") && (+months[i].slice(0,4)) % 2 === 0,
+        formatter: v => v.slice(0,4)}},
+    dataZoom: [{type:"inside", zoomLock:false}],
+  };
+}
+function y(name, color, extra){
+  return Object.assign({type:"value", scale:true, name:"", nameTextStyle:{color},
+    axisLabel:{fontSize:10, color}, splitLine:{lineStyle:{color:"#f0f1f4"}}}, extra||{});
+}
+function renderCharts(snap){
+  Object.values(CHART_DONE).forEach(c => { try{ c.dispose(); }catch(e){} });
+  CHART_DONE = {};
+  const months = snap.months, S = snap.series, cur = snap.cur, vd = snap.verdict || {};
+  const specs = [];
+
+  /* ① 后复权走势 + 底部区(绿) / 顶部确认(紫) */
+  const bandSeries = ["bottom", "top"].map(tk => ({
+    name: tk, type: "bar", yAxisIndex: 1, barWidth: "100%", barGap: "-100%",
+    data: bandCol(months, snap.bands, tk), silent: true, animation: false, z: 1,
+    itemStyle: {color: BAND_COLORS[tk]}, tooltip: {show: false}
+  }));
+  specs.push({id:"idx", title:"① 后复权走势（含分红）｜绿底=底部区 紫底=顶部确认",
+    note: `后复权 ${fv(cur.close,2)}　报价 ${fv(cur.quote,2)}（不复权，仅显示）`
+      + `　${cur.m}${cur.partial ? "（当月未走完）" : ""}`,
+    opt: Object.assign(chartCommon(months), {
+      tooltip: {trigger:"axis", valueFormatter: v => v == null ? "—" : v},
+      yAxis:[y("后复权（元）", "#1A5276"), {type:"value", show:false, min:0, max:1}],
+      series: bandSeries.concat([{
+        name:"后复权", type:"line", yAxisIndex:0, data:S.close, showSymbol:false,
+        lineStyle:{color:"#1A5276", width:2}, itemStyle:{color:"#1A5276"}, z:6
+      }])
+    })});
+
+  /* ② PB 分位 + 单季营收同比分位（点线：PB 30%/67%，营收 50%/67%） */
+  specs.push({id:"pct", title:"② 双维度分位：PB（红，阈值 30% / 67%）· 单季营收同比（橙，阈值 50% / 67%）",
+    note: `PB 分位 ${pct(cur.p_pb)}　营收同比分位 ${pct(cur.p_rev)}`
+      + `（营收同比 ${fx(cur.rev_yoy*100,1)}%，报告期 ${cur.rev_ref || "—"}）`,
+    opt: Object.assign(chartCommon(months), {
+      legend:{top:0, itemWidth:14, textStyle:{fontSize:10, color:"#666"}},
+      yAxis:[y("滚动分位（%）", "#666", {min:0, max:100})],
+      series:[
+        {name:"PB 分位（60月）", type:"line", data:scale100(S.p_pb), showSymbol:false,
+         lineStyle:{color:"#C0392B", width:2}, itemStyle:{color:"#C0392B"}, z:6,
+         markLine:{silent:true, symbol:"none",
+           lineStyle:{color:"#C0392B", type:"dotted", width:1, opacity:.75},
+           label:{position:"insideEndTop", fontSize:9, color:"#C0392B", formatter:"{b}"},
+           data:[{yAxis:30, name:"30%"}, {yAxis:66.7, name:"66.7%"}]}},
+        {name:"营收同比分位（60月）", type:"line", data:scale100(S.p_rev), showSymbol:false,
+         lineStyle:{color:"#D68910", width:2}, itemStyle:{color:"#D68910"}, z:5,
+         markLine:{silent:true, symbol:"none",
+           lineStyle:{color:"#D68910", type:"dotted", width:1, opacity:.75},
+           label:{position:"insideEndBottom", fontSize:9, color:"#D68910", formatter:"{b}"},
+           data:[{yAxis:50, name:"50%"}, {yAxis:66.7, name:"66.7%"}]}}
+      ]})});
+
+  /* ③ 单季营收同比原值（阶梯线） */
+  specs.push({id:"yoy", title:"③ 单季营收同比原值（%）",
+    note: (cur.rev_yoy == null ? "营收数据缺失"
+      : `当前 ${fx(cur.rev_yoy*100,1)}%（报告期 ${cur.rev_ref || "—"}）`)
+      + "　2021 年超过 +80% 时分位顶在 99% 附近，要看这根线本身",
+    opt: Object.assign(chartCommon(months), {
+      yAxis:[y("单季营收同比（%）", "#1A5276")],
+      series:[{name:"单季营收同比", type:"line", step:"end", data:scale100(S.rev_yoy),
+        showSymbol:false, connectNulls:false,
+        lineStyle:{color:"#1A5276", width:1.8}, itemStyle:{color:"#1A5276"},
+        markLine:{silent:true, symbol:"none",
+          lineStyle:{color:"#888", type:"dashed", width:1},
+          label:{show:false}, data:[{yAxis:0}]}}]})});
+
+  const host = document.getElementById("charts");
+  if (typeof echarts === "undefined") {
+    host.innerHTML = '<div class="chart-card"><div class="chart-note">' +
+      '图表库（ECharts CDN）加载失败：verdict 与指标表已正常显示，' +
+      '刷新页面或换网络重试即可恢复图表。</div></div>';
+    return;
+  }
+  host.innerHTML = specs.map(s =>
+    `<div class="chart-card"><h3>${esc(s.title)}</h3>
+     <div class="chart-note">${esc(s.note)}</div>
+     <div class="chart" id="ch-${s.id}"></div></div>`).join("");
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.id.slice(3);
+      const sp = specs.find(x => x.id === id);
+      if (sp && !CHART_DONE[id]) {
+        CHART_DONE[id] = echarts.init(e.target);
+        CHART_DONE[id].setOption(sp.opt);
+      }
+      io.unobserve(e.target);
+    });
+  }, {rootMargin:"120px"});
+  document.querySelectorAll(".chart").forEach(el => io.observe(el));
+}
+window.addEventListener("resize", () => {
+  Object.values(CHART_DONE).forEach(c => { try{ c.resize(); }catch(e){} });
+});
+
+/* ---------------- 页面渲染 ---------------- */
+function render(snap, stale){
+  const cur = snap.cur, vd = snap.verdict || {};
+  const tier = vd.tier || "na";
+  const col = TIER_COLORS[tier] || "#666666";
+  const th = vd.thresholds || {};
+
+  document.getElementById("h-badges").innerHTML =
+    `<span class="badge" style="background:${col}">${esc(vd.name || "—")}</span>`
+    + (cur.partial ? `<span class="chip" style="background:#D68910">月内快照</span>` : "")
+    + (stale ? `<span class="chip" style="background:#8a8f98">离线缓存</span>` : "");
+  document.getElementById("h-sub").textContent =
+    `中远海控 ${snap.index.code} · 更新于 ${snap.generated_at}`;
+
+  const notes = (vd.notes || []).map(n => `<div class="warn-box">※ ${esc(n)}</div>`).join("");
+  const lines = (vd.lines || []).map(l => `<li>${esc(l)}</li>`).join("");
+  const trigs = (vd.triggers || []).map(t => `<li>${esc(t)}</li>`).join("");
+
+  /* 按档位统计（含各段明细） */
+  const stats = vd.stats || {};
+  const segRows = [];
+  Object.keys(stats).forEach(k => {
+    (stats[k].seg_list || []).forEach(s => {
+      segRows.push({tier:k, ...s});
+    });
+  });
+  const statLine = k => {
+    const s = stats[k] || {}, nm = TIER_NAMES[k];
+    if (!s.n) return `<div><b>${nm}</b>：<span class="sub">还没有走完 24 个月的月份</span></div>`;
+    return `<div><b>${nm}</b>：重叠月 n=${s.n} · 中位 <b>${med(s.median)}</b> · 最差 ${med(s.worst)}`
+      + ` · 共 ${s.segs} 段</div>`;
+  };
+  const segDetail = segRows.length ? `
+    <table style="margin-top:6px">
+      <tr><th>档位</th><th>区间</th><th>月数</th><th>段首后 24 月</th><th>期间低点</th></tr>
+      ${segRows.map(s => `<tr><td style="color:${TIER_COLORS[s.tier]}">${TIER_NAMES[s.tier]}</td>`
+        + `<td>${esc(s.from)}~${esc(s.to)}</td><td>${s.months}</td>`
+        + `<td class="c-val">${s.full && s.ret != null ? med(s.ret) : `未满（仅${s.span ?? "—"}月）`}</td>`
+        + `<td>${s.mdd == null ? "—" : (s.mdd >= -0.0005 ? "0.0%" : (s.mdd*100).toFixed(1) + "%")}`
+        + `${s.full ? "" : "（至今）"}</td></tr>`).join("")}
+    </table>` : "";
+  const statsHtml = `
+  <div class="stats-box">
+    <div style="color:#888">按档位统计（未来 24 个月后复权；段首才是进场，重叠月把同一段数了很多次）</div>
+    ${statLine("bottom")}${statLine("mid")}${statLine("top")}
+    ${segDetail}
+  </div>`;
+
+  /* 贴线 + 窗口敏感性 */
+  const fl = vd.flip || {};
+  const flipLine = (o, isPb) => {
+    const bits = [];
+    if (o && o.down) bits.push(`跌破 ${isPb ? fv(o.down.level,4) + "（" + fx(o.down.delta*100,1) + "%）" : fv(o.down.level*100,1) + "%（" + fx(o.down.delta,1) + "pp）"} → ${esc(o.down.to_name)}`);
+    if (o && o.up) bits.push(`涨破 ${isPb ? fv(o.up.level,4) + "（" + fx(o.up.delta*100,1) + "%）" : fv(o.up.level*100,1) + "%（" + fx(o.up.delta,1) + "pp）"} → ${esc(o.up.to_name)}`);
+    return bits.length ? bits.join("；") : "窗口内没有换档价位";
+  };
+  const sens = vd.sens || [];
+  const sensHtml = sens.length ? `
+    <table style="margin-top:8px">
+      <tr><th>窗口</th><th>市净率分位</th><th>营收分位</th><th>档位</th></tr>
+      ${sens.map(s => `<tr><td>${s.win} 个月${s.tier === tier ? " ★" : ""}</td><td>${pct(s.p_pb)}</td>`
+        + `<td>${pct(s.p_rev)}</td><td style="color:${TIER_COLORS[s.tier]}">${esc(s.name)}</td></tr>`).join("")}
+    </table>` : "";
+  const flipCard = `
+  <div class="card" style="padding:12px 14px">
+    <h4 style="font-size:14px;font-weight:600;margin-bottom:4px">贴线提示（当月值走到哪里才换档；其余条件不动）</h4>
+    <div class="stat-line"><b>${esc(vd.margin || "")}</b></div>
+    <ul class="kv-lines">
+      <li>市净率 当前 ${fv(cur.pb,4)}：${esc(flipLine(fl.pb, true))}</li>
+      <li>营收同比 当前 ${cur.rev_yoy == null ? "—" : fx(cur.rev_yoy*100,2) + "%"}：${esc(flipLine(fl.rev, false))}</li>
+    </ul>
+    <div style="font-size:12.5px;color:#888;margin-top:8px">分位窗口敏感性（同一读数、只换窗口长度；5 种窗口里 ${vd.sens_same ?? "—"} 个仍是当前档位）</div>
+    ${sensHtml}
+  </div>`;
+
+  /* 相关性（样本与档位一致） */
+  const rho = vd.rho || {};
+  const rr = (x) => x == null ? "—" : (x >= 0 ? "+" : "") + x.toFixed(3);
+  const rhoCard = `
+  <div class="card" style="padding:12px 14px">
+    <h4 style="font-size:14px;font-weight:600;margin-bottom:4px">分位 vs 未来收益（Spearman；负号＝分位越低、收益越高）</h4>
+    <table>
+      <tr><th>前瞻</th><th>PB 分位</th><th>营收同比分位</th></tr>
+      <tr><td>12 个月</td><td>${rr((rho.h12||{}).pb)}（n=${(rho.h12||{}).n_pb ?? "—"}）</td>
+        <td>${rr((rho.h12||{}).rev)}（n=${(rho.h12||{}).n_rev ?? "—"}）</td></tr>
+      <tr><td>24 个月</td><td>${rr((rho.h24||{}).pb)}（n=${(rho.h24||{}).n_pb ?? "—"}）</td>
+        <td>${rr((rho.h24||{}).rev)}（n=${(rho.h24||{}).n_rev ?? "—"}）</td></tr>
+    </table>
+    <div class="stat-line">两个分位彼此相关 <b>${rr((rho.pb_rev||{}).r)}</b>（n=${(rho.pb_rev||{}).n ?? "—"}）——不是同一个东西，一轮景气里这个相关会偏高</div>
+  </div>`;
+
+  /* CCFI（仅展示） */
+  const cc = vd.ccfi || [];
+  let ccHtml = "";
+  if (cc.length >= 2) {
+    const a = cc[cc.length - 2], b = cc[cc.length - 1];
+    const ch = a[1] ? b[1] / a[1] - 1 : null;
+    ccHtml = `<div class="ccfi-val">${Number(b[1]).toFixed(0)}</div>
+      <div class="ccfi-sub">${esc(b[0])} ｜ 上期 ${esc(a[0])} ${Number(a[1]).toFixed(0)}`
+      + (ch == null ? "" : ` ｜ ${fx(ch*100,1)}%`) + `</div>`;
+  } else if (cc.length === 1) {
+    ccHtml = `<div class="ccfi-val">${Number(cc[0][1]).toFixed(0)}</div>
+      <div class="ccfi-sub">${esc(cc[0][0])}</div>`;
+  } else {
+    ccHtml = `<div class="ccfi-sub">暂无（航交所公开页只有本期和上期）</div>`;
+  }
+  const ccfiCard = `
+  <div class="card" style="padding:12px 14px">
+    <h4 style="font-size:14px;font-weight:600;margin-bottom:4px">CCFI 综合指数（只展示，不进公式）</h4>
+    ${ccHtml}
+    <div class="ccfi-sub" style="margin-top:4px">航交所公开页只有本期和上期，历史要订阅；面板按周把新读数攒进缓存（不进档位、没有回测）</div>
+  </div>`;
+
+  document.getElementById("main").innerHTML = `
+  <div class="card">
+    <div class="verdict-top">
+      <span class="badge" style="background:${col}">${esc(vd.name || "—")}</span>
+      <span style="font-size:12.5px;color:var(--muted)">${esc(cur.m)}${cur.partial ? "（当月未走完，指标会随月内波动）" : ""}</span>
+    </div>
+    <div class="verdict-short" style="color:${col}">${esc(vd.short || "—")}</div>
+    <div class="verdict-text">${esc(vd.full || "")}</div>
+    ${notes}
+    <ul class="kv-lines">${lines}</ul>
+    ${statsHtml}
+    ${trigs ? `<div class="trig" style="margin-top:10px"><h4>档位切换条件（阈值同 tier_of / PB_* / REV_*）</h4><ul>${trigs}</ul></div>` : ""}
+  </div>
+  ${flipCard}
+  ${rhoCard}
+  ${ccfiCard}
+  <div id="charts"></div>`;
+
+  document.getElementById("foot").innerHTML =
+    `档位：底部区 PB 分位 &lt;${pct(th.pb_lo)} 且 单季营收同比分位 &lt;${pct(th.rev_lo)}｜`
+    + `顶部确认 两者 ≥${pct(th.pb_hi)}｜其余中间区（两个分位缺一个不定档）<br>`
+    + `口径：分位滚动 ${th.win || 60} 个月、最少 ${th.minn || 36} 个月，同值用中位秩；`
+    + `营收按法定披露截止月后才用（一季报 4 月、半年报 8 月、三季报 10 月、年报次年 4 月）<br>`
+    + `数据：新浪 601919（等比后复权 × 不复权收盘）· 东方财富 PB_MRQ / 单季营收（累计做差）· 航交所 CCFI（仅展示）｜`
+    + `每个交易日 15:10 自动更新<br>`
+    + `本页为量化研究工具，所有输出不构成投资建议`;
+
+  renderCharts(snap);
+}
+
+function renderErr(){
+  document.getElementById("main").innerHTML =
+    `<div class="state">快照数据缺失：请稍后重试<br><br>
+     <button class="btn" onclick="location.reload()">重新加载</button></div>`;
+}
+
+/* ---------------- 启动：内联快照优先（EdgeOne 预览模式下无子资源请求） ---------------- */
+if (window.INLINE_SNAPSHOT) {
+  render(window.INLINE_SNAPSHOT, false);
+} else {
+  renderErr();
+}
+</script>
+</body>
+</html>
