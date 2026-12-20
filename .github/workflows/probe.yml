@@ -1,0 +1,30 @@
+name: probe-sources-tmp
+on:
+  workflow_dispatch: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe SHFE / 100ppi / swsresearch from runner
+        run: |
+          set +e
+          echo "== SHFE old .dat (20251117) =="
+          curl -sS -m 10 -o /tmp/a.dat -w "http=%{http_code} size=%{size_download} t=%{time_total}\n" \
+            -A "Mozilla/5.0" "https://www.shfe.com.cn/data/tradedata/future/dailydata/20251117dailystock.dat"
+          head -c 120 /tmp/a.dat; echo
+          echo "== SHFE new html (20251218) =="
+          curl -sS -m 10 -o /tmp/a.html -w "http=%{http_code} size=%{size_download} t=%{time_total}\n" \
+            -A "Mozilla/5.0" "https://www.shfe.com.cn/data/tradedata/future/stockdata/dailystock_20251218/ZH/all.html"
+          head -c 120 /tmp/a.html; echo
+          echo "== 100ppi spot =="
+          curl -sS -m 10 -o /dev/null -w "http=%{http_code} t=%{time_total}\n" \
+            -A "Mozilla/5.0" "https://www.100ppi.com/sf/day-2026-12-18.html"
+          echo "== swsresearch 850551 =="
+          curl -sS -m 15 -o /tmp/s.json -w "http=%{http_code} size=%{size_download} t=%{time_total}\n" \
+            -A "Mozilla/5.0" "https://www.swsresearch.com/institute-sw/api/index_analysis/index_analysis_report/?page=1&page_size=5&index_type=%E4%B8%89%E7%BA%A7%E8%A1%8C%E4%B8%9A&start_date=2005-01-01&end_date=2026-12-31&type=DAY&swindexcode=850551"
+          head -c 120 /tmp/s.json; echo
+          echo "== sina futures AL0 =="
+          curl -sS -m 10 -o /dev/null -w "http=%{http_code} t=%{time_total}\n" \
+            -A "Mozilla/5.0" -e "https://finance.sina.com.cn/" \
+            "https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_AL0=/InnerFuturesNewService.getDailyKLine?symbol=AL0"
