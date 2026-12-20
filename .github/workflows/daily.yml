@@ -71,3 +71,6 @@ jobs:
           path: web
       - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v4
+        # Pages 需在仓库 Settings → Pages → Source 选 GitHub Actions 才可用；
+        # 未启用时该步骤失败也不应拖累每日快照更新。
+        continue-on-error: true
