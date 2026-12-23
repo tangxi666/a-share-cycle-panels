@@ -1,3 +1,12 @@
 {
-  "outputDirectory": "web"
+  "outputDirectory": "web",
+  "schedules": [
+    {
+      "name": "weekday-daily-workflow-dispatch",
+      "cron": "0 16 * * 1-5",
+      "timezone": "Asia/Shanghai",
+      "path": "/api/cron-dispatch",
+      "method": "POST"
+    }
+  ]
 }

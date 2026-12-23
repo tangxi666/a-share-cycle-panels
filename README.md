@@ -92,7 +92,8 @@ a-share-cycle-panels/
 │       ├── shipping.json
 │       ├── aluminum.json
 │       └── dividend.json
-├── edgeone.json                   # 钉死输出目录 web（优先级高于控制台设置）
+├── edge-functions/api/cron-dispatch.js  # EdgeOne 边缘函数：定时调 GitHub workflow_dispatch（token 读环境变量 GITHUB_PAT）
+├── edgeone.json                   # 输出目录 web + schedules 定时任务（工作日 16:00 Asia/Shanghai 触发 /api/cron-dispatch）
 ├── tools/build_dividend_inputs.py # 重建红利面板两个静态输入（分红明细 / 估值月度表）
 ├── tools/pin-github-hosts.ps1     # github.com 不通应急：自动挑可用 IP 写 hosts
 ├── .githooks/pre-push             # push 前自动跑上面那个脚本
@@ -142,30 +143,41 @@ python panels/dividend/dividend_515180.py
 - 一次运行处理全部面板：取数 → 计算 → 写快照与页面 → commit → EdgeOne 自动重新部署
   （commit 后约 6 秒即出新构建）
 
-### 主触发：cron-job.org（免费、准点）→ GitHub `workflow_dispatch`
+### 主触发：EdgeOne Makers 定时任务 → 边缘函数 → GitHub `workflow_dispatch`（免费、准点）
 
 > 为什么不用 GitHub 自带 `schedule` 当主触发：GitHub 的 `schedule` 是尽力而为队列，实测本仓库
 > 曾把 15:10 的班次延迟到 22:56 或次日 00:49 才跑（迟到 8~10 小时），当天甚至不出现。
-> 改由外部定时器在 16:00 调 `workflow_dispatch`，几秒内开跑（缓存热时全程约 1 分钟）。
 
-1. 新建 GitHub **Fine-grained PAT**：只勾选仓库 `tangxi666/a-share-cycle-panels`，
-   权限只给 **Actions: Read and write**（不要复用旧 token；旧 token 建议吊销）。
-2. cron-job.org 新建任务（周一至周五；时区 Asia/Shanghai 16:00，或 UTC `0 8 * * 1-5`）：
-   - Method：`POST`
-   - URL：`https://api.github.com/repos/tangxi666/a-share-cycle-panels/actions/workflows/daily.yml/dispatches`
-   - Headers：
-     - `Accept: application/vnd.github+json`
-     - `Authorization: Bearer <Fine-grained PAT>`
-     - `X-GitHub-Api-Version: 2022-11-28`
-   - Body（`Content-Type: application/json`）：`{"ref":"main"}`
-   - 成功返回 `204`；建议开启失败邮件提醒。
-3. 手动验证：Actions 页面 → `daily-update` → **Run workflow**，确认几分钟内 EdgeOne 出现新构建。
+仓库里已经放好两样东西（推送到 main 后 EdgeOne 自动部署即生效）：
+
+- `edgeone.json`：`schedules` 配置 `cron: "0 16 * * 1-5"`、`timezone: "Asia/Shanghai"`、
+  `path: "/api/cron-dispatch"`、`method: "POST"`
+- `edge-functions/api/cron-dispatch.js`：收到触发后带 token 调
+  `POST https://api.github.com/repos/tangxi666/a-share-cycle-panels/actions/workflows/daily.yml/dispatches`
+  （body `{"ref":"main"}`），返回 GitHub 状态（204 = 成功）
+
+**一次性配置（必须做）**：
+
+1. 新建 GitHub **Fine-grained PAT**：只勾仓库 `tangxi666/a-share-cycle-panels`，
+   权限只给 **Actions: Read and write**（旧 token 建议吊销）。
+2. 腾讯云 EdgeOne Makers 控制台 → 项目 `a-share-cycle-panels` → **项目设置 → 环境管理** →
+   **生产** 环境点编辑 → **环境变量** 添加：
+   - 变量名 `GITHUB_PAT`，值 = 上一步的 Fine-grained PAT（保存）
+3. 环境变量只对新部署生效 → 在控制台点一次 **重新部署**（或等下一次提交触发部署）。
+4. 测试：部署完成后访问 `https://<生产域名>/api/cron-dispatch`（浏览器打开即可），
+   成功返回 `{"ok":true,"upstream_status":204,...}`；同时 GitHub Actions 立刻多一条
+   `workflow_dispatch` 运行，几分钟后 EdgeOne 出现新构建。
+   - 若返回 `missing env GITHUB_PAT`：环境变量没配或没重新部署
+   - `upstream_status` 401：token 错；403：token 权限不对
 
 ### 备用触发：GitHub Actions `schedule`（可能延迟数小时）
 
 - `.github/workflows/daily.yml` 仍保留 `cron: "0 8 * * 1-5"`（UTC 08:00 = 北京 16:00）作兜底；
-  它可能迟到数小时造成重复构建；确认 cron-job.org 稳定后可删掉 `schedule:` 段，只留 `workflow_dispatch`。
+  它可能迟到数小时造成重复构建；确认主触发稳定后可删掉 `schedule:` 段，只留 `workflow_dispatch`。
 - 手动触发：Actions 页面 → `daily-update` → **Run workflow**
+- 备选外部 cron：cron-job.org（免费）建任务在 16:00 POST 同一个 GitHub dispatch 接口
+  （Headers：`Accept: application/vnd.github+json`、`Authorization: Bearer <PAT>`、
+  `X-GitHub-Api-Version: 2022-11-28`；Body `{"ref":"main"}`；返回 204 即成功）。
 
 ## 通道 / 部署
 
