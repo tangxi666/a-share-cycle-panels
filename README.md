@@ -18,6 +18,7 @@
 | 周期 | 电解铝 | `panels/aluminum/` | 850551（申万三级「铝」） | bottom_c / bottom_w / mid / top_w / top_c / na（PB 扩张分位 + 连续 2 月确认） |
 | 红利 | 515180（红利ETF） | `panels/dividend/` | 515180（ETF） | buy / sell / none（8 买点 + 3 卖点 + 2 提示，日频做T时机；卖点优先） |
 | 宏观 | 国内宏观经济 | `panels/macro/` | 宏观指标 | double / policy / val / none / na（政策底 × 估值底是否共振） |
+| 宏观 | 美元美债走势 | `panels/usdust/` | 美元指数/美债/中债 10Y | 走势展示（美元指数月线 + 美债/中债 10Y 日线 + 中美利差） |
 
 访问入口：`web/index.html` 是 **总览页**（宽基 / 周期 / 红利 / 宏观 四个主题 → 按钮跳转各面板页面）。
 
@@ -69,8 +70,12 @@ a-share-cycle-panels/
 │   │   └── data/                   #     静态输入（入库）+ 行情 CSV 缓存（不入库，走 Actions cache）
 │   │       ├── nav_515180.csv      #       分红明细（除息日/每份金额，减法式前复权用）
 │   │       └── valuation_monthly.csv #     中证红利 PE / 10Y国债 / 成交额占全指（月度，2011-07 起）
-│   └── macro/                      #   国内宏观经济面板（四层：社融 / 利率曲线 / 指标表 / 结论）
-│       ├── macro_panel.py          #     计算脚本（原版 + 5 处边界修复 + 10Y国债接口路径修复）
+│   ├── macro/                      #   国内宏观经济面板（四层：社融 / 利率曲线 / 指标表 / 结论）
+│   │   ├── macro_panel.py          #     计算脚本（原版 + 5 处边界修复 + 10Y国债接口路径修复）
+│   │   ├── adapter.py
+│   │   └── template.html
+│   └── usdust/                     #   美元美债走势面板（美元指数 / 美债中债 10Y / 中美利差）
+│       ├── usd_ust_chart.py        #     计算脚本（修复版：标注坐标/动态年份/缓存回退/分页完整性）
 │       ├── adapter.py
 │       └── template.html
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
@@ -87,6 +92,7 @@ a-share-cycle-panels/
 │   ├── aluminum.html              #   ★ 生成：电解铝自包含面板页（内联快照）
 │   ├── dividend.html              #   ★ 生成：红利ETF 515180 自包含面板页（内联快照）
 │   ├── macro.html                 #   ★ 生成：国内宏观经济自包含面板页（内联快照）
+│   ├── usdust.html                #   ★ 生成：美元美债走势自包含面板页（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── cyb.json
 │       ├── hs300.json
@@ -98,7 +104,8 @@ a-share-cycle-panels/
 │       ├── shipping.json
 │       ├── aluminum.json
 │       ├── dividend.json
-│       └── macro.json
+│       ├── macro.json
+│       └── usdust.json
 ├── edge-functions/api/cron-dispatch.js  # EdgeOne 边缘函数：定时调 GitHub workflow_dispatch（token 读环境变量 GITHUB_PAT）
 ├── edgeone.json                   # 输出目录 web + schedules 定时任务（工作日 16:00 Asia/Shanghai 触发 /api/cron-dispatch）
 ├── tools/build_dividend_inputs.py # 重建红利面板两个静态输入（分红明细 / 估值月度表）
@@ -128,6 +135,7 @@ python panels/shipping/shipping_panel.py
 python panels/aluminum/aluminum_panel.py
 python panels/dividend/dividend_515180.py
 python panels/macro/macro_panel.py
+python panels/usdust/usd_ust_chart.py
 # 更新红利面板静态输入（分红/估值）：python tools/build_dividend_inputs.py
 ```
 
@@ -146,9 +154,14 @@ python panels/macro/macro_panel.py
 
 ## 定时任务
 
-- 目标：**周一至周五 北京时间 16:00** 自动更新全部面板（比 15:10 晚，给申万/统计局/东财等
+- 目标：**周一至周五 北京时间 16:00** 自动更新（比 15:10 晚，给申万/统计局/东财等
   数据源留出当日数据落库时间；法定节假日照跑无害，数据没变化时 commit 自动跳过）
-- 一次运行处理全部面板：取数 → 计算 → 写快照与页面 → commit → EdgeOne 自动重新部署
+- **宏观主题两个面板（`macro` 国内宏观经济 / `usdust` 美元美债走势）仅每周五 16:00 更新一次**：
+  实现方式是 `export_snapshot.py` 在 GitHub Actions（`GITHUB_ACTIONS=true`）中按北京时间判断，
+  周一至周四自动跳过这两个面板并保留上周五快照；周五正常全量导出
+  （周五班次若被 GitHub 兜底 schedule 延迟到周六凌晨执行，也照常更新）。
+  本地手动运行 `python export_snapshot.py` 默认全部导出（不受限，也可 `FORCE_ALL_PANELS=1` 强制全量）。
+- 每次运行：取数 → 计算 → 写快照与页面 → commit → EdgeOne 自动重新部署
   （commit 后约 6 秒即出新构建）
 
 ### 主触发：EdgeOne Makers 定时任务 → 边缘函数 → GitHub `workflow_dispatch`（免费、准点）
@@ -290,6 +303,15 @@ python panels/macro/macro_panel.py
   FDR007 缺失时分位列显示「—」。另为保证云端每天真更新补 2 处：`fetch_bond10` 乐咕接口路径
   （原 `/api/stockdata/...` 实测 404，改为 `/stockdata/china-10-year-bond-yield-data?token=...`）；
   `cached()` 新鲜度改按自然日（原按 mtime 差 24h，每天 16:00 跑会差几分钟而沿用昨日缓存）。
+  更新节奏：与其他面板不同，宏观两面板（`macro` / `usdust`）**只在每周五 16:00 更新**，其余交易日保留上次快照。
+- **美元美债走势面板（`panels/usdust/`，宏观主题）**：展示美元指数（东方财富 100.UDI，2010 起，日线按
+  月末收盘聚合成月线）、美债 10Y / 中债 10Y（东方财富数据中心 `RPTA_WEB_TREASURYYIELD`，字段
+  `EMG00001310` 美债 1990 起 / `EMM00166466` 中债 2002 起，图内展示 2010 年后）以及中美利差
+  （美债 10Y − 中债 10Y，正值＝美债更贵）。页面含 3 图 + 最新值/年内最高/月度变动相关（美元指数月度涨跌幅
+  与美债 10Y 月度变动 pp 的 Pearson 相关，只对相邻月份差分）。
+  修复版脚本修复了：当前值标注坐标（`textcoords="offset points"` 误传数据长度/数据值 → 改小偏移）、
+  年份硬编码（`2026` 峰值标签 / `2027-06` xlim → 动态取最新年份与最新数据+60 天）、`cached()` 自然日与
+  失败回退旧缓存、`fetch_ust()` 分页失败不写残缺缓存（每页重试 3 次、任一页失败返回空）。
 - 快照很小（~25 KB/面板），手机流量可忽略；页面自带 localStorage 离线兜底（仅 cyb 页保留 fetch 兜底）。
 - 每个面板的判定逻辑全部在各自 `<id>_panel.py` 的 `judge()` 内，快照里的 `verdict` 原样透传，
   页面端**不做任何指标计算**（仅按阈值展示文案，与面板表格口径逐条一致）。

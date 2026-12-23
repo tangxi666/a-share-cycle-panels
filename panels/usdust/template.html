@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>美元美债走势 · 宏观</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.5.1/echarts.min.js"><\/script>');
+}
+</script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://unpkg.com/echarts@5.5.1/dist/echarts.min.js"><\/script>');
+}
+</script>
+<style>
+:root{
+  --red:#C0392B; --green:#1B7A3F; --purple:#6A3D9A;
+  --blue:#1F4FBF; --orange:#D68910; --ink:#1c1e21; --muted:#8a8f98;
+  --bg:#f6f7f9; --card:#ffffff; --line:#e8eaee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+#app{max-width:720px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;
+  padding:16px 2px 10px;position:sticky;top:0;background:var(--bg);z-index:10}
+header .h-title{font-size:19px;font-weight:700}
+header .h-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:7px 14px;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.btn:active{background:#eef0f3}
+.h-actions{display:flex;gap:8px;flex-shrink:0}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;color:#fff;
+  font-size:12px;font-weight:600;background:var(--blue)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:16px;margin-bottom:14px}
+.hero{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+@media(min-width:540px){.hero{grid-template-columns:repeat(3,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:21px;font-weight:700;margin-top:2px;line-height:1.25}
+.stat .s{font-size:11.5px;color:var(--muted);margin-top:2px}
+.blue{color:var(--blue)} .red{color:var(--red)} .green{color:var(--green)}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 10px 8px;margin-bottom:14px}
+.chart-card h3{font-size:14px;font-weight:600;padding:0 6px 8px}
+.chart-card .chart-note{font-size:12px;color:var(--muted);padding:2px 6px 6px;line-height:1.6}
+.chart{width:100%;height:280px}
+.note-card{font-size:12.5px;color:#555;line-height:1.85}
+.note-card li{list-style:none;padding:2px 0 2px 14px;position:relative}
+.note-card li::before{content:"·";position:absolute;left:2px;font-weight:700}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:6px 0 30px;line-height:1.8}
+.state{padding:60px 0;text-align:center;color:var(--muted);font-size:14px}
+.spin{display:inline-block;width:22px;height:22px;border:3px solid #d7dade;
+  border-top-color:var(--blue);border-radius:50%;animation:r 0.8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (min-width:600px){ .chart{height:320px} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title">美元美债走势 <span id="h-badges"></span></div>
+      <div class="h-sub" id="h-sub">加载中…</div>
+    </div>
+    <div class="h-actions">
+      <a class="btn" href="index.html">← 总览</a>
+      <button class="btn" onclick="location.reload()">刷新</button>
+    </div>
+  </header>
+  <main id="main"><div class="state"><span class="spin"></span><div style="margin-top:10px">正在读取快照…</div></div></main>
+  <footer id="foot"></footer>
+</div>
+
+<!--SNAPSHOT_DATA-->
+<script>
+"use strict";
+
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const f2 = v => v == null ? "—" : Number(v).toFixed(2);
+const f3 = v => v == null ? "—" : Number(v).toFixed(2) + "%";
+const sgn = (v, d=2, suf="") => v == null ? "—" : (v >= 0 ? "+" : "") + Number(v).toFixed(d) + suf;
+
+/* ---------------- 图表 ---------------- */
+let CHART_DONE = {};
+function axisCommon(n, want) {
+  return {type:"category", boundaryGap:false,
+    axisLine:{lineStyle:{color:"#e0e2e6"}}, axisTick:{show:false},
+    axisLabel:{fontSize:10, color:"#9aa0a8",
+      interval: Math.max(0, Math.ceil(n / (want || 6)) - 1)}};
+}
+function yearAxis(dates) {
+  return {type:"category", data:dates, boundaryGap:false,
+    axisLine:{lineStyle:{color:"#e0e2e6"}}, axisTick:{show:false},
+    axisLabel:{fontSize:10, color:"#9aa0a8",
+      interval: (i, v) => i === 0 || (v.slice(0,4) !== dates[i-1].slice(0,4)
+                                     && (+v.slice(0,4)) % 2 === 0),
+      formatter: v => v.slice(0,4)}};
+}
+function valAxis(name, color, extra) {
+  return Object.assign({type:"value", scale:true, name,
+    nameTextStyle:{fontSize:10, color},
+    axisLabel:{fontSize:10, color:"#8a8f98"},
+    splitLine:{lineStyle:{color:"#f0f1f4"}}}, extra || {});
+}
+function renderCharts(snap) {
+  Object.values(CHART_DONE).forEach(c => { try{ c.dispose(); }catch(e){} });
+  CHART_DONE = {};
+  const C = snap.charts || {};
+  const specs = [];
+  const miss = msg => specs.push({id:"miss", missing:msg});
+
+  /* ① 美元指数（月线） */
+  const dxy = C.dxy || {};
+  if ((dxy.months || []).length) {
+    const v = dxy.values || [];
+    const mn = Math.min.apply(null, v), mx = Math.max.apply(null, v);
+    specs.push({id:"dxy", title:"① 美元指数（月线）",
+      note:`最新 ${f2(snap.cur.dxy.v)}（${snap.cur.dxy.m}）`,
+      opt:{
+        animationDuration:300,
+        grid:{left:50, right:18, top:36, bottom:28},
+        tooltip:{trigger:"axis", valueFormatter:x => x == null ? "—" : Number(x).toFixed(2)},
+        xAxis:Object.assign(axisCommon(dxy.months.length, 7), {data:dxy.months}),
+        yAxis:valAxis("美元指数", "#1F4FBF"),
+        series:[{
+          name:"美元指数", type:"line", data:v, showSymbol:false,
+          lineStyle:{color:"#1F4FBF", width:2}, itemStyle:{color:"#1F4FBF"}, z:6,
+          markLine:{silent:true, symbol:"none",
+            lineStyle:{color:"#999", type:"dashed", width:1, opacity:.7},
+            label:{fontSize:9, color:"#888", position:"insideEndTop", formatter:p => p.name},
+            data:[{yAxis:mx, name:"最高 " + mx.toFixed(2)},
+                  {yAxis:mn, name:"最低 " + mn.toFixed(2)}]}
+        }]
+      }});
+  } else {
+    miss("① 美元指数：数据缺失");
+  }
+
+  /* ② 美债 / 中债 10Y（日线） */
+  const y = C.yields || {};
+  if ((y.dates || []).length) {
+    const hasCN = (y.cn || []).some(x => x != null);
+    specs.push({id:"yields", title:"② 10 年期国债收益率：美国 vs 中国（日线）",
+      note:`美债 10Y ${f3(snap.cur.us10y.v)}（${snap.cur.us10y.d}）`
+        + (snap.cur.cn10y ? ` · 中债 10Y ${f3(snap.cur.cn10y.v)}（${snap.cur.cn10y.d}）` : "")
+        + (snap.cur.peak ? ` · ${snap.cur.peak.year} 年内最高 ${f3(snap.cur.peak.v)}（${snap.cur.peak.d}）` : ""),
+      opt:{
+        animationDuration:300,
+        grid:{left:48, right:18, top:42, bottom:28},
+        legend:{top:0, itemWidth:14, textStyle:{fontSize:10, color:"#666"}},
+        tooltip:{trigger:"axis", valueFormatter:x => x == null ? "—" : Number(x).toFixed(2) + "%"},
+        xAxis:yearAxis(y.dates),
+        yAxis:valAxis("收益率（%）", "#C0392B"),
+        series:[
+          {name:"美国 10Y", type:"line", data:y.us, showSymbol:false, connectNulls:false,
+           lineStyle:{color:"#C0392B", width:1.5}, itemStyle:{color:"#C0392B"}, z:6},
+          ...(hasCN ? [{name:"中国 10Y", type:"line", data:y.cn, showSymbol:false, connectNulls:false,
+           lineStyle:{color:"#2E9E4F", width:1.5, type:"dashed"}, itemStyle:{color:"#2E9E4F"}, z:5}] : [])
+        ]
+      }});
+  } else {
+    miss("② 10 年期国债收益率：数据缺失");
+  }
+
+  /* ③ 中美利差 = 美债 10Y − 中债 10Y */
+  const sp = C.spread || {};
+  if ((sp.dates || []).length && (sp.values || []).some(x => x != null)) {
+    const c = snap.cur.spread, mn = snap.cur.spread_min;
+    specs.push({id:"spread", title:"③ 中美利差 = 美债 10Y − 中债 10Y（正值＝美债更贵，人民币资产承压）",
+      note:(c ? `最新 ${sgn(c.v, 2, "pp")}（${c.d}）` : "最新 —")
+        + (mn ? ` · 最低 ${sgn(mn.v, 2, "pp")}（${mn.d}）` : ""),
+      opt:{
+        animationDuration:300,
+        grid:{left:48, right:18, top:36, bottom:28},
+        tooltip:{trigger:"axis", valueFormatter:x => x == null ? "—" : (x >= 0 ? "+" : "") + Number(x).toFixed(2) + "pp"},
+        xAxis:yearAxis(sp.dates),
+        yAxis:valAxis("中美利差（pp）", "#333333"),
+        series:[{
+          name:"中美利差", type:"line", data:sp.values, showSymbol:false, connectNulls:false,
+          lineStyle:{color:"#333333", width:1.3}, itemStyle:{color:"#333333"}, z:6,
+          areaStyle:{color:"rgba(192,57,43,.12)"},
+          markLine:{silent:true, symbol:"none",
+            lineStyle:{color:"#555", width:1},
+            label:{show:false}, data:[{yAxis:0}]}
+        }]
+      }});
+  } else {
+    miss("③ 中美利差：数据缺失");
+  }
+
+  const host = document.getElementById("charts");
+  if (typeof echarts === "undefined") {
+    host.innerHTML = '<div class="chart-card"><div class="chart-note">' +
+      '图表库（ECharts CDN）加载失败：上方数据卡与说明已正常显示，' +
+      '刷新页面或换网络重试即可恢复图表。</div></div>';
+    return;
+  }
+  host.innerHTML = specs.map(s => {
+    if (s.missing) {
+      return `<div class="chart-card"><div class="chart-note">${esc(s.missing)}</div></div>`;
+    }
+    return `<div class="chart-card"><h3>${esc(s.title)}</h3>
+      <div class="chart-note">${esc(s.note)}</div>
+      <div class="chart" id="ch-${s.id}"></div></div>`;
+  }).join("");
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.id.slice(3);
+      const sp = specs.find(x => x.id === id && !x.missing);
+      if (sp && !CHART_DONE[id]) {
+        CHART_DONE[id] = echarts.init(e.target);
+        CHART_DONE[id].setOption(sp.opt);
+      }
+      io.unobserve(e.target);
+    });
+  }, {rootMargin:"120px"});
+  document.querySelectorAll(".chart").forEach(el => io.observe(el));
+}
+window.addEventListener("resize", () => {
+  Object.values(CHART_DONE).forEach(c => { try{ c.resize(); }catch(e){} });
+});
+
+/* ---------------- 页面渲染 ---------------- */
+function render(snap) {
+  const cur = snap.cur || {};
+  document.getElementById("h-badges").innerHTML =
+    `<span class="badge">${esc((snap.verdict || {}).name || "宏观周更")}</span>`;
+  document.getElementById("h-sub").textContent =
+    `${snap.index.name} · 数据截至 ${snap.asof} · 更新于 ${snap.generated_at}`;
+
+  const sp = cur.spread;
+  const stat = (k, v, s, cls) => `<div class="stat"><div class="k">${esc(k)}</div>`
+    + `<div class="v ${cls || ""}">${v}</div><div class="s">${esc(s || "")}</div></div>`;
+
+  const notes = (snap.notes || []).map(n => `<li>${esc(n)}</li>`).join("");
+
+  document.getElementById("main").innerHTML = `
+  <div class="hero">
+    ${stat("美元指数", f2(cur.dxy.v), cur.dxy.m + " 月末", "blue")}
+    ${stat("美债 10Y", f3(cur.us10y.v), cur.us10y.d, "red")}
+    ${cur.cn10y ? stat("中债 10Y", f3(cur.cn10y.v), cur.cn10y.d, "green") : stat("中债 10Y", "—", "数据缺失", "")}
+    ${sp ? stat("中美利差", sgn(sp.v, 2, "pp"), sp.d + " · 美债−中债", sp.v >= 0 ? "red" : "green") : stat("中美利差", "—", "数据缺失", "")}
+    ${cur.peak ? stat(cur.peak.year + " 年内最高", f3(cur.peak.v), cur.peak.d, "red") : stat("年内最高", "—", "", "")}
+    ${cur.rho && cur.rho.v != null ? stat("月度变动相关", sgn(cur.rho.v, 2, ""), "美元指数 vs 美债 10Y · n=" + cur.rho.n, "") : stat("月度变动相关", "—", "", "")}
+  </div>
+  <div id="charts"></div>
+  <div class="card note-card"><ul>${notes}</ul></div>`;
+
+  document.getElementById("foot").innerHTML =
+    `数据：美元指数 东方财富 100.UDI（2010 起）· 美债/中债 10Y 东方财富数据中心 RPTA_WEB_TREASURYYIELD`
+    + `（美债 EMG00001310 1990 起 / 中债 EMM00166466 2002 起，图内展示 2010 年后）<br>`
+    + `宏观主题面板：每周五 16:00 自动更新一次（其他交易日保留上次快照）｜ 本页仅展示宏观走势，不构成投资建议`;
+
+  renderCharts(snap);
+}
+
+function renderErr() {
+  document.getElementById("main").innerHTML =
+    `<div class="state">快照数据缺失：请稍后重试<br><br>
+     <button class="btn" onclick="location.reload()">重新加载</button></div>`;
+}
+
+/* ---------------- 启动：内联快照优先（EdgeOne 预览模式下无子资源请求） ---------------- */
+if (window.INLINE_SNAPSHOT) {
+  render(window.INLINE_SNAPSHOT);
+} else {
+  renderErr();
+}
+</script>
+</body>
+</html>

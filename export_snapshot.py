@@ -20,7 +20,7 @@ import importlib.util
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PANELS_DIR = os.path.join(HERE, "panels")
@@ -29,7 +29,28 @@ DATA_DIR = os.path.join(WEB_DIR, "data")
 MARKER = "<!--SNAPSHOT_DATA-->"
 
 # 导出顺序（未列出的按字母序排在后面）
-PANEL_ORDER = ["cyb", "hs300", "chem", "nonferrous", "semi", "paper", "baijiu", "shipping", "aluminum", "dividend", "macro"]
+PANEL_ORDER = ["cyb", "hs300", "chem", "nonferrous", "semi", "paper", "baijiu",
+               "shipping", "aluminum", "dividend", "macro", "usdust"]
+
+# 宏观主题两个面板（国内宏观经济 / 美元美债走势）数据更新不频繁：
+# 在 GitHub Actions 中仅周五（北京时间）导出，其余交易日跳过并保留上次快照。
+# 本地手动运行（GITHUB_ACTIONS 未设置）默认全部导出；可用 FORCE_ALL_PANELS=1 强制全量。
+WEEKLY_ONLY = {"macro", "usdust"}
+
+
+def _beijing_weekday():
+    """北京时间星期几（1=周一 … 5=周五 … 7=周日）。"""
+    return datetime.now(timezone(timedelta(hours=8))).isoweekday()
+
+
+def _skip_weekly_panels():
+    if os.environ.get("FORCE_ALL_PANELS") == "1":
+        return False
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return False
+    # 周一~周四的日常运行跳过；周五正常导出。
+    # 周五班次若被 GitHub 兜底 schedule 延迟到周末（周六凌晨）执行，也照常更新，不跳过。
+    return _beijing_weekday() in (1, 2, 3, 4)
 
 
 def _load_module(path, name):
@@ -95,17 +116,28 @@ def export():
         print("!! panels/ 下没有找到任何面板（缺 adapter.py）")
         sys.exit(1)
     ok = True
+    skip_weekly = _skip_weekly_panels()
+    done, skipped = [], []
     for pid in ids:
+        if skip_weekly and pid in WEEKLY_ONLY:
+            print(f"[{pid}] 宏观周更面板：今天（北京时间）不是周五，跳过，保留上次快照")
+            skipped.append(pid)
+            continue
         try:
             if not export_one(pid):
                 ok = False
+            else:
+                done.append(pid)
         except Exception as e:
             print(f"!! [{pid}] 导出失败: {type(e).__name__}: {e}")
             ok = False
     if not ok:
         print("!! 有面板导出失败，退出码 1（Actions 会标红，不提交半成品）")
         sys.exit(1)
-    print(f"全部面板导出完成（{len(ids)} 个：{', '.join(ids)}）")
+    msg = f"全部面板导出完成（{len(done)} 个：{', '.join(done)}"
+    if skipped:
+        msg += f"；跳过宏观周更 {len(skipped)} 个：{', '.join(skipped)}"
+    print(msg + "）")
 
 
 if __name__ == "__main__":
