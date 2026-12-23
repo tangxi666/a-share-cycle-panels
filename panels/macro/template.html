@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>国内宏观经济 · 宏观环境判断</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.5.1/echarts.min.js"><\/script>');
+}
+</script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://unpkg.com/echarts@5.5.1/dist/echarts.min.js"><\/script>');
+}
+</script>
+<style>
+:root{
+  --red:#C0392B; --green:#1B7A3F; --purple:#6A3D9A;
+  --blue:#1F4FBF; --orange:#D68910; --ink:#1c1e21; --muted:#8a8f98;
+  --bg:#f6f7f9; --card:#ffffff; --line:#e8eaee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+#app{max-width:720px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;
+  padding:16px 2px 10px;position:sticky;top:0;background:var(--bg);z-index:10}
+header .h-title{font-size:19px;font-weight:700}
+header .h-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:7px 14px;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.btn:active{background:#eef0f3}
+.h-actions{display:flex;gap:8px;flex-shrink:0}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;color:#fff;
+  font-size:13px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:16px;margin-bottom:14px}
+.verdict-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.verdict-short{font-size:16px;font-weight:700;margin:10px 2px 4px}
+.verdict-text{font-size:14px;color:#3d4046}
+.warn-box{margin-top:10px;font-size:12.8px;color:#C0392B;background:#fdf0ee;
+  border:1px solid #f5d4cf;border-radius:10px;padding:8px 12px;font-weight:600}
+.kv-lines{margin-top:10px}
+.kv-lines li{list-style:none;font-size:13px;color:#4a4e55;padding:3px 0 3px 14px;position:relative}
+.kv-lines li::before{content:"·";position:absolute;left:2px;font-weight:700}
+.kv-lines li.warn{color:var(--red);font-weight:600}
+.trig h4{font-size:13.5px;color:#333;margin-bottom:4px}
+.trig li{list-style:none;font-size:13px;color:var(--green);padding:2px 0 2px 16px;position:relative}
+.trig li::before{content:"→";position:absolute;left:0}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 10px 8px;margin-bottom:14px}
+.chart-card h3{font-size:14px;font-weight:600;padding:0 6px 8px}
+.chart-card .chart-note{font-size:12px;color:var(--muted);padding:2px 6px 6px;line-height:1.6}
+.chart{width:100%;height:280px}
+.chip{display:inline-block;font-size:11px;color:#fff;border-radius:6px;
+  padding:1px 7px;margin-left:8px;vertical-align:middle;background:#8a8f98}
+.table-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 14px 8px;margin-bottom:14px}
+.table-card h3{font-size:14px;font-weight:600;margin-bottom:8px}
+.grp{font-size:12px;font-weight:700;color:#555;margin:12px 0 2px;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:11.5px;padding:6px 4px;
+  border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid #f0f1f4;vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.r{text-align:right;white-space:nowrap}
+td.c-val{font-weight:700}
+td .sub{font-size:11px;color:var(--muted);margin-top:1px}
+td.c-note{font-weight:600;line-height:1.5}
+.foot-note{font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:8px}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:6px 0 30px;line-height:1.8}
+.state{padding:60px 0;text-align:center;color:var(--muted);font-size:14px}
+.spin{display:inline-block;width:22px;height:22px;border:3px solid #d7dade;
+  border-top-color:var(--blue);border-radius:50%;animation:r 0.8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (min-width:600px){ .chart{height:320px} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title">国内宏观经济 <span id="h-badges"></span></div>
+      <div class="h-sub" id="h-sub">加载中…</div>
+    </div>
+    <div class="h-actions">
+      <a class="btn" href="index.html">← 总览</a>
+      <button class="btn" onclick="location.reload()">刷新</button>
+    </div>
+  </header>
+  <main id="main"><div class="state"><span class="spin"></span><div style="margin-top:10px">正在读取快照…</div></div></main>
+  <footer id="foot"></footer>
+</div>
+
+<!--SNAPSHOT_DATA-->
+<script>
+"use strict";
+
+const TIER_COLORS = {double:"#1B7A3F", policy:"#D68910", val:"#1F4FBF",
+  none:"#666666", na:"#C0392B"};
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fx = (v,d=2) => v == null ? "—" : Number(v).toFixed(d);
+
+/* ---------------- 图表 ---------------- */
+let CHART_DONE = {};
+function axisLabelInterval(n, want){
+  return Math.max(0, Math.ceil(n / (want || 6)) - 1);
+}
+function baseAxis(months){
+  return {
+    grid: {left:52, right:20, top:36, bottom:30},
+    xAxis: {type:"category", data:months, boundaryGap:false,
+      axisLine:{lineStyle:{color:"#e0e2e6"}}, axisTick:{show:false},
+      axisLabel:{fontSize:10, color:"#9aa0a8",
+        interval: axisLabelInterval(months.length, 6),
+        formatter: v => v}},
+    yAxis: {type:"value", scale:true,
+      axisLabel:{fontSize:10, color:"#8a8f98"},
+      splitLine:{lineStyle:{color:"#f0f1f4"}}},
+  };
+}
+function renderCharts(snap){
+  Object.values(CHART_DONE).forEach(c => { try{ c.dispose(); }catch(e){} });
+  CHART_DONE = {};
+  const C = snap.charts || {};
+  const specs = [];
+  const miss = msg => specs.push({id:"miss", missing: msg});
+
+  /* ① 社融存量同比 */
+  const sr = C.shrz || {};
+  if ((sr.months || []).length) {
+    const opt = baseAxis(sr.months);
+    opt.tooltip = {trigger:"axis", valueFormatter: v => v == null ? "—" : Number(v).toFixed(2) + "%"};
+    opt.yAxis.name = "同比（%）";
+    opt.yAxis.nameTextStyle = {fontSize:10, color:"#1F4FBF"};
+    opt.series = [{
+      name:"社融存量同比", type:"line", data:sr.values, showSymbol:false,
+      lineStyle:{color:"#1F4FBF", width:2}, itemStyle:{color:"#1F4FBF"}, z:6,
+      markLine:{silent:true, symbol:"none",
+        lineStyle:{color:"#999", type:"dashed", width:1, opacity:.7},
+        label:{fontSize:9, color:"#888", position:"insideEndTop", formatter:p => p.name},
+        data:(sr.min != null && sr.max != null && sr.min !== sr.max) ? [
+          {yAxis: sr.max, name:"最高 " + sr.max.toFixed(1) + "%"},
+          {yAxis: sr.min, name:"最低 " + sr.min.toFixed(1) + "%"}
+        ] : []}
+    }];
+    specs.push({id:"shrz", title:"① 社融存量同比（信用周期的位置）",
+      note:`最新 ${sr.last == null ? "—" : sr.last.toFixed(1) + "%"}（${sr.m || "—"}）`
+        + ` · 当前分位 ${sr.pct || "—"}`
+        + (sr.min != null ? ` · 区间 ${sr.min.toFixed(1)}% ~ ${sr.max.toFixed(1)}%` : ""),
+      opt: opt});
+  } else {
+    miss("① 社融存量同比：数据缺失");
+  }
+
+  /* ② 国债收益率曲线（当日） */
+  const cv = C.curve || {};
+  if ((cv.points || []).length) {
+    const tickShown = {1:true, 2:true, 3:true, 5:true, 7:true, 10:true, 15:true, 20:true, 30:true};
+    const markLines = [];
+    if (cv.one_y != null) markLines.push({yAxis: cv.one_y, name: "1年 " + cv.one_y.toFixed(3) + "%",
+      lineStyle:{color:"#1F4FBF", type:"dashed", width:1}});
+    if (cv.ten_y != null) markLines.push({yAxis: cv.ten_y, name: "10年 " + cv.ten_y.toFixed(3) + "%",
+      lineStyle:{color:"#B22222", type:"dashed", width:1}});
+    const opt = {
+      animationDuration: 300,
+      grid: {left:52, right:20, top:40, bottom:30},
+      tooltip: {trigger:"item",
+        formatter: p => p.value[0] + "年期　" + Number(p.value[1]).toFixed(3) + "%"},
+      xAxis: {type:"value", min:0, max:32, interval:1,
+        axisLine:{lineStyle:{color:"#e0e2e6"}}, axisTick:{show:false},
+        splitLine:{show:false},
+        axisLabel:{fontSize:10, color:"#9aa0a8",
+          formatter: v => tickShown[v] ? v + "年" : ""}},
+      yAxis: {type:"value", scale:true, name:"到期收益率（%）",
+        nameTextStyle:{fontSize:10, color:"#B22222"},
+        axisLabel:{fontSize:10, color:"#8a8f98"},
+        splitLine:{lineStyle:{color:"#f0f1f4"}}},
+      series: [{
+        name:"国债收益率曲线", type:"line",
+        data: (cv.points || []).map(p => [p.m, p.y]),
+        symbol:"circle", symbolSize:6, showSymbol:true,
+        lineStyle:{color:"#B22222", width:2}, itemStyle:{color:"#B22222", borderColor:"#fff", borderWidth:1},
+        z:6,
+        markLine:{silent:true, symbol:"none",
+          lineStyle:{type:"dashed", width:1, opacity:.75},
+          label:{fontSize:9, position:"insideEndTop", formatter:p => p.name},
+          data: markLines}
+      }]
+    };
+    specs.push({id:"curve", title:"② 国债收益率曲线（当日）",
+      note:`期限利差（10年−1年） ${cv.spread_txt || "—"} · ${cv.spread_note || "—"}`
+        + ` · 数据日期 ${cv.date || "—"}`
+        + (cv.hidden ? ` · 仅绘至 30 年，另有 ${cv.hidden} 只超长期国债未绘` : ""),
+      opt: opt});
+  } else {
+    miss("② 国债收益率曲线：数据缺失");
+  }
+
+  /* ③ 沪深300 PB（月度，估值对照） */
+  const pb = C.pb || {};
+  if ((pb.months || []).length) {
+    const opt = baseAxis(pb.months);
+    opt.tooltip = {trigger:"axis", valueFormatter: v => v == null ? "—" : Number(v).toFixed(2)};
+    opt.yAxis.name = "PB";
+    opt.yAxis.nameTextStyle = {fontSize:10, color:"#6A3D9A"};
+    opt.series = [{
+      name:"沪深300 PB", type:"line", data:pb.values, showSymbol:false,
+      lineStyle:{color:"#6A3D9A", width:2}, itemStyle:{color:"#6A3D9A"}, z:6
+    }];
+    specs.push({id:"pb", title:"③ 沪深300 PB（月度，估值对照）",
+      note:`最新 ${pb.last == null ? "—" : pb.last.toFixed(2)}（${pb.m || "—"}）`
+        + ` · 当前分位 ${pb.pct || "—"}（滚动 60 个观测）`,
+      opt: opt});
+  } else {
+    miss("③ 沪深300 PB：数据缺失");
+  }
+
+  const host = document.getElementById("charts");
+  if (typeof echarts === "undefined") {
+    host.innerHTML = '<div class="chart-card"><div class="chart-note">' +
+      '图表库（ECharts CDN）加载失败：结论与指标解读表已正常显示，' +
+      '刷新页面或换网络重试即可恢复图表。</div></div>';
+    return;
+  }
+  host.innerHTML = specs.map(s => {
+    if (s.missing) {
+      return `<div class="chart-card"><div class="chart-note">${esc(s.missing)}</div></div>`;
+    }
+    return `<div class="chart-card"><h3>${esc(s.title)}</h3>
+      <div class="chart-note">${esc(s.note)}</div>
+      <div class="chart" id="ch-${s.id}"></div></div>`;
+  }).join("");
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.id.slice(3);
+      const sp = specs.find(x => x.id === id && !x.missing);
+      if (sp && !CHART_DONE[id]) {
+        CHART_DONE[id] = echarts.init(e.target);
+        CHART_DONE[id].setOption(sp.opt);
+      }
+      io.unobserve(e.target);
+    });
+  }, {rootMargin:"120px"});
+  document.querySelectorAll(".chart").forEach(el => io.observe(el));
+}
+window.addEventListener("resize", () => {
+  Object.values(CHART_DONE).forEach(c => { try{ c.resize(); }catch(e){} });
+});
+
+/* ---------------- 页面渲染 ---------------- */
+function render(snap){
+  const vd = snap.verdict || {};
+  const tier = vd.tier || "na";
+  const col = TIER_COLORS[tier] || "#555555";
+
+  document.getElementById("h-badges").innerHTML =
+    `<span class="badge" style="background:${col}">${esc(vd.name || "—")}</span>`;
+  document.getElementById("h-sub").textContent =
+    `${snap.index.name} · 数据截至 ${snap.asof} · 更新于 ${snap.generated_at}`;
+
+  const health = (snap.health || []).map(h => `<div class="warn-box">※ ${esc(h)}</div>`).join("");
+  const lines = (vd.lines || []).map(l =>
+    `<li class="${l.indexOf("注意") === 0 ? "warn" : ""}">${esc(l)}</li>`).join("");
+  const trigs = (vd.triggers || []).map(t => `<li>${esc(t)}</li>`).join("");
+
+  let histNote = "";
+  if (vd.hist_ready) {
+    histNote = `历史组合 = 同月口径（组合样本 ${vd.hist_start || "—"} 起，10Y 分位）；`
+      + `该组合历史出现 ${ (vd.hist_months || []).length } 个月`;
+  } else {
+    histNote = `历史组合不可比：${vd.hist_reason || "样本不足"}`;
+  }
+
+  const dimLine = `信用 ${esc(vd.credit)}　·　流动性 ${esc(vd.liq)}`
+    + `（10Y ${esc(vd.liq_pct)} 分位）　·　景气 ${esc(vd.prosper)}　·　估值 ${esc(vd.val)}`;
+
+  const notes = (vd.notes || []).map(n => `<div>· ${esc(n)}</div>`).join("");
+
+  /* 指标解读表 */
+  const table = snap.table || [];
+  const tableHtml = table.map(g => `
+    <div class="grp">${esc(g.group)}</div>
+    <table>
+      <thead><tr><th>指标 / 数据月</th><th class="r">当前值</th><th class="r">分位</th><th>解读</th></tr></thead>
+      <tbody>
+        ${(g.rows || []).map(r => `<tr>
+          <td><div>${esc(r.name)}</div><div class="sub">${esc(r.month)}</div></td>
+          <td class="r c-val">${esc(r.value)}</td>
+          <td class="r">${esc(r.pct)}</td>
+          <td class="c-note" style="color:${esc(r.color || "#333")}">${esc(r.note)}</td>
+        </tr>`).join("")}
+      </tbody>
+    </table>`).join("");
+
+  const meta = snap.meta || {};
+  const calib = meta.calib;
+  const calibTxt = calib
+    ? `社融反推校准：${calib.n} 个重叠月均值 ${Number(calib.mean).toLocaleString()} 亿`
+      + `（${Number(calib.lo).toLocaleString()}–${Number(calib.hi).toLocaleString()}）`
+    : "";
+
+  const th = snap.thresholds || {};
+  const pLo = th.pct_lo != null ? Math.round(th.pct_lo * 100) : 33;
+  const pHi = th.pct_hi != null ? Math.round(th.pct_hi * 100) : 67;
+
+  document.getElementById("main").innerHTML = `
+  <div class="card">
+    <div class="verdict-top">
+      <span class="badge" style="background:${col}">${esc(vd.name || "—")}</span>
+      <span style="font-size:12.5px;color:var(--muted)">数据截至 ${esc(snap.asof)}</span>
+    </div>
+    <div class="verdict-short" style="color:${col}">${esc(vd.label || "—")}</div>
+    <div class="verdict-text">${dimLine}</div>
+    ${health}
+    <ul class="kv-lines">${lines}</ul>
+    ${trigs ? `<div class="trig" style="margin-top:10px"><h4>结论改变的条件</h4><ul>${trigs}</ul></div>` : ""}
+    <div class="foot-note">${esc(histNote)}</div>
+    <div class="foot-note">${notes}</div>
+  </div>
+
+  <div id="charts"></div>
+
+  <div class="table-card">
+    <h3>③ 指标解读：每个指标现在在哪，意味着什么</h3>
+    ${tableHtml || '<div class="chart-note">指标数据缺失</div>'}
+    <div class="foot-note">
+      分位 = 滚动 60 个观测（含当月）、最少 36 个观测；数据月 = 该指标最新可得月份
+      （统计局/东财通常滞后 1–2 个月，利率为当日值）；* 当月未满（PB/10Y）。
+    </div>
+  </div>`;
+
+  document.getElementById("foot").innerHTML =
+    `判断框架：政策底 = 信用紧（社融分位 &lt;${pLo}%）+ 流动性松（10Y 分位 &lt;50%）+ 景气弱（PMI &lt;50）；`
+    + `估值底 = 沪深300 PB 分位 &lt;${pLo}% ｜ 两个底各自成立与否直接决定结论（${pLo}% / ${pHi}% 分位阈值）<br>`
+    + `只做状态判断，不含任何前瞻收益 ｜ 流动性只用 10Y 国债收益率分位；期限利差、FDR007 仅展示/校验<br>`
+    + (calibTxt ? `${esc(calibTxt)}<br>` : "")
+    + `数据：商务部 + Pipeworx（社融）· 东财（M1/M2/PMI/CPI/PPI/社零/出口/工增）· `
+    + `乐咕（沪深300 PB / 10Y 国债）· Pipeworx（收益率曲线 / FDR007）｜ 每个交易日 16:00 自动更新`;
+
+  renderCharts(snap);
+}
+
+function renderErr(){
+  document.getElementById("main").innerHTML =
+    `<div class="state">快照数据缺失：请稍后重试<br><br>
+     <button class="btn" onclick="location.reload()">重新加载</button></div>`;
+}
+
+/* ---------------- 启动：内联快照优先（EdgeOne 预览模式下无子资源请求） ---------------- */
+if (window.INLINE_SNAPSHOT) {
+  render(window.INLINE_SNAPSHOT);
+} else {
+  renderErr();
+}
+</script>
+</body>
+</html>

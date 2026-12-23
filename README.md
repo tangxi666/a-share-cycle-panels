@@ -17,8 +17,9 @@
 | 周期 | 航运（中远海控） | `panels/shipping/` | 601919（个股） | bottom / mid / top / na（PB 分位 × 单季营收同比分位） |
 | 周期 | 电解铝 | `panels/aluminum/` | 850551（申万三级「铝」） | bottom_c / bottom_w / mid / top_w / top_c / na（PB 扩张分位 + 连续 2 月确认） |
 | 红利 | 515180（红利ETF） | `panels/dividend/` | 515180（ETF） | buy / sell / none（8 买点 + 3 卖点 + 2 提示，日频做T时机；卖点优先） |
+| 宏观 | 国内宏观经济 | `panels/macro/` | 宏观指标 | double / policy / val / none / na（政策底 × 估值底是否共振） |
 
-访问入口：`web/index.html` 是 **总览页**（宽基 / 周期 / 红利 三个主题 → 按钮跳转各面板页面）。
+访问入口：`web/index.html` 是 **总览页**（宽基 / 周期 / 红利 / 宏观 四个主题 → 按钮跳转各面板页面）。
 
 ## 项目结构
 
@@ -53,21 +54,25 @@ a-share-cycle-panels/
 │   │   ├── baijiu_panel.py
 │   │   ├── adapter.py
 │   │   └── template.html
-│   └── shipping/                   #   航运（中远海控）面板（同上三件套）
-│       ├── shipping_panel.py
-│       ├── adapter.py
-│       └── template.html
+│   ├── shipping/                   #   航运（中远海控）面板（同上三件套）
+│   │   ├── shipping_panel.py
+│   │   ├── adapter.py
+│   │   └── template.html
 │   ├── aluminum/                   #   电解铝面板（同上三件套）
 │   │   ├── aluminum_panel.py
 │   │   ├── adapter.py
 │   │   └── template.html
-│   └── dividend/                   #   红利ETF 515180 做T买点/卖点面板
-│       ├── dividend_515180.py      #     原版计算脚本（未改动一行）
+│   ├── dividend/                   #   红利ETF 515180 做T买点/卖点面板
+│   │   ├── dividend_515180.py      #     原版计算脚本（未改动一行）
+│   │   ├── adapter.py
+│   │   ├── template.html
+│   │   └── data/                   #     静态输入（入库）+ 行情 CSV 缓存（不入库，走 Actions cache）
+│   │       ├── nav_515180.csv      #       分红明细（除息日/每份金额，减法式前复权用）
+│   │       └── valuation_monthly.csv #     中证红利 PE / 10Y国债 / 成交额占全指（月度，2011-07 起）
+│   └── macro/                      #   国内宏观经济面板（四层：社融 / 利率曲线 / 指标表 / 结论）
+│       ├── macro_panel.py          #     计算脚本（原版 + 5 处边界修复 + 10Y国债接口路径修复）
 │       ├── adapter.py
-│       ├── template.html
-│       └── data/                   #     静态输入（入库）+ 行情 CSV 缓存（不入库，走 Actions cache）
-│           ├── nav_515180.csv      #       分红明细（除息日/每份金额，减法式前复权用）
-│           └── valuation_monthly.csv #     中证红利 PE / 10Y国债 / 成交额占全指（月度，2011-07 起）
+│       └── template.html
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
 ├── web/                           # 部署目录（EdgeOne 输出目录 = web）
 │   ├── index.html                 #   总览页（手写静态：宽基/周期主题 + 按钮）
@@ -81,6 +86,7 @@ a-share-cycle-panels/
 │   ├── shipping.html              #   ★ 生成：航运（中远海控）自包含面板页（内联快照）
 │   ├── aluminum.html              #   ★ 生成：电解铝自包含面板页（内联快照）
 │   ├── dividend.html              #   ★ 生成：红利ETF 515180 自包含面板页（内联快照）
+│   ├── macro.html                 #   ★ 生成：国内宏观经济自包含面板页（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── cyb.json
 │       ├── hs300.json
@@ -91,7 +97,8 @@ a-share-cycle-panels/
 │       ├── baijiu.json
 │       ├── shipping.json
 │       ├── aluminum.json
-│       └── dividend.json
+│       ├── dividend.json
+│       └── macro.json
 ├── edge-functions/api/cron-dispatch.js  # EdgeOne 边缘函数：定时调 GitHub workflow_dispatch（token 读环境变量 GITHUB_PAT）
 ├── edgeone.json                   # 输出目录 web + schedules 定时任务（工作日 16:00 Asia/Shanghai 触发 /api/cron-dispatch）
 ├── tools/build_dividend_inputs.py # 重建红利面板两个静态输入（分红明细 / 估值月度表）
@@ -120,6 +127,7 @@ python panels/baijiu/baijiu_panel.py
 python panels/shipping/shipping_panel.py
 python panels/aluminum/aluminum_panel.py
 python panels/dividend/dividend_515180.py
+python panels/macro/macro_panel.py
 # 更新红利面板静态输入（分红/估值）：python tools/build_dividend_inputs.py
 ```
 
@@ -269,6 +277,19 @@ python panels/dividend/dividend_515180.py
   - 行情缓存 CSV（515180/000922/… 由面板运行时写入 `panels/dividend/data/`）**不入库**（避免 git 检出把
     mtime 刷新成"刚抓的新数据"）；改走 Actions cache（`panels/dividend/data`），运行前 workflow 会
     `git checkout --` 恢复两个静态输入，防止旧缓存覆盖仓库新版本。本地调试后缓存文件也不会被 git 提交。
+- **宏观面板（国内宏观经济）**：四层结构 —— ① 社融存量同比（商务部增量 + Pipeworx 存量锚点按重叠月均残差
+  反推，只到 2019-12 可比段，同比自 2020-12 起）② 当日期限结构（Pipeworx yield_curve，1Y/10Y，仅展示）
+  ③ 指标解读表 13 项（社融 / M1 / M2 / 剪刀差 / 期限利差 / FDR007 / PMI / 工增 / CPI / PPI / 社零 / 出口 /
+  沪深300 PB）④ 综合结论。判定：政策底 = 信用紧（社融分位 <33%）+ 流动性松（10Y 分位 <50%）+ 景气弱
+  （PMI <50）；估值底 = 沪深300 PB 分位 <33%；两底各自成立与否 → tier `double / policy / val / none / na`。
+  只做状态判断，不含任何前瞻收益；缺失按未知处理（显示「待数据」）。分位：滚动 60 个观测（含当月）、
+  最少 36 个。数据源：东财 datacenter（M1/M2/PMI/CPI/PPI/社零/出口/工增）、乐咕（沪深300 PB / 10Y 国债）、
+  Pipeworx MCP（社融存量 / 收益率曲线 / repo_fixing，匿名配额 50 次/天，结果落盘 `panels/macro/cache`）。
+  修复 5 处边界：阈值改字面 0.33/0.67 且分位显示一位小数以与「<33% / ≥33% / ≥67%」文案一致；
+  降级分支 `only_yoy` 不再丢 `yoy == 0.0`；反推缺 2019-12 也能报缺月；M1==M2 文案三分支；
+  FDR007 缺失时分位列显示「—」。另为保证云端每天真更新补 2 处：`fetch_bond10` 乐咕接口路径
+  （原 `/api/stockdata/...` 实测 404，改为 `/stockdata/china-10-year-bond-yield-data?token=...`）；
+  `cached()` 新鲜度改按自然日（原按 mtime 差 24h，每天 16:00 跑会差几分钟而沿用昨日缓存）。
 - 快照很小（~25 KB/面板），手机流量可忽略；页面自带 localStorage 离线兜底（仅 cyb 页保留 fetch 兜底）。
 - 每个面板的判定逻辑全部在各自 `<id>_panel.py` 的 `judge()` 内，快照里的 `verdict` 原样透传，
   页面端**不做任何指标计算**（仅按阈值展示文案，与面板表格口径逐条一致）。

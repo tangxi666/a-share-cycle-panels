@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>国内宏观经济 · 宏观环境判断</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.5.1/echarts.min.js"><\/script>');
+}
+</script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://unpkg.com/echarts@5.5.1/dist/echarts.min.js"><\/script>');
+}
+</script>
+<style>
+:root{
+  --red:#C0392B; --green:#1B7A3F; --purple:#6A3D9A;
+  --blue:#1F4FBF; --orange:#D68910; --ink:#1c1e21; --muted:#8a8f98;
+  --bg:#f6f7f9; --card:#ffffff; --line:#e8eaee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+#app{max-width:720px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;
+  padding:16px 2px 10px;position:sticky;top:0;background:var(--bg);z-index:10}
+header .h-title{font-size:19px;font-weight:700}
+header .h-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:7px 14px;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.btn:active{background:#eef0f3}
+.h-actions{display:flex;gap:8px;flex-shrink:0}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;color:#fff;
+  font-size:13px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:16px;margin-bottom:14px}
+.verdict-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.verdict-short{font-size:16px;font-weight:700;margin:10px 2px 4px}
+.verdict-text{font-size:14px;color:#3d4046}
+.warn-box{margin-top:10px;font-size:12.8px;color:#C0392B;background:#fdf0ee;
+  border:1px solid #f5d4cf;border-radius:10px;padding:8px 12px;font-weight:600}
+.kv-lines{margin-top:10px}
+.kv-lines li{list-style:none;font-size:13px;color:#4a4e55;padding:3px 0 3px 14px;position:relative}
+.kv-lines li::before{content:"·";position:absolute;left:2px;font-weight:700}
+.kv-lines li.warn{color:var(--red);font-weight:600}
+.trig h4{font-size:13.5px;color:#333;margin-bottom:4px}
+.trig li{list-style:none;font-size:13px;color:var(--green);padding:2px 0 2px 16px;position:relative}
+.trig li::before{content:"→";position:absolute;left:0}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 10px 8px;margin-bottom:14px}
+.chart-card h3{font-size:14px;font-weight:600;padding:0 6px 8px}
+.chart-card .chart-note{font-size:12px;color:var(--muted);padding:2px 6px 6px;line-height:1.6}
+.chart{width:100%;height:280px}
+.chip{display:inline-block;font-size:11px;color:#fff;border-radius:6px;
+  padding:1px 7px;margin-left:8px;vertical-align:middle;background:#8a8f98}
+.table-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 14px 8px;margin-bottom:14px}
+.table-card h3{font-size:14px;font-weight:600;margin-bottom:8px}
+.grp{font-size:12px;font-weight:700;color:#555;margin:12px 0 2px;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:11.5px;padding:6px 4px;
+  border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid #f0f1f4;vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.r{text-align:right;white-space:nowrap}
+td.c-val{font-weight:700}
+td .sub{font-size:11px;color:var(--muted);margin-top:1px}
+td.c-note{font-weight:600;line-height:1.5}
+.foot-note{font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:8px}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:6px 0 30px;line-height:1.8}
+.state{padding:60px 0;text-align:center;color:var(--muted);font-size:14px}
+.spin{display:inline-block;width:22px;height:22px;border:3px solid #d7dade;
+  border-top-color:var(--blue);border-radius:50%;animation:r 0.8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (min-width:600px){ .chart{height:320px} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title">国内宏观经济 <span id="h-badges"></span></div>
+      <div class="h-sub" id="h-sub">加载中…</div>
+    </div>
+    <div class="h-actions">
+      <a class="btn" href="index.html">← 总览</a>
+      <button class="btn" onclick="location.reload()">刷新</button>
+    </div>
+  </header>
+  <main id="main"><div class="state"><span class="spin"></span><div style="margin-top:10px">正在读取快照…</div></div></main>
+  <footer id="foot"></footer>
+</div>
+
+<script>window.INLINE_SNAPSHOT={"schema":1,"index":{"id":"macro","name":"国内宏观经济","code":"宏观环境"},"generated_at":"2026-12-23 21:13:38","asof":"2026-12-23","thresholds":{"pct_lo":0.33,"pct_hi":0.67,"pmi":50.0,"liq":0.5},"cur":{"社融":{"v":7,"p":0.016666666666666666,"pct":"1.7%","m":"2026-11","n":72,"span":60},"M1":{"v":4.2,"p":0.5333333333333333,"pct":"53.3%","m":"2026-11","n":227,"span":60},"M2":{"v":7.1,"p":0.18333333333333332,"pct":"18.3%","m":"2026-11","n":227,"span":60},"PMI":{"v":49.4,"p":0.45,"pct":"45.0%","m":"2026-11","n":227,"span":60},"CPI":{"v":0.6,"p":0.55,"pct":"55.0%","m":"2026-11","n":227,"span":60},"PPI":{"v":5.3,"p":0.8666666666666667,"pct":"86.7%","m":"2026-11","n":251,"span":60},"社零":{"v":0.5,"p":0.18333333333333332,"pct":"18.3%","m":"2026-11","n":197,"span":72},"出口":{"v":30.2,"p":0.95,"pct":"95.0%","m":"2026-11","n":227,"span":60},"工增":{"v":4.6,"p":0.4,"pct":"40.0%","m":"2026-11","n":196,"span":72},"PB":{"v":1.34,"p":0.4666666666666667,"pct":"46.7%","m":"2026-12","n":261,"span":60}},"verdict":{"ok":true,"tier":"policy","name":"政策底已现","label":"政策底已现，估值未到底 → 等估值","full":"政策底已现，估值未到底 → 等估值","credit":"紧","liq":"松","liq_p":0.016666666666666666,"liq_pct":"1.7%","prosper":"弱","val":"中","lines":["该组合历史上出现过：2024-09、2025-01、2025-06、2025-07、2025-11、2026-10、2026-11","通胀：低通胀 + PPI 回升 → 利于利润修复，不构成阻碍","需求：内需弱 + 外需过热 → 政策受外需约束，节奏偏后","货币：M1−M2 为负，资金不活化，经济活力弱"],"triggers":["沪深300 PB 分位跌破 33%（当前 46.7%）→ 估值底成立"],"hist_ready":true,"hist_start":"2023-11","hist_reason":"","hist_months":["2024-09","2025-01","2025-06","2025-07","2025-11","2026-10","2026-11"],"key":"紧|松|弱|中","notes":["判断框架：政策底（信用紧 + 流动性松 + 景气弱）与估值底（沪深300 PB 分位 <33%）各自是否成立；只做状态判断，不含任何前瞻收益","流动性只用 10Y 国债收益率分位（<50% 为松，唯一有长历史的口径）；期限利差与 FDR007 仅作展示/短端校验，不参与判定","分位口径：滚动 60 个观测（含当月）、最少 36 个观测；数据缺失按「未知」处理，不生成结论性文案，表内显示「待数据」","社融同比：2019-12 之后的可比段（商务部增量 + Pipeworx 存量锚点按重叠月均残差反推），同比自 2020-12 起；历史组合样本起点由 36 期分位自然得到"]},"table":[{"group":"信用与流动性","rows":[{"name":"社融存量同比","value":"+7.0%","pct":"1.7% 分位","month":"2026-11","note":"历史低位，信用收缩","color":"#C0392B"},{"name":"M1 同比","value":"+4.2%","pct":"53.3% 分位","month":"2026-11","note":"中性","color":"#666666"},{"name":"M2 同比","value":"+7.1%","pct":"18.3% 分位","month":"2026-11","note":"货币扩张偏慢","color":"#C0392B"},{"name":"M1−M2 剪刀差","value":"-2.9pct","pct":"—","month":"2026-11","note":"为负 → 资金不活化，经济活力弱","color":"#C0392B"},{"name":"期限利差 10年−1年","value":"+0.456pct","pct":"无长历史","month":"2026-12-23","note":"偏陡 → 复苏预期","color":"#1B7A3F"},{"name":"FDR007（银行间 7 天）","value":"1.26%","pct":"近30日 4.3%","month":"2026-12-23","note":"资金面宽松","color":"#1B7A3F"}]},{"group":"景气与通胀","rows":[{"name":"PMI 制造业","value":"49.4","pct":"45.0% 分位","month":"2026-11","note":"荣枯线下（<50），景气偏弱","color":"#C0392B"},{"name":"工增 同比","value":"+4.6%","pct":"40.0% 分位","month":"2026-11","note":"中性","color":"#666666"},{"name":"CPI 同比","value":"+0.6%","pct":"55.0% 分位","month":"2026-11","note":"低通胀，无政策压力","color":"#1B7A3F"},{"name":"PPI 同比","value":"+5.3%","pct":"86.7% 分位","month":"2026-11","note":"工业品价格回升","color":"#1B7A3F"}]},{"group":"需求","rows":[{"name":"社零 同比","value":"+0.5%","pct":"18.3% 分位","month":"2026-11","note":"内需极弱","color":"#C0392B"},{"name":"出口 同比","value":"+30.2%","pct":"95.0% 分位","month":"2026-11","note":"外需过热，高位难持续","color":"#C0392B"}]},{"group":"估值（对照）","rows":[{"name":"沪深300 PB","value":"1.34","pct":"46.7% 分位","month":"2026-12*","note":"中性，不算便宜","color":"#666666"}]}],"charts":{"shrz":{"months":["2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11"],"values":[12.9882,12.7943,13.0888,12.153,11.5513,10.9634,10.9165,10.6305,10.2848,9.9622,9.9987,10.0924,10.265,10.4276,10.1984,10.5212,10.1503,10.3874,10.7592,10.6292,10.362,10.4771,10.2012,9.9254,9.5187,9.2843,9.858,9.9463,10.0124,9.5415,9.1099,9.0212,9.1542,9.2371,9.4893,9.5765,9.7289,9.7036,9.1506,8.8634,8.4788,8.5864,8.2371,8.2928,8.2004,8.0141,7.8628,7.7815,7.9858,8.006,8.1695,8.344,8.663,8.6792,8.8449,8.9224,8.7415,8.6054,8.4317,8.4273,8.3,8.2,8.2,7.9,7.8,7.7,7.4,7.4,7.2,7.1,7.2,7.0],"min":7.0,"max":13.0888,"last":7.0,"m":"2026-11","pct":"1.7%"},"curve":{"points":[{"m":0.063,"y":0.7},{"m":0.337,"y":1.0426},{"m":0.386,"y":1.0028},{"m":0.811,"y":1.0433},{"m":1.729,"y":1.1168},{"m":2.896,"y":1.1095},{"m":4.923,"y":1.2665},{"m":6.907,"y":1.395},{"m":9.896,"y":1.515},{"m":17.419,"y":1.8533},{"m":19.559,"y":1.9438},{"m":29.838,"y":1.94}],"hidden":2,"one_y":1.0621,"ten_y":1.5185,"date":"2026-12-23","spread":0.4563999999999999,"spread_txt":"+0.456pct","spread_note":"偏陡 → 市场预期未来增长/通胀回升"},"pb":{"months":["2005-04","2005-05","2005-06","2005-07","2005-08","2005-09","2005-10","2005-11","2005-12","2006-01","2006-02","2006-03","2006-04","2006-05","2006-06","2006-07","2006-08","2006-09","2006-10","2006-11","2006-12","2007-01","2007-02","2007-03","2007-04","2007-05","2007-06","2007-07","2007-08","2007-09","2007-10","2007-11","2007-12","2008-01","2008-02","2008-03","2008-04","2008-05","2008-06","2008-07","2008-08","2008-09","2008-10","2008-11","2008-12","2009-01","2009-02","2009-03","2009-04","2009-05","2009-06","2009-07","2009-08","2009-09","2009-10","2009-11","2009-12","2010-01","2010-02","2010-03","2010-04","2010-05","2010-06","2010-07","2010-08","2010-09","2010-10","2010-11","2010-12","2011-01","2011-02","2011-03","2011-04","2011-05","2011-06","2011-07","2011-08","2011-09","2011-10","2011-11","2011-12","2012-01","2012-02","2012-03","2012-04","2012-05","2012-06","2012-07","2012-08","2012-09","2012-10","2012-11","2012-12","2013-01","2013-02","2013-03","2013-04","2013-05","2013-06","2013-07","2013-08","2013-09","2013-10","2013-11","2013-12","2014-01","2014-02","2014-03","2014-04","2014-05","2014-06","2014-07","2014-08","2014-09","2014-10","2014-11","2014-12","2015-01","2015-02","2015-03","2015-04","2015-05","2015-06","2015-07","2015-08","2015-09","2015-10","2015-11","2015-12","2016-01","2016-02","2016-03","2016-04","2016-05","2016-06","2016-07","2016-08","2016-09","2016-10","2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"],"values":[1.89,1.69,1.75,1.81,1.84,1.81,1.65,1.64,1.74,1.87,1.93,1.87,1.96,2.18,2.22,2.14,2.15,2.26,2.21,2.61,3.41,3.83,3.9,4.19,4.57,4.98,4.78,5.59,6.39,6.73,7.09,6.31,6.73,5.5,5.41,4.25,4.42,4.1,3.37,3.37,2.88,2.74,2.0,2.15,2.06,2.25,2.35,2.58,2.6,2.77,3.31,3.83,2.89,3.06,3.16,3.3,3.4,3.03,3.06,3.01,2.6,2.38,2.25,2.43,2.34,2.34,2.56,2.33,2.31,2.35,2.41,2.38,2.28,2.15,2.23,2.19,2.01,1.88,1.9,1.8,1.73,1.83,1.91,1.73,1.78,1.72,1.67,1.62,1.49,1.53,1.46,1.41,1.62,1.7,1.67,1.53,1.47,1.5,1.34,1.37,1.36,1.4,1.34,1.37,1.34,1.27,1.27,1.23,1.18,1.19,1.24,1.36,1.28,1.33,1.3,1.46,1.88,1.84,1.87,2.03,2.24,2.21,2.16,1.92,1.62,1.55,1.67,1.66,1.74,1.39,1.35,1.47,1.4,1.4,1.42,1.47,1.5,1.46,1.43,1.51,1.46,1.5,1.53,1.51,1.48,1.5,1.58,1.65,1.65,1.65,1.65,1.64,1.66,1.79,1.67,1.59,1.52,1.5,1.44,1.49,1.39,1.45,1.29,1.27,1.25,1.32,1.47,1.51,1.46,1.37,1.48,1.48,1.45,1.45,1.42,1.4,1.5,1.45,1.41,1.32,1.35,1.33,1.43,1.61,1.69,1.61,1.57,1.64,1.76,1.79,1.78,1.68,1.62,1.69,1.73,1.63,1.6,1.63,1.61,1.55,1.69,1.58,1.58,1.45,1.38,1.38,1.52,1.44,1.38,1.31,1.18,1.3,1.32,1.39,1.37,1.37,1.39,1.3,1.32,1.4,1.29,1.28,1.21,1.19,1.19,1.16,1.25,1.24,1.24,1.23,1.24,1.25,1.22,1.4,1.3,1.31,1.36,1.32,1.33,1.31,1.26,1.29,1.35,1.38,1.46,1.45,1.45,1.43,1.47,1.47,1.46,1.42,1.45,1.45,1.44,1.44,1.45,1.38,1.33,1.35,1.34],"last":1.34,"m":"2026-12","pct":"46.7%"}},"meta":{"liq_month":"2026-12","hist_start":"2023-11","hist_reason":"","calib":{"n":4,"mean":1701.75,"lo":937.0,"hi":2285.0},"fdr":{"date":"2026-12-23","fdr007":1.26,"pct30":0.043478260869565216,"n":23},"curve_as_of":"2026-12-23"},"health":[]};</script>
+<script>
+"use strict";
+
+const TIER_COLORS = {double:"#1B7A3F", policy:"#D68910", val:"#1F4FBF",
+  none:"#666666", na:"#C0392B"};
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fx = (v,d=2) => v == null ? "—" : Number(v).toFixed(d);
+
+/* ---------------- 图表 ---------------- */
+let CHART_DONE = {};
+function axisLabelInterval(n, want){
+  return Math.max(0, Math.ceil(n / (want || 6)) - 1);
+}
+function baseAxis(months){
+  return {
+    grid: {left:52, right:20, top:36, bottom:30},
+    xAxis: {type:"category", data:months, boundaryGap:false,
+      axisLine:{lineStyle:{color:"#e0e2e6"}}, axisTick:{show:false},
+      axisLabel:{fontSize:10, color:"#9aa0a8",
+        interval: axisLabelInterval(months.length, 6),
+        formatter: v => v}},
+    yAxis: {type:"value", scale:true,
+      axisLabel:{fontSize:10, color:"#8a8f98"},
+      splitLine:{lineStyle:{color:"#f0f1f4"}}},
+  };
+}
+function renderCharts(snap){
+  Object.values(CHART_DONE).forEach(c => { try{ c.dispose(); }catch(e){} });
+  CHART_DONE = {};
+  const C = snap.charts || {};
+  const specs = [];
+  const miss = msg => specs.push({id:"miss", missing: msg});
+
+  /* ① 社融存量同比 */
+  const sr = C.shrz || {};
+  if ((sr.months || []).length) {
+    const opt = baseAxis(sr.months);
+    opt.tooltip = {trigger:"axis", valueFormatter: v => v == null ? "—" : Number(v).toFixed(2) + "%"};
+    opt.yAxis.name = "同比（%）";
+    opt.yAxis.nameTextStyle = {fontSize:10, color:"#1F4FBF"};
+    opt.series = [{
+      name:"社融存量同比", type:"line", data:sr.values, showSymbol:false,
+      lineStyle:{color:"#1F4FBF", width:2}, itemStyle:{color:"#1F4FBF"}, z:6,
+      markLine:{silent:true, symbol:"none",
+        lineStyle:{color:"#999", type:"dashed", width:1, opacity:.7},
+        label:{fontSize:9, color:"#888", position:"insideEndTop", formatter:p => p.name},
+        data:(sr.min != null && sr.max != null && sr.min !== sr.max) ? [
+          {yAxis: sr.max, name:"最高 " + sr.max.toFixed(1) + "%"},
+          {yAxis: sr.min, name:"最低 " + sr.min.toFixed(1) + "%"}
+        ] : []}
+    }];
+    specs.push({id:"shrz", title:"① 社融存量同比（信用周期的位置）",
+      note:`最新 ${sr.last == null ? "—" : sr.last.toFixed(1) + "%"}（${sr.m || "—"}）`
+        + ` · 当前分位 ${sr.pct || "—"}`
+        + (sr.min != null ? ` · 区间 ${sr.min.toFixed(1)}% ~ ${sr.max.toFixed(1)}%` : ""),
+      opt: opt});
+  } else {
+    miss("① 社融存量同比：数据缺失");
+  }
+
+  /* ② 国债收益率曲线（当日） */
+  const cv = C.curve || {};
+  if ((cv.points || []).length) {
+    const tickShown = {1:true, 2:true, 3:true, 5:true, 7:true, 10:true, 15:true, 20:true, 30:true};
+    const markLines = [];
+    if (cv.one_y != null) markLines.push({yAxis: cv.one_y, name: "1年 " + cv.one_y.toFixed(3) + "%",
+      lineStyle:{color:"#1F4FBF", type:"dashed", width:1}});
+    if (cv.ten_y != null) markLines.push({yAxis: cv.ten_y, name: "10年 " + cv.ten_y.toFixed(3) + "%",
+      lineStyle:{color:"#B22222", type:"dashed", width:1}});
+    const opt = {
+      animationDuration: 300,
+      grid: {left:52, right:20, top:40, bottom:30},
+      tooltip: {trigger:"item",
+        formatter: p => p.value[0] + "年期　" + Number(p.value[1]).toFixed(3) + "%"},
+      xAxis: {type:"value", min:0, max:32, interval:1,
+        axisLine:{lineStyle:{color:"#e0e2e6"}}, axisTick:{show:false},
+        splitLine:{show:false},
+        axisLabel:{fontSize:10, color:"#9aa0a8",
+          formatter: v => tickShown[v] ? v + "年" : ""}},
+      yAxis: {type:"value", scale:true, name:"到期收益率（%）",
+        nameTextStyle:{fontSize:10, color:"#B22222"},
+        axisLabel:{fontSize:10, color:"#8a8f98"},
+        splitLine:{lineStyle:{color:"#f0f1f4"}}},
+      series: [{
+        name:"国债收益率曲线", type:"line",
+        data: (cv.points || []).map(p => [p.m, p.y]),
+        symbol:"circle", symbolSize:6, showSymbol:true,
+        lineStyle:{color:"#B22222", width:2}, itemStyle:{color:"#B22222", borderColor:"#fff", borderWidth:1},
+        z:6,
+        markLine:{silent:true, symbol:"none",
+          lineStyle:{type:"dashed", width:1, opacity:.75},
+          label:{fontSize:9, position:"insideEndTop", formatter:p => p.name},
+          data: markLines}
+      }]
+    };
+    specs.push({id:"curve", title:"② 国债收益率曲线（当日）",
+      note:`期限利差（10年−1年） ${cv.spread_txt || "—"} · ${cv.spread_note || "—"}`
+        + ` · 数据日期 ${cv.date || "—"}`
+        + (cv.hidden ? ` · 仅绘至 30 年，另有 ${cv.hidden} 只超长期国债未绘` : ""),
+      opt: opt});
+  } else {
+    miss("② 国债收益率曲线：数据缺失");
+  }
+
+  /* ③ 沪深300 PB（月度，估值对照） */
+  const pb = C.pb || {};
+  if ((pb.months || []).length) {
+    const opt = baseAxis(pb.months);
+    opt.tooltip = {trigger:"axis", valueFormatter: v => v == null ? "—" : Number(v).toFixed(2)};
+    opt.yAxis.name = "PB";
+    opt.yAxis.nameTextStyle = {fontSize:10, color:"#6A3D9A"};
+    opt.series = [{
+      name:"沪深300 PB", type:"line", data:pb.values, showSymbol:false,
+      lineStyle:{color:"#6A3D9A", width:2}, itemStyle:{color:"#6A3D9A"}, z:6
+    }];
+    specs.push({id:"pb", title:"③ 沪深300 PB（月度，估值对照）",
+      note:`最新 ${pb.last == null ? "—" : pb.last.toFixed(2)}（${pb.m || "—"}）`
+        + ` · 当前分位 ${pb.pct || "—"}（滚动 60 个观测）`,
+      opt: opt});
+  } else {
+    miss("③ 沪深300 PB：数据缺失");
+  }
+
+  const host = document.getElementById("charts");
+  if (typeof echarts === "undefined") {
+    host.innerHTML = '<div class="chart-card"><div class="chart-note">' +
+      '图表库（ECharts CDN）加载失败：结论与指标解读表已正常显示，' +
+      '刷新页面或换网络重试即可恢复图表。</div></div>';
+    return;
+  }
+  host.innerHTML = specs.map(s => {
+    if (s.missing) {
+      return `<div class="chart-card"><div class="chart-note">${esc(s.missing)}</div></div>`;
+    }
+    return `<div class="chart-card"><h3>${esc(s.title)}</h3>
+      <div class="chart-note">${esc(s.note)}</div>
+      <div class="chart" id="ch-${s.id}"></div></div>`;
+  }).join("");
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.id.slice(3);
+      const sp = specs.find(x => x.id === id && !x.missing);
+      if (sp && !CHART_DONE[id]) {
+        CHART_DONE[id] = echarts.init(e.target);
+        CHART_DONE[id].setOption(sp.opt);
+      }
+      io.unobserve(e.target);
+    });
+  }, {rootMargin:"120px"});
+  document.querySelectorAll(".chart").forEach(el => io.observe(el));
+}
+window.addEventListener("resize", () => {
+  Object.values(CHART_DONE).forEach(c => { try{ c.resize(); }catch(e){} });
+});
+
+/* ---------------- 页面渲染 ---------------- */
+function render(snap){
+  const vd = snap.verdict || {};
+  const tier = vd.tier || "na";
+  const col = TIER_COLORS[tier] || "#555555";
+
+  document.getElementById("h-badges").innerHTML =
+    `<span class="badge" style="background:${col}">${esc(vd.name || "—")}</span>`;
+  document.getElementById("h-sub").textContent =
+    `${snap.index.name} · 数据截至 ${snap.asof} · 更新于 ${snap.generated_at}`;
+
+  const health = (snap.health || []).map(h => `<div class="warn-box">※ ${esc(h)}</div>`).join("");
+  const lines = (vd.lines || []).map(l =>
+    `<li class="${l.indexOf("注意") === 0 ? "warn" : ""}">${esc(l)}</li>`).join("");
+  const trigs = (vd.triggers || []).map(t => `<li>${esc(t)}</li>`).join("");
+
+  let histNote = "";
+  if (vd.hist_ready) {
+    histNote = `历史组合 = 同月口径（组合样本 ${vd.hist_start || "—"} 起，10Y 分位）；`
+      + `该组合历史出现 ${ (vd.hist_months || []).length } 个月`;
+  } else {
+    histNote = `历史组合不可比：${vd.hist_reason || "样本不足"}`;
+  }
+
+  const dimLine = `信用 ${esc(vd.credit)}　·　流动性 ${esc(vd.liq)}`
+    + `（10Y ${esc(vd.liq_pct)} 分位）　·　景气 ${esc(vd.prosper)}　·　估值 ${esc(vd.val)}`;
+
+  const notes = (vd.notes || []).map(n => `<div>· ${esc(n)}</div>`).join("");
+
+  /* 指标解读表 */
+  const table = snap.table || [];
+  const tableHtml = table.map(g => `
+    <div class="grp">${esc(g.group)}</div>
+    <table>
+      <thead><tr><th>指标 / 数据月</th><th class="r">当前值</th><th class="r">分位</th><th>解读</th></tr></thead>
+      <tbody>
+        ${(g.rows || []).map(r => `<tr>
+          <td><div>${esc(r.name)}</div><div class="sub">${esc(r.month)}</div></td>
+          <td class="r c-val">${esc(r.value)}</td>
+          <td class="r">${esc(r.pct)}</td>
+          <td class="c-note" style="color:${esc(r.color || "#333")}">${esc(r.note)}</td>
+        </tr>`).join("")}
+      </tbody>
+    </table>`).join("");
+
+  const meta = snap.meta || {};
+  const calib = meta.calib;
+  const calibTxt = calib
+    ? `社融反推校准：${calib.n} 个重叠月均值 ${Number(calib.mean).toLocaleString()} 亿`
+      + `（${Number(calib.lo).toLocaleString()}–${Number(calib.hi).toLocaleString()}）`
+    : "";
+
+  const th = snap.thresholds || {};
+  const pLo = th.pct_lo != null ? Math.round(th.pct_lo * 100) : 33;
+  const pHi = th.pct_hi != null ? Math.round(th.pct_hi * 100) : 67;
+
+  document.getElementById("main").innerHTML = `
+  <div class="card">
+    <div class="verdict-top">
+      <span class="badge" style="background:${col}">${esc(vd.name || "—")}</span>
+      <span style="font-size:12.5px;color:var(--muted)">数据截至 ${esc(snap.asof)}</span>
+    </div>
+    <div class="verdict-short" style="color:${col}">${esc(vd.label || "—")}</div>
+    <div class="verdict-text">${dimLine}</div>
+    ${health}
+    <ul class="kv-lines">${lines}</ul>
+    ${trigs ? `<div class="trig" style="margin-top:10px"><h4>结论改变的条件</h4><ul>${trigs}</ul></div>` : ""}
+    <div class="foot-note">${esc(histNote)}</div>
+    <div class="foot-note">${notes}</div>
+  </div>
+
+  <div id="charts"></div>
+
+  <div class="table-card">
+    <h3>③ 指标解读：每个指标现在在哪，意味着什么</h3>
+    ${tableHtml || '<div class="chart-note">指标数据缺失</div>'}
+    <div class="foot-note">
+      分位 = 滚动 60 个观测（含当月）、最少 36 个观测；数据月 = 该指标最新可得月份
+      （统计局/东财通常滞后 1–2 个月，利率为当日值）；* 当月未满（PB/10Y）。
+    </div>
+  </div>`;
+
+  document.getElementById("foot").innerHTML =
+    `判断框架：政策底 = 信用紧（社融分位 &lt;${pLo}%）+ 流动性松（10Y 分位 &lt;50%）+ 景气弱（PMI &lt;50）；`
+    + `估值底 = 沪深300 PB 分位 &lt;${pLo}% ｜ 两个底各自成立与否直接决定结论（${pLo}% / ${pHi}% 分位阈值）<br>`
+    + `只做状态判断，不含任何前瞻收益 ｜ 流动性只用 10Y 国债收益率分位；期限利差、FDR007 仅展示/校验<br>`
+    + (calibTxt ? `${esc(calibTxt)}<br>` : "")
+    + `数据：商务部 + Pipeworx（社融）· 东财（M1/M2/PMI/CPI/PPI/社零/出口/工增）· `
+    + `乐咕（沪深300 PB / 10Y 国债）· Pipeworx（收益率曲线 / FDR007）｜ 每个交易日 16:00 自动更新`;
+
+  renderCharts(snap);
+}
+
+function renderErr(){
+  document.getElementById("main").innerHTML =
+    `<div class="state">快照数据缺失：请稍后重试<br><br>
+     <button class="btn" onclick="location.reload()">重新加载</button></div>`;
+}
+
+/* ---------------- 启动：内联快照优先（EdgeOne 预览模式下无子资源请求） ---------------- */
+if (window.INLINE_SNAPSHOT) {
+  render(window.INLINE_SNAPSHOT);
+} else {
+  renderErr();
+}
+</script>
+</body>
+</html>
