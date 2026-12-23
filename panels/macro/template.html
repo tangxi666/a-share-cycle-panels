@@ -62,7 +62,7 @@ header .h-sub{font-size:12px;color:var(--muted);margin-top:1px}
   padding:14px 14px 8px;margin-bottom:14px}
 .table-card h3{font-size:14px;font-weight:600;margin-bottom:8px}
 .grp{font-size:12px;font-weight:700;color:#555;margin:12px 0 2px;letter-spacing:.5px}
-table{width:100%;border-collapse:collapse;font-size:12.4px;table-layout:fixed}
+table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
 th{text-align:left;font-weight:500;color:var(--muted);font-size:11.5px;padding:6px 4px;
   border-bottom:1px solid var(--line)}
 th.r,td.r{text-align:right;white-space:nowrap}
@@ -269,7 +269,7 @@ function render(snap){
   const tableHtml = table.map(g => `
     <div class="grp">${esc(g.group)}</div>
     <table>
-      <colgroup><col style="width:25%"><col style="width:21%"><col style="width:22%"><col style="width:32%"></colgroup>
+      <colgroup><col style="width:25%"><col style="width:21%"><col style="width:23%"><col style="width:31%"></colgroup>
       <thead><tr><th>指标</th><th class="r">当前值</th><th class="r">分位</th><th>解读</th></tr></thead>
       <tbody>
         ${(g.rows || []).map(r => `<tr>
