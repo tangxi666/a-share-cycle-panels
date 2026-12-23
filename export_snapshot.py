@@ -120,7 +120,7 @@ def export():
     done, skipped = [], []
     for pid in ids:
         if skip_weekly and pid in WEEKLY_ONLY:
-            print(f"[{pid}] 宏观周更面板：今天（北京时间）不是周五，跳过，保留上次快照")
+            print(f"[{pid}] 宏观周更面板：周一至周四跳过，保留上次快照")
             skipped.append(pid)
             continue
         try:
