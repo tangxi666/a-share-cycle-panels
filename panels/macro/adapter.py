@@ -8,7 +8,7 @@
   · 指标解读表 13 行按 macro_panel.draw() 表③ 的同一套口径（by_band / by_val）
     生成「当前值 / 分位 / 数据月 / 一句话解读」，颜色在服务端定好
   · 分位显示统一调 macro_panel.pct_txt()（一位小数，与 0.33/0.67 阈值一致）
-  · 图表数据：① 社融存量同比 ② 国债收益率曲线 ③ 沪深300 PB（月度）
+  · 图表数据：① 社融存量同比 ② 国债收益率曲线
 """
 
 import math
@@ -279,16 +279,6 @@ def make_snapshot():
         "spread_note": spread_note,
     }
 
-    pb = D.get("pb") or {}
-    pb_months = sorted(pb)
-    pb_vals = [round(float(pb[m]), 4) for m in pb_months]
-    pb_chart = {
-        "months": pb_months, "values": pb_vals,
-        "last": pb_vals[-1] if pb_vals else None,
-        "m": pb_months[-1] if pb_months else None,
-        "pct": (cur.get("PB") or {}).get("pct"),
-    }
-
     fdr = D.get("fdr") or {}
     health = list(D.get("health") or [])
     calib = D.get("calib")
@@ -303,7 +293,7 @@ def make_snapshot():
         "cur": cur,
         "verdict": verdict,
         "table": _table(D, cur0, lc, spread, fdr),
-        "charts": {"shrz": shrz, "curve": curve, "pb": pb_chart},
+        "charts": {"shrz": shrz, "curve": curve},
         "meta": {
             "liq_month": D.get("liq_month"),
             "hist_start": D.get("hist_start"),

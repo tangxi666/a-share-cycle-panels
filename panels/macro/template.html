@@ -62,15 +62,15 @@ header .h-sub{font-size:12px;color:var(--muted);margin-top:1px}
   padding:14px 14px 8px;margin-bottom:14px}
 .table-card h3{font-size:14px;font-weight:600;margin-bottom:8px}
 .grp{font-size:12px;font-weight:700;color:#555;margin:12px 0 2px;letter-spacing:.5px}
-table{width:100%;border-collapse:collapse;font-size:12.8px}
+table{width:100%;border-collapse:collapse;font-size:12.4px;table-layout:fixed}
 th{text-align:left;font-weight:500;color:var(--muted);font-size:11.5px;padding:6px 4px;
   border-bottom:1px solid var(--line)}
+th.r,td.r{text-align:right;white-space:nowrap}
 td{padding:8px 4px;border-bottom:1px solid #f0f1f4;vertical-align:top}
 tr:last-child td{border-bottom:none}
-td.r{text-align:right;white-space:nowrap}
 td.c-val{font-weight:700}
-td .sub{font-size:11px;color:var(--muted);margin-top:1px}
-td.c-note{font-weight:600;line-height:1.5}
+td .sub{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap}
+td.c-note{font-weight:600;line-height:1.5;overflow-wrap:anywhere}
 .foot-note{font-size:11.5px;color:var(--muted);line-height:1.8;margin-top:8px}
 footer{font-size:11.5px;color:var(--muted);text-align:center;padding:6px 0 30px;line-height:1.8}
 .state{padding:60px 0;text-align:center;color:var(--muted);font-size:14px}
@@ -201,25 +201,6 @@ function renderCharts(snap){
     miss("② 国债收益率曲线：数据缺失");
   }
 
-  /* ③ 沪深300 PB（月度，估值对照） */
-  const pb = C.pb || {};
-  if ((pb.months || []).length) {
-    const opt = baseAxis(pb.months);
-    opt.tooltip = {trigger:"axis", valueFormatter: v => v == null ? "—" : Number(v).toFixed(2)};
-    opt.yAxis.name = "PB";
-    opt.yAxis.nameTextStyle = {fontSize:10, color:"#6A3D9A"};
-    opt.series = [{
-      name:"沪深300 PB", type:"line", data:pb.values, showSymbol:false,
-      lineStyle:{color:"#6A3D9A", width:2}, itemStyle:{color:"#6A3D9A"}, z:6
-    }];
-    specs.push({id:"pb", title:"③ 沪深300 PB（月度，估值对照）",
-      note:`最新 ${pb.last == null ? "—" : pb.last.toFixed(2)}（${pb.m || "—"}）`
-        + ` · 当前分位 ${pb.pct || "—"}（滚动 60 个观测）`,
-      opt: opt});
-  } else {
-    miss("③ 沪深300 PB：数据缺失");
-  }
-
   const host = document.getElementById("charts");
   if (typeof echarts === "undefined") {
     host.innerHTML = '<div class="chart-card"><div class="chart-note">' +
@@ -288,7 +269,8 @@ function render(snap){
   const tableHtml = table.map(g => `
     <div class="grp">${esc(g.group)}</div>
     <table>
-      <thead><tr><th>指标 / 数据月</th><th class="r">当前值</th><th class="r">分位</th><th>解读</th></tr></thead>
+      <colgroup><col style="width:25%"><col style="width:21%"><col style="width:22%"><col style="width:32%"></colgroup>
+      <thead><tr><th>指标</th><th class="r">当前值</th><th class="r">分位</th><th>解读</th></tr></thead>
       <tbody>
         ${(g.rows || []).map(r => `<tr>
           <td><div>${esc(r.name)}</div><div class="sub">${esc(r.month)}</div></td>
@@ -342,7 +324,7 @@ function render(snap){
     + `只做状态判断，不含任何前瞻收益 ｜ 流动性只用 10Y 国债收益率分位；期限利差、FDR007 仅展示/校验<br>`
     + (calibTxt ? `${esc(calibTxt)}<br>` : "")
     + `数据：商务部 + Pipeworx（社融）· 东财（M1/M2/PMI/CPI/PPI/社零/出口/工增）· `
-    + `乐咕（沪深300 PB / 10Y 国债）· Pipeworx（收益率曲线 / FDR007）｜ 每个交易日 16:00 自动更新`;
+    + `乐咕（沪深300 PB / 10Y 国债）· Pipeworx（收益率曲线 / FDR007）｜ 宏观主题每周五 16:00 自动更新`;
 
   renderCharts(snap);
 }
