@@ -96,7 +96,7 @@ a-share-cycle-panels/
 ├── tools/build_dividend_inputs.py # 重建红利面板两个静态输入（分红明细 / 估值月度表）
 ├── tools/pin-github-hosts.ps1     # github.com 不通应急：自动挑可用 IP 写 hosts
 ├── .githooks/pre-push             # push 前自动跑上面那个脚本
-└── .github/workflows/daily.yml    # 每个交易日 15:10 自动跑全部面板
+└── .github/workflows/daily.yml    # 每个交易日 16:00 自动跑全部面板（外部 cron 触发 + schedule 兜底）
 ```
 
 > **为什么面板页要内联数据**：EdgeOne Pages 默认域名（`*.edgeone.run` / `*.edgeone.site`）的
@@ -137,10 +137,35 @@ python panels/dividend/dividend_515180.py
 
 ## 定时任务
 
-- `.github/workflows/daily.yml`：`cron: "10 7 * * 1-5"` = UTC 07:10 = **北京时间 15:10，周一至周五**
+- 目标：**周一至周五 北京时间 16:00** 自动更新全部面板（比 15:10 晚，给申万/统计局/东财等
+  数据源留出当日数据落库时间；法定节假日照跑无害，数据没变化时 commit 自动跳过）
 - 一次运行处理全部面板：取数 → 计算 → 写快照与页面 → commit → EdgeOne 自动重新部署
-- 支持手动触发：Actions 页面 → `daily-update` → **Run workflow**
-- 说明：GitHub schedule 可能有 5~30 分钟延迟；法定节假日照跑无害（数据没变化时 commit 会被跳过）
+  （commit 后约 6 秒即出新构建）
+
+### 主触发：cron-job.org（免费、准点）→ GitHub `workflow_dispatch`
+
+> 为什么不用 GitHub 自带 `schedule` 当主触发：GitHub 的 `schedule` 是尽力而为队列，实测本仓库
+> 曾把 15:10 的班次延迟到 22:56 或次日 00:49 才跑（迟到 8~10 小时），当天甚至不出现。
+> 改由外部定时器在 16:00 调 `workflow_dispatch`，几秒内开跑（缓存热时全程约 1 分钟）。
+
+1. 新建 GitHub **Fine-grained PAT**：只勾选仓库 `tangxi666/a-share-cycle-panels`，
+   权限只给 **Actions: Read and write**（不要复用旧 token；旧 token 建议吊销）。
+2. cron-job.org 新建任务（周一至周五；时区 Asia/Shanghai 16:00，或 UTC `0 8 * * 1-5`）：
+   - Method：`POST`
+   - URL：`https://api.github.com/repos/tangxi666/a-share-cycle-panels/actions/workflows/daily.yml/dispatches`
+   - Headers：
+     - `Accept: application/vnd.github+json`
+     - `Authorization: Bearer <Fine-grained PAT>`
+     - `X-GitHub-Api-Version: 2022-11-28`
+   - Body（`Content-Type: application/json`）：`{"ref":"main"}`
+   - 成功返回 `204`；建议开启失败邮件提醒。
+3. 手动验证：Actions 页面 → `daily-update` → **Run workflow**，确认几分钟内 EdgeOne 出现新构建。
+
+### 备用触发：GitHub Actions `schedule`（可能延迟数小时）
+
+- `.github/workflows/daily.yml` 仍保留 `cron: "0 8 * * 1-5"`（UTC 08:00 = 北京 16:00）作兜底；
+  它可能迟到数小时造成重复构建；确认 cron-job.org 稳定后可删掉 `schedule:` 段，只留 `workflow_dispatch`。
+- 手动触发：Actions 页面 → `daily-update` → **Run workflow**
 
 ## 通道 / 部署
 

@@ -1,15 +1,20 @@
 name: daily-update
 
 # 每个交易日收盘后自动更新快照并部署页面
-# cron 用的是 UTC：07:10 UTC = 北京时间 15:10，周一至周五
+#
+# 主触发（准点可靠）：外部定时器 cron-job.org 在 周一至周五 北京时间 16:00（UTC 08:00）
+#   调 GitHub API workflow_dispatch 触发本 workflow（免费；配置步骤见 README「定时任务」）
+# 备用触发：GitHub Actions schedule（下面的 cron）。注意 GitHub 的 schedule 是尽力而为队列，
+#   实测本仓库曾迟到 8~10 小时甚至当天不跑，因此只作兜底，不保证准点。
+# cron 用 UTC：0 8 UTC = 北京时间 16:00，周一至周五
 # 注意：
-#   1. 法定节假日不会跳过（照跑无害：数据没变化时 commit 自动跳过）
-#   2. GitHub 的 schedule 触发可能有 5~30 分钟延迟，对日更监控无影响
+#   1. 为什么选 16:00 而不是 15:10：给申万/统计局/东财等数据源留出当日收盘数据落库时间
+#   2. 法定节假日不会跳过（照跑无害：数据没变化时 commit 自动跳过）
 #   3. 想手动触发：Actions 页面 → daily-update → Run workflow
 
 on:
   schedule:
-    - cron: "10 7 * * 1-5"
+    - cron: "0 8 * * 1-5"
   workflow_dispatch: {}
 
 env:
