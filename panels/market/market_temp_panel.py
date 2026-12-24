@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-市场宽度与资金温度（A股温度计）· 计算脚本（原版计算逻辑，未改口径）
+市场宽度与资金温度（A股温度计）· 计算脚本
 
 指标：
   ① 量能       全市场成交额 = 沪市 + 深市 + 北交所全部股票日成交额
@@ -10,7 +10,7 @@
   ② 杠杆       两融余额 / 占流通市值 / 20日·60日变化 / 融资买入额占成交比（东财 RPTA_RZRQ_LSHJ）
   ③ 结构强弱   中证2000÷沪深300 / 300成长÷300价值 / 中证红利÷300成长（全部中证官网指数，2014 起）
   ④ 行业涨幅榜 申万三级行业（336 个）：5日 / 10日 / 20日 涨幅前五（申万宏源 index_analysis_report 批量拉取）
-  ＋ 长周期：中证全指月K（2005-01 起，MA12 年线 / MA60 五年线）—— 替代同花顺「平均股价 830000」
+  ＋ 长周期：中证全指月K（2005-01 起，MA12 年线 / MA60 五年线；当月未走完标题标 *）—— 替代同花顺「平均股价 830000」
 
 展示（图/表/徽章）由 panels/market/adapter.py + template.html 负责；本脚本只负责取数、计算与状态判定。
 徽章 = 量能 · 杠杆 · 风格（红利/成长 × 成长/价值）· 大小盘；各维度状态由 state_of() 按当前数据实时判定。
@@ -185,6 +185,12 @@ def fetch_csindex(code, start="20050101", tries=3):
     rows = _clean_cs_rows([by_d[k] for k in sorted(by_d)])
     if len(rows) < MIN_CS_ROWS:
         raise RuntimeError(f"too few rows after clean: {len(rows)}")
+    # 防 CDN 截断：000985 须从 2005-01 起、其余须从 2014-01 起；末行需为近期交易日
+    exp_first = "20050110" if start == "20050101" else "20140110"
+    if rows[0]["d"] > exp_first:
+        raise RuntimeError(f"历史被截断: first={rows[0]['d']} expected<={exp_first}")
+    if (datetime.now() - pd.Timestamp(rows[-1]["d"])).days > 20:
+        raise RuntimeError(f"末行过旧: {rows[-1]['d']}")
     return {"code": code, "rows": rows}
 
 
@@ -235,6 +241,12 @@ def fetch_sw(index_type, min_items, prefix, tries=3):
             if len(out_items) < min_items or not rows:
                 raise RuntimeError(f"{index_type} too few: items={len(out_items)} rows={len(rows)}")
             dates = sorted({str(x["bargaindate"])[:10] for x in rows})
+            if (datetime.now() - pd.Timestamp(dates[-1])).days > 20:
+                raise RuntimeError(f"{index_type} 末行过旧: {dates[-1]}")
+            # 当日数据需覆盖足够多行业，否则视为接口只返回了部分行业 / 部分日期
+            fresh_n = sum(1 for v in out_items.values() if v["rows"][-1][0] == dates[-1])
+            if fresh_n < min_items:
+                raise RuntimeError(f"{index_type} 当日覆盖不足: {fresh_n}/{len(out_items)} @ {dates[-1]}")
             return {"asof": dates[-1], "rows": len(rows), "items": out_items}
         except Exception as e:
             last = e
@@ -288,7 +300,7 @@ def fetch_margin(tries=3):
 TX_KLINE = ("https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get"
             "?param={code},day,,,{lmt},qfq")
 MKT_PARTS = (("sh000001", "上证综指"), ("sz399106", "深证综指"), ("bj899050", "北证50"))
-MKT_LMT = 1200          # 约 4.7 年（2022-01 起）；北证50 自 2022-04-29 起，合成自该日开始
+MKT_LMT = 2000          # 腾讯单次上限 2000 根（约 8 年），确保覆盖 2022-04-29 北证50 上市以来完整序列
 MIN_MKT_ROWS = 900      # 2022-04 至今约 1100 个交易日
 
 
@@ -344,6 +356,8 @@ def fetch_mkt_tv():
         raise RuntimeError("mkt_tv 存在非正成交额")
     if (datetime.now() - pd.Timestamp(rows[-1]["d"])).days > 15:
         raise RuntimeError(f"mkt_tv 末行过旧: {rows[-1]['d']}")
+    if rows[0]["d"] > "20220430":
+        raise RuntimeError(f"mkt_tv 起点过晚: {rows[0]['d']}（应覆盖 2022-04-29 起，否则「2022年以来」分位失真）")
     return {"rows": rows}
 
 
@@ -449,6 +463,8 @@ def build(res):
     st["mg_chg60"] = float((mg["bal"].iloc[-1] / mg["bal"].iloc[-61] - 1) * 100)
     st["mg_buy"] = float(buy.iloc[-1])
     st["mg_buy_ma20"] = float(buy.iloc[-20:].mean())
+    # 融资买入占比需要「成交额 + 两融」两源同日；若两融日比成交额更新，须按实际共同末日标注
+    st["mg_buy_date"] = buy.index[-1].strftime("%Y-%m-%d")
 
     # ---------- ③ 结构强弱（全部中证官网指数） ----------
     c300 = _df(cs["000300"])["c"]
@@ -475,20 +491,31 @@ def build(res):
     # ---------- ④ 行业涨幅榜（申万三级 + 二级） ----------
     def _rank_of(key, level_lab):
         sw = res[key]
-        sers = {}
+        # 以行业代码为列（避免清洗后同名覆盖），逐行业排序去重，按各自序列计算区间涨幅
+        sers, names = {}, {}
         for code, v in sw["items"].items():
             s_ = pd.Series({pd.Timestamp(d): c for d, c in v["rows"]}, dtype="float64")
-            sers[_clean_ind(v["name"])] = s_
-        R = pd.DataFrame(sers).sort_index()
-        rk_last = R.index[-1]
-        valid = R.columns[R.iloc[-1].notna() & R.iloc[-21].notna()]
+            s_ = s_[~s_.index.duplicated(keep="last")].sort_index()
+            if s_.empty:
+                continue
+            sers[str(code)] = s_
+            names[str(code)] = _clean_ind(v["name"])
+        # 最新日期取“多数行业共同的最新日”，避免个别行业多出一行把全表基准日带偏
+        last_dates = [s.index[-1] for s in sers.values()]
+        rk_last = max(set(last_dates), key=lambda d: (last_dates.count(d), d))
+        R = pd.DataFrame(sers).loc[:rk_last].sort_index()
+        # 只保留截至基准日、近 21 个交易日数据完整的行业（5/10/20 日涨幅都需要 21 个收盘价）
+        tail = R.tail(21)
+        valid = list(tail.columns[tail.notna().all()])
+        if len(valid) < 5:
+            raise RuntimeError(f"{key} 有效行业不足: {len(valid)} @ {rk_last.date()}")
         Rv = R[valid]
         last_close = Rv.iloc[-1]
         out = {"asof": rk_last.strftime("%Y-%m-%d"), "n": int(len(valid)), "label": level_lab}
         for key_n, n in (("w5", 5), ("w10", 10), ("w20", 20)):
             ret = (last_close / Rv.iloc[-1 - n] - 1) * 100
             top = ret.sort_values(ascending=False).head(5)
-            out[key_n] = [{"name": str(k), "ret": round(float(v), 1)} for k, v in top.items()]
+            out[key_n] = [{"name": str(names[k]), "ret": round(float(v), 1)} for k, v in top.items()]
         return out
 
     st["rank"] = _rank_of("sw3.json", "申万三级")
@@ -501,7 +528,12 @@ def build(res):
     m["ma60"] = m["c"].rolling(60).mean()
     st["m_first"] = m.index[0].strftime("%Y-%m")
     st["m_last"] = m.index[-1].strftime("%Y-%m")
-    st["m_partial"] = bool(d985.index[-1] < m.index[-1])
+    # 只有当最新数据所在月就是当前自然月、且当前尚未到该月最后一天时，才算「本月未完结」。
+    # 旧逻辑 d985.index[-1] < m.index[-1] 会在月末最后几天（如 11-28 收盘、11-30 为周末）误标 *，
+    # 并在已进入下月后把上月已收官月K仍标成未完结。
+    today = pd.Timestamp(datetime.now().date())
+    st["m_partial"] = bool(d985.index[-1].to_period("M") == today.to_period("M")
+                           and today < m.index[-1])
     st["m_pct"] = pct_all(m["c"])
     st["m_hi"] = float(m["c"].max())
     st["m_hi_date"] = m["c"].idxmax().strftime("%Y-%m")
@@ -557,7 +589,8 @@ def build(res):
 
     snap = {"tv": ch_tv, "mg": ch_mg, "st": ch_st, "month": ch_m,
             "meta": {"asof": st["asof"], "tv_asof": st["tv_asof"], "m_last": st["m_last"],
-                     "m_partial": st["m_partial"], "rank_asof": st["rank"]["asof"]}}
+                     "m_partial": st["m_partial"], "rank_asof": st["rank"]["asof"],
+                     "rank2_asof": st["rank2"]["asof"]}}
     return st, snap
 
 
@@ -630,17 +663,19 @@ def state_of(st):
 
     texts = {
         "tv": f"全市场成交额 {st['tv_last']:,.0f} 亿（20日均 {st['tv_ma20']:,.0f} 亿），"
-              f"250日分位 {st['tv_pct250']:.1f}%；换手率（成交额÷流通市值，截至 {st['to_date'][5:]}）{st['to']:.2f}%"
-              f"（250日分位 {st['to_pct250']:.1f}%；2022年以来 {st['to_pct']:.1f}% 分位）→ {tv_s}",
+              f"250日分位 {st['tv_pct250']:.1f}% → {tv_s}；"
+              f"换手率（成交额÷流通市值，截至 {st['to_date'][5:]}）{st['to']:.2f}%"
+              f"（250日分位 {st['to_pct250']:.1f}%；2022年以来 {st['to_pct']:.1f}% 分位，仅供对照）",
         "mg": f"两融余额（截至 {st['mg_date'][5:]}）{st['mg_bal']:,.0f} 亿，占流通市值 {st['mg_ratio']:.2f}%"
-              f"（2010年以来 {st['mg_ratio_pct']:.1f}% 分位）；20日 {st['mg_chg20']:+.1f}%、"
-              f"60日 {st['mg_chg60']:+.1f}%；融资买入占成交 {st['mg_buy']:.1f}%（20日均 {st['mg_buy_ma20']:.1f}%）→ {mg_s}",
-        "st": f"截至 {st['st_asof'][5:]}：红利/成长 60日 {s3['chg60']:+.1f}%（比值250日 {s3['pct250']:.0f}% 分位）；"
+              f"（2010年以来 {st['mg_ratio_pct']:.1f}% 分位），20日 {st['mg_chg20']:+.1f}%、"
+              f"60日 {st['mg_chg60']:+.1f}% → {mg_s}；"
+              f"融资买入占成交（截至 {st['mg_buy_date'][5:]}）{st['mg_buy']:.1f}%（20日均 {st['mg_buy_ma20']:.1f}%）",
+        "st": f"截至 {st['st_asof'][5:]}：红利/成长 60日 {s3['chg60']:+.1f}%（比值250日 {s3['pct250']:.1f}% 分位）；"
               f"成长/价值 60日 {s2['chg60']:+.1f}%（比值250日 {s2['pct250']:.1f}% 分位）；"
               f"小盘/大盘 20日 {s1['chg20']:+.1f}%、60日 {s1['chg60']:+.1f}% → {st_s} · {size_s}",
         "rank": f"申万三级行业 {rk['n']} 个（截至 {rk['asof']}）：5日领先 {lead5}；"
                 f"10日领先 {lead10}；20日领先 {lead20}，"
-                f"二级 {st['rank2']['n']} 个 5日领先 " +
+                f"二级 {st['rank2']['n']} 个（截至 {st['rank2']['asof']}）5日领先 " +
                 "、".join(f"{x['name']} {x['ret']:+.1f}%" for x in st["rank2"]["w5"][:3]),
     }
 
