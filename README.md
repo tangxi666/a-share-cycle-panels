@@ -20,8 +20,9 @@
 | 红利 | 515180（红利ETF） | `panels/dividend/` | 515180（ETF） | buy / sell / none（8 买点 + 3 卖点 + 2 提示，日频做T时机；卖点优先） |
 | 宏观 | 国内宏观经济 | `panels/macro/` | 宏观指标 | double / policy / val / none / na（政策底 × 估值底是否共振） |
 | 宏观 | 美元美债走势 | `panels/usdust/` | 美元指数/美债/中债 10Y | 走势展示（美元指数月线 + 美债/中债 10Y 日线 + 中美利差） |
+| 策略 | ETF动量策略 | `panels/etf_momentum/` | 159915 / 159589 / 159934（ETF） | 回测跟踪（三选一 20 日动量轮动，每日收盘调仓，永不空仓；无档位徽章） |
 
-访问入口：`web/index.html` 是 **总览页**（大盘 / 宽基 / 周期 / 红利 / 宏观 五个主题 → 按钮跳转各面板页面）。
+访问入口：`web/index.html` 是 **总览页**（大盘 / 宽基 / 周期 / 红利 / 宏观 / 策略 六个主题 → 按钮跳转各面板页面）。
 
 ## 项目结构
 
@@ -79,13 +80,18 @@ a-share-cycle-panels/
 │   │   ├── macro_panel.py          #     计算脚本（原版 + 5 处边界修复 + 10Y国债接口路径修复）
 │   │   ├── adapter.py
 │   │   └── template.html
-│   └── usdust/                     #   美元美债走势面板（美元指数 / 美债中债 10Y / 中美利差）
-│       ├── usd_ust_chart.py        #     计算脚本（修复版：标注坐标/动态年份/缓存回退/分页完整性）
-│       ├── adapter.py
-│       └── template.html
+│   ├── usdust/                     #   美元美债走势面板（美元指数 / 美债中债 10Y / 中美利差）
+│   │   ├── usd_ust_chart.py        #     计算脚本（修复版：标注坐标/动态年份/缓存回退/分页完整性）
+│   │   ├── adapter.py
+│   │   └── template.html
+│   └── etf_momentum/               #   策略 · ETF动量策略（三只 ETF 20 日动量轮动回测）
+│       ├── etf_momentum_panel.py   #     计算脚本（腾讯日K + 天天基金分红 → 自建前复权 → 逐日回测）
+│       ├── excel_out.py            #     滚动 Excel 渲染（总览 / 各年份 / 交易记录 / 规则说明）
+│       ├── adapter.py              #     build() → 快照 JSON
+│       └── template.html           #     H5 模板（资金曲线 + 年度对比 + 年份页签 + 交易记录 + 规则）
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
 ├── web/                           # 部署目录（EdgeOne 输出目录 = web）
-│   ├── index.html                 #   总览页（手写静态：大盘/宽基/周期/红利/宏观主题 + 按钮）
+│   ├── index.html                 #   总览页（手写静态：大盘/宽基/周期/红利/宏观/策略主题 + 按钮）
 │   ├── market.html                #   ★ 生成：市场宽度与资金温度自包含面板页（内联快照）
 │   ├── cyb.html                   #   ★ 生成：创业板指自包含面板页（内联快照）
 │   ├── hs300.html                 #   ★ 生成：沪深300自包含面板页（内联快照）
@@ -99,6 +105,7 @@ a-share-cycle-panels/
 │   ├── dividend.html              #   ★ 生成：红利ETF 515180 自包含面板页（内联快照）
 │   ├── macro.html                 #   ★ 生成：国内宏观经济自包含面板页（内联快照）
 │   ├── usdust.html                #   ★ 生成：美元美债走势自包含面板页（内联快照）
+│   ├── etf_momentum.html          #   ★ 生成：ETF动量策略自包含面板页（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── market.json
 │       ├── cyb.json
@@ -112,7 +119,8 @@ a-share-cycle-panels/
 │       ├── aluminum.json
 │       ├── dividend.json
 │       ├── macro.json
-│       └── usdust.json
+│       ├── usdust.json
+│       └── etf_momentum.json
 ├── edge-functions/api/cron-dispatch.js  # EdgeOne 边缘函数：定时调 GitHub workflow_dispatch（token 读环境变量 GITHUB_PAT）
 ├── edgeone.json                   # 输出目录 web + schedules 定时任务（工作日 16:00 Asia/Shanghai 触发 /api/cron-dispatch）
 ├── tools/build_dividend_inputs.py # 重建红利面板两个静态输入（分红明细 / 估值月度表）
@@ -144,6 +152,7 @@ python panels/aluminum/aluminum_panel.py
 python panels/dividend/dividend_515180.py
 python panels/macro/macro_panel.py
 python panels/usdust/usd_ust_chart.py
+python panels/etf_momentum/etf_momentum_panel.py   # 另生成 out/ 下滚动 Excel（需 openpyxl）；web 页走 export_snapshot.py
 # 更新红利面板静态输入（分红/估值）：python tools/build_dividend_inputs.py
 ```
 
@@ -350,6 +359,29 @@ python panels/usdust/usd_ust_chart.py
   修复版脚本修复了：当前值标注坐标（`textcoords="offset points"` 误传数据长度/数据值 → 改小偏移）、
   年份硬编码（`2026` 峰值标签 / `2027-06` xlim → 动态取最新年份与最新数据+60 天）、`cached()` 自然日与
   失败回退旧缓存、`fetch_ust()` 分页失败不写残缺缓存（每页重试 3 次、任一页失败返回空）。
+- **策略面板 · ETF动量策略（`panels/etf_momentum/`，策略主题）**：三只 ETF —— 创业板ETF易方达 159915、
+  红利ETF广发 159589、黄金ETF易方达 159934；每个交易日收盘计算近 20 日涨幅（复权收盘 ÷ 20 个交易日前
+  复权收盘 − 1），最高者即目标持仓，三选一、永不空仓；T 日收盘出信号并按 T 日收盘价成交（无滑点），
+  换仓日先卖出旧持仓再全仓买入新标的（换仓日盈亏仍由旧持仓决定并扣双边手续费，新持仓自下一交易日起计入）；
+  初始 100,000 元，买入按 100 份（1 手）整数倍（`LOT_SIZE` 可改 1），不足一手的零钱留存现金逐日统计；
+  双边佣金万三（`FEE_RATE` 可改 0；无印花税/过户费/最低佣金）。数据源：腾讯行情 newfqkline（不复权日K）+
+  天天基金分红送配页 fhsp（现金分红 / 份额折算）→ 自建前复权，复权价保留 4 位小数参与全部计算：
+  159589 共 30 次月度现金分红（2024-07-15 ~ 2026-12-14，按除息日调整）、159934 于 2025-09-22 份额合并
+  0.948126035（按 1/ratio 复权）、159915 无分红。分红/份额合并只调整复权价格（视同再投资，不单列现金分红），
+  表内份额为复权份额口径；回测期间 2025-09-22 持有的是创业板ETF，未持黄金ETF。
+  口径：逐日回撤 = 总资产 ÷ 历史最高总资产 − 1（先更新峰值再算）；年度最大回撤以年初资金为初始峰值、
+  按年内总资产最高点逐日计算；年度完结判定兼容 12-29/30 为周末；年化按 250 交易日 / 年折算；
+  基准为各年起点（首年首个回测日、其后上年末）收盘买入持有，等权 = 三只收益算术平均；
+  年度总结文字与快照数字同源；每年一个页签，当年未走完标「年内（截至 asof）」。
+  页面 = 最新信号 + 资金曲线（策略 vs 三只买入持有）+ 年度收益对比 + 年份页签（逐日 27 列 + 年度总结）+
+  交易记录（每笔买卖份额/价格/费用/实现盈亏/浮动盈亏）+ 规则说明；另可运行
+  `python panels/etf_momentum/etf_momentum_panel.py` 在同目录 `out/` 生成滚动 Excel（总览 / 各年份 / 交易记录 / 规则说明）。
+  取数自检：原始行情行数/日期递增/末行新鲜度/单日异常波动；分红页抓取失败且无缓存直接报错，
+  分红条数低于下限报错（159589 ≥ 20 条）；复权后单日涨跌幅超限报错（159915 20% / 其余 12%）。
+  复核：换新浪行情源逐日比对一致；由原始行情 + 分红明细独立重建复权、独立逐日重放 480 天 × 21 字段与
+  64 笔交易一致；4 位复权与全精度价格的 20 日信号 480 天无一翻转。
+  更新节奏：与其他日频面板一致，每个交易日 16:00 更新（非周末）；行情/分红页缓存落在 `panels/etf_momentum/cache/`
+  （本地可 `--offline` 离线复算），Actions 每次直接联网抓取，抓取失败会报错并由 workflow 30 秒后整体重试一次。
 - 快照很小（~25 KB/面板），手机流量可忽略；页面自带 localStorage 离线兜底（仅 cyb 页保留 fetch 兜底）。
 - 每个面板的判定逻辑全部在各自 `<id>_panel.py` 的 `judge()` 内，快照里的 `verdict` 原样透传，
   页面端**不做任何指标计算**（仅按阈值展示文案，与面板表格口径逐条一致）。

@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>ETF 动量策略</title>
+<style>
+:root{--red:#C0392B;--green:#1B7A3F;--purple:#6A3D9A;--blue:#1F4FBF;
+  --orange:#D68910;--teal:#0E7C86;--ink:#1c1e21;--muted:#8a8f98;--bg:#f6f7f9;--card:#fff;--line:#e8eaee}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.55;font-size:14px}
+#app{max-width:780px;margin:0 auto;padding:0 12px 36px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:16px 2px 10px;flex-wrap:wrap}
+.h-title{font-size:20px;font-weight:800;letter-spacing:.3px}
+.h-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.h-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.btn-back{font-size:12px;color:var(--ink);text-decoration:none;border:1px solid var(--line);
+  background:var(--card);border-radius:10px;padding:5px 10px;white-space:nowrap}
+.btn-back:active{background:#eef0f3}
+.badge{display:inline-block;border-radius:999px;padding:4px 12px;color:#fff;background:#1F4FBF;
+  font-size:12px;font-weight:600;white-space:nowrap;margin-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.v-short{font-size:17px;font-weight:800;margin-bottom:4px}
+.v-text{font-size:13.2px;color:#3d4046}
+.up{color:var(--red)}
+.dn{color:var(--green)}
+.muted{color:var(--muted)}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.stat .k{font-size:11.5px;color:var(--muted)}
+.stat .v{font-size:17px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .s{font-size:11.3px;color:var(--muted);margin-top:2px;line-height:1.45}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 10px 8px;margin-bottom:14px}
+.chart-card h3,.card h3{font-size:14.5px;font-weight:700;padding:0 6px 2px}
+.c-sub{font-size:11.8px;color:var(--muted);padding:0 6px 4px;line-height:1.6}
+.chart{width:100%;height:300px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 8px 4px;font-size:11.5px;color:#4a4e55}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.sig-list{padding:2px 4px 0}
+.sig-row{display:grid;grid-template-columns:26px 1fr auto;gap:6px 10px;align-items:center;padding:8px 2px;border-bottom:1px dashed #eef1f5}
+.sig-row:last-child{border-bottom:none}
+.sig-rank{font-size:12px;font-weight:700;color:var(--muted);text-align:center}
+.sig-name{font-size:13.5px;font-weight:700}
+.sig-name .code{font-size:11px;color:var(--muted);font-weight:500;margin-left:4px}
+.sig-bar{grid-column:2 / 3;height:6px;border-radius:4px;background:#f0f2f5;overflow:hidden;margin-top:-2px}
+.sig-bar i{display:block;height:100%;border-radius:4px}
+.sig-nums{text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px;white-space:nowrap}
+.sig-nums b{font-size:14px}
+.sig-tag{font-size:10.5px;padding:1px 7px;border-radius:999px;margin-left:6px;font-weight:600;white-space:nowrap}
+.tag-sig{background:#FFF1CC;color:#946200}
+.tag-hold{background:#E3F1E8;color:#1B7A3F}
+.sig-note{font-size:11.5px;color:var(--muted);padding:8px 6px 0;line-height:1.65}
+#year-compare{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.sel-table{width:100%;min-width:640px;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.mini-table{min-width:560px}
+.sel-table th{font-size:11.5px;color:var(--muted);font-weight:600;padding:4px 4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.sel-table th:first-child,.sel-table td:first-child{text-align:left;padding-left:6px}
+.sel-table td{padding:6px 4px;border-bottom:1px dashed #eef1f5;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sel-table tr.clickable{cursor:pointer}
+.sel-table tr.clickable:hover td{background:#f6f9ff}
+.sel-table tr.sum td{font-weight:700;border-bottom:none;border-top:1px solid var(--line)}
+/* ---- sheet tabs ---- */
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:2px 2px 0;margin:18px 0 0;border-bottom:1px solid #cfd6e2;-webkit-overflow-scrolling:touch}
+.tab{flex:0 0 auto;font:inherit;font-size:12.5px;font-weight:600;color:#555b66;background:#e9edf4;
+  border:1px solid #cfd6e2;border-bottom:none;border-radius:8px 8px 0 0;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.tab.on{background:#fff;color:var(--blue);border-color:#cfd6e2;position:relative;top:1px;box-shadow:inset 0 2px 0 var(--blue)}
+.pane{display:none}
+.pane.on{display:block}
+.sheet-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 2px 6px}
+.sheet-title .t{font-size:14px;font-weight:700}
+.sheet-title .hint{font-size:11.3px;color:var(--muted)}
+.sheet-wrap{background:#fff;border:1px solid #cfd6e2;border-radius:10px;overflow:auto;max-height:76vh;position:relative;box-shadow:0 1px 3px rgba(20,30,50,.05)}
+table.sheet{border-collapse:separate;border-spacing:0;font-size:11.5px;font-variant-numeric:tabular-nums;width:max-content;min-width:100%}
+table.sheet th,table.sheet td{border-right:1px solid #e8ebf0;border-bottom:1px solid #edf0f4;padding:4px 5px;white-space:nowrap;line-height:1.35}
+table.sheet thead th{position:sticky;z-index:5;background:#eef2f8;color:#26313f;font-weight:700;text-align:center;font-size:11px}
+table.sheet thead tr.g th{top:0;height:25px}
+table.sheet thead tr.s th{top:25px;height:25px;font-weight:600;color:#4a5462;background:#f5f8fc}
+table.sheet thead th.grp-h{background:#dbe5f4;color:#16325c;font-size:11.3px}
+table.sheet thead th.grp-h .gcode{font-weight:500;color:#5a6b85;font-size:10.5px}
+table.sheet th.no,table.sheet td.no{position:sticky;left:0;z-index:3;width:34px;min-width:34px;max-width:34px;text-align:center;color:#8b93a0;font-size:10.5px;background:var(--rowbg,#fff)}
+table.sheet th.d,table.sheet td.d{position:sticky;left:34px;z-index:3;width:84px;min-width:84px;text-align:center;background:var(--rowbg,#fff);font-weight:600}
+table.sheet thead th.no,table.sheet thead th.d{z-index:7;background:#eef2f8}
+table.sheet thead th.d{background:#eef2f8}
+table.sheet tbody tr{--rowbg:#fff}
+table.sheet tbody tr.trade{--rowbg:#FFF8E1}
+table.sheet tbody tr:hover{--rowbg:#F2F7FF}
+table.sheet td{background:var(--rowbg,#fff)}
+table.sheet td.num{text-align:right}
+table.sheet td.c{text-align:center}
+table.sheet td.l{text-align:left}
+table.sheet td.act{font-weight:700;color:#B45309;font-size:11.3px}
+table.sheet td.hold0{color:#7c828c}
+table.sheet td.hold1{font-weight:700}
+table.sheet td.tot{font-weight:700}
+table.sheet td.sigcell{font-weight:600;color:#1F4FBF}
+table.sheet tbody tr.trade td.no,table.sheet tbody tr.trade td.d{color:#946200}
+/* ---- year summary ---- */
+.y-summary{margin-top:14px}
+.y-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.y-title{font-size:16px;font-weight:800}
+.pill{font-size:11px;font-weight:600;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.pill.ok{background:#E3F1E8;color:#1B7A3F}
+.pill.part{background:#FFF1CC;color:#946200}
+.y-text{font-size:13px;color:#3d4046;margin-top:6px;line-height:1.7}
+.y-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 10px}
+.y-stat{background:#f8f9fb;border:1px solid #eef0f4;border-radius:10px;padding:8px 10px;min-width:0}
+.y-stat .k{font-size:11px;color:var(--muted)}
+.y-stat .v{font-size:15px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;font-variant-numeric:tabular-nums}
+.mini-table th{font-size:11px;color:var(--muted);font-weight:600;padding:4px 3px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.mini-table th:first-child,.mini-table td:first-child{text-align:left;padding-left:4px}
+.mini-table td{padding:6px 3px;border-bottom:1px dashed #eef1f5;text-align:right;white-space:nowrap}
+.mini-table tr.strat td{font-weight:700;background:#FFF8E1;border-bottom:none}
+.mini-table .code{font-size:10.5px;color:var(--muted);font-weight:500}
+.mini-table .bar{display:inline-block;vertical-align:middle;width:44px;height:5px;background:#eef1f5;border-radius:3px;overflow:hidden;margin-left:4px}
+.mini-table .bar i{display:block;height:100%;background:#8fa4c4;border-radius:3px}
+.monthly{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:10px}
+.m-cell{background:#f8f9fb;border:1px solid #eef0f4;border-radius:7px;padding:3px 4px;text-align:center;font-size:11px;line-height:1.45}
+.m-cell .m-lab{display:block;color:var(--muted);font-size:10px}
+.m-cell b{font-variant-numeric:tabular-nums;font-size:11.5px}
+.trade-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 2px 10px}
+.chip{font-size:11.5px;background:#f2f4f8;border:1px solid #e6e9ef;border-radius:999px;padding:3px 10px;color:#3d434d}
+.chip b{color:#1c1e21}
+.trade-wrap{background:#fff;border:1px solid #cfd6e2;border-radius:10px;overflow:auto;max-height:72vh}
+table.trades{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;min-width:1080px}
+table.trades th{position:sticky;top:0;z-index:2;background:#eef2f8;color:#26313f;font-size:11px;font-weight:700;padding:7px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid #cfd6e2}
+table.trades th:nth-child(-n+3),table.trades th:nth-child(4),table.trades td:nth-child(-n+4){text-align:left}
+table.trades td{padding:6px 6px;border-bottom:1px solid #eef1f5;text-align:right;white-space:nowrap}
+table.trades td:nth-child(-n+4){text-align:left}
+table.trades tr.open td{background:#F1FAF3}
+table.trades tbody tr:hover td{background:#F2F7FF}
+.open-tag{font-size:10.5px;font-weight:700;color:#1B7A3F;background:#E3F1E8;border-radius:999px;padding:1px 8px}
+.rules-card h4{font-size:13.5px;font-weight:700;margin:2px 0 6px;color:#16325c}
+.rules-card ul{padding-left:18px}
+.rules-card li{font-size:12.6px;color:#3d4046;margin:4px 0;line-height:1.7}
+.rules-card li b{color:#1c1e21}
+.ev-list{font-size:12px;color:#4a4e55;margin-top:6px;line-height:1.75}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:8px 0 22px;line-height:1.8}
+@media (max-width:600px){
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .stat .v{font-size:15.5px}
+  .y-stats{grid-template-columns:repeat(2,1fr)}
+  .monthly{grid-template-columns:repeat(4,1fr)}
+  .h-title{font-size:18px}
+  .chart{height:260px}
+  .card{padding:12px 12px}
+  #app{padding:0 10px 30px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title">ETF 动量策略</div>
+      <div class="h-sub">创业板ETF · 红利ETF · 黄金ETF ｜ 20 日动量轮动 · 每日收盘调仓 ｜ 回测 <span id="h-start"></span> ~ <span id="h-asof"></span></div>
+    </div>
+    <div class="h-right">
+      <span class="badge" id="h-badge"></span>
+      <a class="btn-back" href="index.html">← 总览</a>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="v-short" id="hero-title"></div>
+    <div class="v-text" id="hero-text"></div>
+  </div>
+
+  <div class="stat-grid" id="stat-grid"></div>
+
+  <div class="chart-card">
+    <h3>资金曲线：策略总资产 vs 三只 ETF 买入持有（起点 10 万元）</h3>
+    <div class="c-sub" id="ch-sub"></div>
+    <div class="legend" id="ch-legend"></div>
+    <div id="ch-equity" class="chart"></div>
+  </div>
+
+  <div class="card">
+    <h3 id="sig-title">最新信号</h3>
+    <div class="sig-list" id="sig-list"></div>
+    <div class="sig-note">信号 = 近 20 个交易日涨幅（当日复权收盘价 ÷ 20 个交易日前复权收盘价 − 1）最高者；并列时优先保留当前持仓。T 日收盘计算、T 日收盘价成交：换仓当日盈亏仍由旧持仓决定并扣双边手续费，新持仓自下一交易日起贡献盈亏。</div>
+  </div>
+
+  <div class="card">
+    <h3>年度收益对比（%）</h3>
+    <div class="c-sub">点击年份行可跳转对应页签；基准 = 买入持有（2025 年自 2025-01-02 收盘起，其后自上年末收盘起）；等权 = 三只 ETF 收益算术平均</div>
+    <div id="year-compare"></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div id="panes"></div>
+
+  <footer>
+    数据：腾讯行情（不复权日K）· 天天基金分红送配（分红 / 份额折算）→ 自建前复权 ｜ 前复权价保留 4 位小数参与全部计算<br>
+    初始资金 100,000 元 · 买入 100 份整数倍 · 双边佣金万三（无印花税/过户费/最低佣金）｜ 回测假设见「规则说明」<br>
+    本面板为历史回测，不构成投资建议 ｜ 生成 <span id="h-gen"></span>
+  </footer>
+</div>
+
+<!--SNAPSHOT_DATA-->
+<script>
+(function(){
+  var S = window.INLINE_SNAPSHOT;
+  var META = S.meta, OV = S.overall, LT = S.latest;
+  var POOL = META.pool;
+  var SYMS = POOL.map(function(p){ return p.sym; });
+  var SHORT = {}, FULL = {}, CODE = {}, PCOL = {};
+  POOL.forEach(function(p){ SHORT[p.sym] = p.short; FULL[p.sym] = p.name; CODE[p.sym] = p.code; });
+  var BENCH_COLORS = {sz159915: '#D68910', sz159589: '#6A3D9A', sz159934: '#0E7C86'};
+  var STRAT_COLOR = '#C0392B';
+
+  function money(v, sign){
+    if (v === null || v === undefined || isNaN(v)) return '—';
+    var s = Math.abs(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    if (v < 0) return '-' + s;
+    return (sign && v > 0 ? '+' : '') + s;
+  }
+  function pct(v, d, sign){
+    if (v === null || v === undefined || isNaN(v)) return '—';
+    if (d === undefined) d = 2;
+    if (sign === undefined) sign = true;
+    var x = v * 100;
+    return (x > 0 && sign ? '+' : '') + x.toFixed(d) + '%';
+  }
+  function px(v){ return (v === null || v === undefined) ? '—' : Number(v).toFixed(4); }
+  function sh(v){ return Number(v).toLocaleString('en-US'); }
+  function cls(v){ return v > 0 ? 'up' : (v < 0 ? 'dn' : ''); }
+  function el(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  /* ---------------- header / hero ---------------- */
+  el('h-start').textContent = OV.start;
+  el('h-asof').textContent = OV.asof;
+  el('h-gen').textContent = META.generated;
+  el('h-badge').textContent = '当前持有 ' + SHORT[LT.hold];
+  el('hero-title').innerHTML = '截至 ' + LT.d + '：总资产 <span class="' + cls(OV.pnl) + '">' + money(LT.total, false) + ' 元</span>，累计 <span class="' + cls(OV.ret) + '">' + pct(OV.ret) + '</span>';
+  var ranked = SYMS.slice().sort(function(a,b){ return LT.chg20[b] - LT.chg20[a]; });
+  var sigTxt = ranked.map(function(s){ return SHORT[s] + ' ' + pct(LT.chg20[s]); }).join(' ＞ ');
+  var actTxt = LT.action === '持有' ? ('收盘信号仍为 ' + SHORT[LT.signal] + '，今日继续持有') : ('今日操作：' + LT.action);
+  el('hero-text').innerHTML = LT.d + ' 收盘 20 日涨幅：' + sigTxt + ' → 信号 <b>' + SHORT[LT.signal] + '</b>；' + actTxt + '。';
+
+  /* ---------------- stat tiles ---------------- */
+  var tiles = [
+    {k: '总资产(元)', v: money(LT.total, false), s: '累计 ' + pct(OV.ret) + ' · 年化 ' + pct(OV.ann), c: cls(OV.ret)},
+    {k: '最新持仓', v: SHORT[LT.hold], s: sh(LT.shares) + ' 份 · 成本 ' + px(LT.cost_price) + ' · 浮盈 ' + money(LT.float_pnl), c: ''},
+    {k: '现金余额(元)', v: money(LT.cash, false), s: '不足一手零钱 · 占总资产 ' + (LT.cash / LT.total * 100).toFixed(2) + '%', c: ''},
+    {k: '最大回撤', v: pct(OV.max_dd), s: '发生于 ' + OV.max_dd_date, c: 'dn'},
+    {k: '换仓次数（卖出）', v: OV.sells + ' 次', s: '胜率 ' + (OV.win_rate * 100).toFixed(1) + '% · 买入 ' + OV.trades + ' 次', c: ''},
+    {k: '手续费合计(元)', v: money(OV.fees, false), s: '双边万三 · 占初始资金 ' + (OV.fees / OV.initial * 100).toFixed(2) + '%', c: ''}
+  ];
+  el('stat-grid').innerHTML = tiles.map(function(t){
+    return '<div class="stat"><div class="k">' + t.k + '</div><div class="v ' + t.c + '">' + t.v + '</div><div class="s">' + t.s + '</div></div>';
+  }).join('');
+
+  /* ---------------- equity chart ---------------- */
+  el('ch-sub').textContent = '策略 = 每日收盘后总资产（含手续费与零钱）；三只 ETF = 自 ' + OV.start + ' 收盘起买入持有（复权净值 × 初始资金）；截至 ' + OV.asof;
+  el('ch-legend').innerHTML = '<span><i style="background:' + STRAT_COLOR + '"></i>策略总资产</span>' +
+    POOL.map(function(p){ return '<span><i style="background:' + BENCH_COLORS[p.sym] + '"></i>' + p.name + '</span>'; }).join('');
+
+  function drawEquity(){
+    var box = el('ch-equity');
+    var W = Math.max(300, Math.floor(box.clientWidth || 720));
+    var H = W < 520 ? 250 : 300;
+    var eq = S.equity;
+    var padL = 46, padR = 10, padT = 10, padB = 24;
+    var series = [
+      {color: STRAT_COLOR, w: 2.4, vals: eq.map(function(p){ return p.total; })},
+    ];
+    POOL.forEach(function(p){
+      series.push({color: BENCH_COLORS[p.sym], w: 1.3, vals: eq.map(function(q){ return q.bm[p.sym] * META.initial; })});
+    });
+    var mn = Infinity, mx = -Infinity;
+    series.forEach(function(s){ s.vals.forEach(function(v){ if (v < mn) mn = v; if (v > mx) mx = v; }); });
+    var span = (mx - mn) || 1;
+    mn -= span * 0.06; mx += span * 0.06;
+    var n = eq.length;
+    function X(i){ return padL + (W - padL - padR) * (n <= 1 ? 0 : i / (n - 1)); }
+    function Y(v){ return padT + (H - padT - padB) * (1 - (v - mn) / (mx - mn)); }
+    // ticks
+    var rawStep = (mx - mn) / 4;
+    var mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    var norm = rawStep / mag;
+    var step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+    var y0 = Math.ceil(mn / step) * step;
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" xmlns="http://www.w3.org/2000/svg" role="img">';
+    for (var v = y0; v <= mx + 1e-9; v += step){
+      var y = Y(v);
+      svg += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#edf0f4" stroke-width="1"/>';
+      svg += '<text x="' + (padL - 5) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#8a8f98">' + (v / 10000).toFixed(1) + '万</text>';
+    }
+    // x labels: quarter starts
+    var lastQ = '', labels = [];
+    for (var i = 0; i < n; i++){
+      var d = eq[i].d, mo = d.slice(5, 7);
+      var q = d.slice(0, 4) + 'Q' + Math.ceil(parseInt(mo, 10) / 3);
+      if (q !== lastQ){
+        var isJan = (mo === '01');
+        if (!(W < 520 && !isJan)) labels.push({i: i, t: isJan ? d.slice(2, 4) + '/01' : d.slice(2, 4) + '/' + mo});
+        lastQ = q;
+      }
+    }
+    labels.forEach(function(lb){
+      var x = X(lb.i);
+      svg += '<line x1="' + x.toFixed(1) + '" y1="' + (H - padB) + '" x2="' + x.toFixed(1) + '" y2="' + (H - padB + 4) + '" stroke="#c9ced6"/>';
+      svg += '<text x="' + x.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" fill="#8a8f98">' + lb.t + '</text>';
+    });
+    svg += '<line x1="' + padL + '" y1="' + (H - padB) + '" x2="' + (W - padR) + '" y2="' + (H - padB) + '" stroke="#cfd6e2"/>';
+    // baseline 100000 dashed
+    var yb = Y(META.initial);
+    svg += '<line x1="' + padL + '" y1="' + yb.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + yb.toFixed(1) + '" stroke="#b9c0cc" stroke-dasharray="3 3" stroke-width="1"/>';
+    series.forEach(function(s){
+      var dstr = '';
+      for (var k = 0; k < n; k++){
+        dstr += (k === 0 ? 'M' : 'L') + X(k).toFixed(1) + ' ' + Y(s.vals[k]).toFixed(1);
+      }
+      svg += '<path d="' + dstr + '" fill="none" stroke="' + s.color + '" stroke-width="' + s.w + '" stroke-linejoin="round" stroke-linecap="round" opacity="0.95"/>';
+    });
+    // end dot on strategy
+    var lastY = Y(series[0].vals[n - 1]);
+    svg += '<circle cx="' + X(n - 1).toFixed(1) + '" cy="' + lastY.toFixed(1) + '" r="3" fill="' + STRAT_COLOR + '"/>';
+    svg += '</svg>';
+    box.innerHTML = svg;
+  }
+  drawEquity();
+  var rz = null;
+  window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(drawEquity, 150); });
+
+  /* ---------------- latest signal ---------------- */
+  el('sig-title').textContent = '最新信号（' + LT.d + ' 收盘，按 20 日涨幅排序）';
+  var maxAbs = Math.max.apply(null, SYMS.map(function(s){ return Math.abs(LT.chg20[s]); })) || 1;
+  el('sig-list').innerHTML = ranked.map(function(s, i){
+    var v = LT.chg20[s];
+    var w = Math.max(4, Math.abs(v) / maxAbs * 100);
+    var col = v >= 0 ? 'var(--red)' : 'var(--green)';
+    var tag = (s === LT.signal ? '<span class="sig-tag tag-sig">目标持仓</span>' : '') + (s === LT.hold ? '<span class="sig-tag tag-hold">当前持有</span>' : '');
+    return '<div class="sig-row">' +
+      '<div class="sig-rank">' + (i + 1) + '</div>' +
+      '<div class="sig-name">' + FULL[s] + '<span class="code">' + CODE[s] + '</span>' + tag + '</div>' +
+      '<div class="sig-nums">20日 <b class="' + cls(v) + '">' + pct(v) + '</b><br><span class="muted">收盘 ' + px(LT.px[s]) + ' · 当日 <span class="' + cls(LT.chg1[s]) + '">' + pct(LT.chg1[s]) + '</span></span></div>' +
+      '<div class="sig-bar"><i style="width:' + w.toFixed(1) + '%;background:' + col + '"></i></div>' +
+      '</div>';
+  }).join('');
+
+  /* ---------------- year compare ---------------- */
+  function benchCells(list, obj, fmt){
+    return list;
+  }
+  var yc = '<table class="sel-table"><thead><tr><th>年份</th><th>策略</th>' +
+    POOL.map(function(p){ return '<th>' + p.short + '</th>'; }).join('') +
+    '<th>等权</th><th>超额(vs等权)</th><th>换仓</th><th>胜率</th><th>最大回撤</th></tr></thead><tbody>';
+  S.years.forEach(function(y){
+    yc += '<tr class="clickable" data-year="' + y.year + '">' +
+      '<td><b>' + y.year + '</b> <span class="muted" style="font-size:10.5px">' + (y.complete ? '已完结' : '年内') + '</span></td>' +
+      '<td class="' + cls(y.ret) + '"><b>' + pct(y.ret) + '</b></td>' +
+      POOL.map(function(p){ return '<td class="' + cls(y.bench[p.sym]) + '">' + pct(y.bench[p.sym]) + '</td>'; }).join('') +
+      '<td class="' + cls(y.bench.equal) + '">' + pct(y.bench.equal) + '</td>' +
+      '<td class="' + cls(y.ret - y.bench.equal) + '">' + pct(y.ret - y.bench.equal) + '</td>' +
+      '<td>' + y.sells + '</td><td>' + (y.win_rate === null ? '—' : (y.win_rate * 100).toFixed(1) + '%') + '</td>' +
+      '<td class="dn">' + pct(y.max_dd) + '</td></tr>';
+  });
+  yc += '<tr class="sum"><td>累计</td><td class="' + cls(OV.ret) + '">' + pct(OV.ret) + '</td>' +
+    POOL.map(function(p){ return '<td class="' + cls(OV.bench[p.sym]) + '">' + pct(OV.bench[p.sym]) + '</td>'; }).join('') +
+    '<td class="' + cls(OV.bench.equal) + '">' + pct(OV.bench.equal) + '</td>' +
+    '<td class="' + cls(OV.ret - OV.bench.equal) + '">' + pct(OV.ret - OV.bench.equal) + '</td>' +
+    '<td>' + OV.sells + '</td><td>' + (OV.win_rate * 100).toFixed(1) + '%</td><td class="dn">' + pct(OV.max_dd) + '</td></tr>';
+  yc += '</tbody></table>';
+  el('year-compare').innerHTML = yc;
+
+  /* ---------------- year pane ---------------- */
+  function yearSummary(y){
+    var h = '<div class="card y-summary">';
+    h += '<div class="y-head"><div class="y-title">' + y.year + ' 年度总结</div>' +
+         '<span class="pill ' + (y.complete ? 'ok' : 'part') + '">' + (y.complete ? '已完结 · 截至 ' + y.last : '年内未完结 · 截至 ' + y.last) + '</span></div>';
+    h += '<p class="y-text">' + esc(y.text) + '</p>';
+    var wr = y.win_rate === null ? '—' : (y.win_rate * 100).toFixed(1) + '%';
+    var st = [
+      ['年度收益率', pct(y.ret), cls(y.ret)],
+      ['年度盈亏(元)', money(y.pnl), cls(y.pnl)],
+      ['最大回撤', pct(y.max_dd), 'dn'],
+      ['换仓 / 胜率', y.sells + ' 次 / ' + wr, ''],
+      ['手续费(元)', money(y.fees, false), ''],
+      ['期末总资产(元)', money(y.end_assets, false), '']
+    ];
+    h += '<div class="y-stats">' + st.map(function(x){
+      return '<div class="y-stat"><div class="k">' + x[0] + '</div><div class="v ' + x[2] + '">' + x[1] + '</div></div>';
+    }).join('') + '</div>';
+
+    // bench table
+    h += '<div class="table-scroll"><table class="mini-table"><thead><tr><th>对比标的</th><th>年内买入持有</th><th>策略超额</th><th>盘后持有</th><th>盈亏贡献(元)</th><th>持有占比</th></tr></thead><tbody>';
+    POOL.forEach(function(p){
+      var s = p.sym, bm = y.bench[s], ex = y.ret - bm, hd = y.hold_days[s], ratio = hd / y.days;
+      h += '<tr><td>' + p.name + ' <span class="code">' + p.code + '</span></td>' +
+        '<td class="' + cls(bm) + '">' + pct(bm) + '</td>' +
+        '<td class="' + cls(ex) + '">' + pct(ex) + '</td>' +
+        '<td>' + hd + ' 天</td>' +
+        '<td class="' + cls(y.contrib[s]) + '">' + money(y.contrib[s]) + '</td>' +
+        '<td>' + (ratio * 100).toFixed(1) + '%<span class="bar"><i style="width:' + (ratio * 100).toFixed(1) + '%"></i></span></td></tr>';
+    });
+    var bmEq = y.bench.equal, exEq = y.ret - bmEq;
+    h += '<tr><td>等权组合</td><td class="' + cls(bmEq) + '">' + pct(bmEq) + '</td><td class="' + cls(exEq) + '">' + pct(exEq) + '</td><td>—</td><td class="' + cls(y.pnl) + '">' + money(y.pnl) + '</td><td>—</td></tr>';
+    h += '<tr class="strat"><td>策略</td><td class="' + cls(y.ret) + '">' + pct(y.ret) + '</td><td>跑赢 ' + y.beat.length + '/3</td><td>' + y.days + ' 天</td><td class="' + cls(y.pnl) + '">' + money(y.pnl) + '</td><td>100%</td></tr>';
+    h += '</tbody></table></div>';
+
+    // monthly
+    h += '<div class="monthly">';
+    var mmap = {};
+    y.months.forEach(function(x){ mmap[x.m] = x; });
+    for (var m = 1; m <= 12; m++){
+      var x = mmap[m];
+      if (x){
+        h += '<div class="m-cell"><span class="m-lab">' + m + ' 月</span><b class="' + cls(x.ret) + '">' + pct(x.ret) + '</b></div>';
+      } else {
+        h += '<div class="m-cell" style="opacity:.45"><span class="m-lab">' + m + ' 月</span><b class="muted">—</b></div>';
+      }
+    }
+    h += '</div>';
+    h += '</div>';
+    return h;
+  }
+
+  function yearSheet(y){
+    var rows = y.rows;
+    var SINGLE = ['信号<br>20日最强', '持仓<br>盘后', '当日操作', '持有份额', '持仓成本价', '持仓市值(元)', '现金余额(元)', '总资产(元)',
+      '当日盈亏(元)', '当日收益率', '累计盈亏(元)', '累计收益率', '持仓浮动盈亏(元)', '本次卖出实现盈亏(元)', '累计已实现盈亏(元)', '手续费(元)', '回撤<br>自最高'];
+    var h = '<div class="sheet-title"><div class="t">' + y.year + ' 年逐日跟踪（' + rows.length + ' 个交易日）</div>' +
+      '<div class="hint">价格为前复权（4 位小数）｜ 黄色行 = 当日有买卖 ｜ 表头与日期列固定，可上下/左右滑动 ｜ 单位：元</div></div>';
+    h += '<div class="sheet-wrap"><table class="sheet"><colgroup>' +
+      '<col style="width:34px"><col style="width:84px">' +
+      POOL.map(function(){ return '<col style="width:58px"><col style="width:64px"><col style="width:66px">'; }).join('') +
+      '<col style="width:66px"><col style="width:64px"><col style="width:152px"><col style="width:74px"><col style="width:64px">' +
+      '<col style="width:88px"><col style="width:78px"><col style="width:90px"><col style="width:80px"><col style="width:66px">' +
+      '<col style="width:88px"><col style="width:68px"><col style="width:86px"><col style="width:90px"><col style="width:90px">' +
+      '<col style="width:58px"><col style="width:60px"></colgroup><thead>';
+    h += '<tr class="g"><th class="no" rowspan="2">#</th><th class="d" rowspan="2">日期</th>';
+    POOL.forEach(function(p){
+      h += '<th class="grp-h" colspan="3">' + p.name + ' <span class="gcode">' + p.code + '</span></th>';
+    });
+    SINGLE.forEach(function(t){ h += '<th rowspan="2">' + t + '</th>'; });
+    h += '</tr><tr class="s">';
+    POOL.forEach(function(){ h += '<th>复权收盘</th><th>日涨跌</th><th>20日涨幅</th>'; });
+    h += '</tr></thead><tbody>';
+
+    var buf = [];
+    for (var i = 0; i < rows.length; i++){
+      var r = rows[i];
+      var trade = r.action !== '持有';
+      buf.push('<tr class="' + (trade ? 'trade' : '') + '">');
+      buf.push('<td class="no">' + (i + 1) + '</td><td class="d">' + r.d + '</td>');
+      for (var k = 0; k < POOL.length; k++){
+        var s = POOL[k].sym;
+        buf.push('<td class="num">' + px(r.px[s]) + '</td>');
+        buf.push('<td class="num ' + cls(r.chg1[s]) + '">' + pct(r.chg1[s]) + '</td>');
+        buf.push('<td class="num ' + cls(r.chg20[s]) + '">' + pct(r.chg20[s]) + '</td>');
+      }
+      buf.push('<td class="c sigcell">' + SHORT[r.sig] + '</td>');
+      buf.push('<td class="c ' + (trade ? 'hold1' : 'hold0') + '">' + SHORT[r.hold] + '</td>');
+      buf.push('<td class="l' + (trade ? ' act' : ' hold0') + '">' + r.action + '</td>');
+      buf.push('<td class="num">' + sh(r.shares) + '</td>');
+      buf.push('<td class="num">' + px(r.cost_price) + '</td>');
+      buf.push('<td class="num">' + money(r.mv, false) + '</td>');
+      buf.push('<td class="num">' + money(r.cash, false) + '</td>');
+      buf.push('<td class="num tot">' + money(r.total, false) + '</td>');
+      buf.push('<td class="num ' + cls(r.pnl) + '">' + money(r.pnl) + '</td>');
+      buf.push('<td class="num ' + cls(r.ret) + '">' + pct(r.ret) + '</td>');
+      buf.push('<td class="num ' + cls(r.cum_pnl) + '">' + money(r.cum_pnl) + '</td>');
+      buf.push('<td class="num ' + cls(r.cum_ret) + '">' + pct(r.cum_ret) + '</td>');
+      buf.push('<td class="num ' + cls(r.float_pnl) + '">' + money(r.float_pnl) + '</td>');
+      buf.push('<td class="num ' + (r.sell_pnl === null ? '' : cls(r.sell_pnl)) + '">' + (r.sell_pnl === null ? '' : money(r.sell_pnl)) + '</td>');
+      buf.push('<td class="num ' + cls(r.realized) + '">' + money(r.realized) + '</td>');
+      buf.push('<td class="num">' + (r.fee ? money(r.fee, false) : '') + '</td>');
+      buf.push('<td class="num ' + (r.dd < 0 ? 'dn' : '') + '">' + pct(r.dd, 2, false) + '</td>');
+      buf.push('</tr>');
+    }
+    h += buf.join('') + '</tbody></table></div>';
+    return h;
+  }
+
+  /* ---------------- trades pane ---------------- */
+  function tradesPane(){
+    var trs = S.trades;
+    var closed = trs.filter(function(t){ return t.status === 'closed'; });
+    var wins = closed.filter(function(t){ return t.pnl > 0; }).length;
+    var sumPnl = closed.reduce(function(a,t){ return a + t.pnl; }, 0);
+    var h = '<div class="sheet-title" style="margin-top:14px"><div class="t">交易记录（' + trs.length + ' 笔）</div><div class="hint">买入总成本含买入手续费；实现盈亏 = 卖出净回款 − 买入总成本（含双边佣金）</div></div>';
+    h += '<div class="trade-chips">' +
+      '<span class="chip">已平仓 <b>' + closed.length + '</b> 笔</span>' +
+      '<span class="chip">胜率 <b>' + (wins / closed.length * 100).toFixed(1) + '%</b>（' + wins + ' 胜 ' + (closed.length - wins) + ' 负）</span>' +
+      '<span class="chip">已实现盈亏 <b class="' + cls(sumPnl) + '">' + money(sumPnl) + ' 元</b></span>' +
+      '<span class="chip">手续费合计（含期末买入）<b>' + money(OV.fees, false) + ' 元</b></span>' +
+      '</div>';
+    h += '<div class="trade-wrap"><table class="trades"><thead><tr>' +
+      ['#', '买入日期', 'ETF', '代码', '买入价', '买入份额', '买入金额', '买入费', '买入总成本', '卖出日期', '卖出价', '卖出金额', '卖出费', '卖出净回款', '实现盈亏', '收益率', '持有交易日', '持有自然日', '状态']
+        .map(function(t){ return '<th>' + t + '</th>'; }).join('') + '</tr></thead><tbody>';
+    var b = [];
+    trs.forEach(function(t){
+      var isOpen = t.status !== 'closed';
+      b.push('<tr class="' + (isOpen ? 'open' : '') + '">');
+      b.push('<td>' + t.id + '</td><td>' + t.buy_date + '</td><td>' + SHORT[t.symbol] + '</td><td>' + t.code + '</td>');
+      b.push('<td>' + px(t.buy_price) + '</td><td>' + sh(t.shares) + '</td><td>' + money(t.buy_amount, false) + '</td><td>' + money(t.buy_fee, false) + '</td><td>' + money(t.buy_total, false) + '</td>');
+      if (isOpen){
+        b.push('<td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="open-tag">持有中</span></td>');
+      } else {
+        b.push('<td>' + t.sell_date + '</td><td>' + px(t.sell_price) + '</td><td>' + money(t.sell_amount, false) + '</td><td>' + money(t.sell_fee, false) + '</td><td>' + money(t.sell_net, false) + '</td>' +
+          '<td class="' + cls(t.pnl) + '"><b>' + money(t.pnl) + '</b></td><td class="' + cls(t.ret) + '">' + pct(t.ret) + '</td><td>' + t.hold_td + '</td><td>' + t.hold_cd + '</td><td><span class="muted">已平仓</span></td>');
+      }
+      b.push('</tr>');
+    });
+    h += b.join('') + '</tbody></table></div>';
+    if (S.trades.length && S.trades[S.trades.length - 1].status === 'open'){
+      var ot = S.trades[S.trades.length - 1];
+      h += '<div class="sig-note">期末持有中：' + FULL[ot.symbol] + ' ' + sh(ot.shares) + ' 份（' + ot.buy_date + ' 买入，成本 ' + money(ot.buy_total, false) + ' 元），至 ' + LT.d + ' 浮动盈亏 <span class="' + cls(ot.float_pnl) + '">' + money(ot.float_pnl) + ' 元</span>，尚未卖出故不计入已实现盈亏。</div>';
+    }
+    return h;
+  }
+
+  /* ---------------- rules pane ---------------- */
+  function rulesPane(){
+    var h = '<div class="card rules-card" style="margin-top:14px"><h4>一、策略规则</h4><ul>' +
+      '<li><b>标的池：</b>创业板ETF易方达（159915）、红利ETF广发（159589）、黄金ETF易方达（159934），三选一，永不空仓。</li>' +
+      '<li><b>信号：</b>每个交易日收盘，计算三只 ETF 近 20 个交易日涨幅 = 当日复权收盘价 ÷ 20 个交易日前复权收盘价 − 1；涨幅最高者为目标持仓。</li>' +
+      '<li><b>并列处理：</b>若当前持仓也在最高并列中，继续持有当前持仓；否则按池子顺序（创业板 → 红利 → 黄金）取第一只。</li>' +
+      '<li><b>执行：</b>T 日收盘以 T 日收盘价成交（用 T 日收盘价计算信号并按该收盘价调仓）。目标 = 当前持仓 → 持有不动；目标 ≠ 当前持仓 → 卖出当前持仓，用全部资金买入目标。</li>' +
+      '<li><b>盈亏归属：</b>换仓当日盈亏仍由旧持仓当日涨跌决定，并扣减双边手续费；新持仓自下一个交易日起贡献盈亏。</li>' +
+      '</ul></div>' +
+      '<div class="card rules-card"><h4>二、资金与费用</h4><ul>' +
+      '<li>初始资金 <b>' + money(META.initial, false) + ' 元</b>；回测起始日 <b>' + META.start + '</b>（2025 年首个交易日收盘建仓）。</li>' +
+      '<li>买入数量按 <b>' + META.lot + ' 份整数倍</b>向下取整（A 股 ETF 场内买入最小单位 1 手 = 100 份；脚本参数 LOT_SIZE 可改 1）。</li>' +
+      '<li>每次买入后不足 1 手的余额留存现金，不参与收益，逐日记录在「现金余额」列；换仓时全部可用现金一并投入。</li>' +
+      '<li>费用：双边佣金 <b>万' + (META.fee_rate * 10000).toFixed(0) + '</b>（买入、卖出各按成交金额 × ' + META.fee_rate.toFixed(4) + '，四舍五入到分）；ETF 无印花税、无过户费，未设最低佣金；参数 FEE_RATE 可改 0 做零费用回测。</li>' +
+      '</ul></div>' +
+      '<div class="card rules-card"><h4>三、价格与复权</h4><ul>' +
+      '<li><b>数据源：</b>腾讯行情不复权日K（newfqkline）+ 天天基金分红送配页（fhsp），自建前复权。</li>' +
+      '<li><b>前复权：</b>分红 → 除息日前价格乘以 (前收盘 − 每股分红) ÷ 前收盘；份额合并 → 除权日前价格乘以 1 ÷ 合并比例。复权价保留 4 位小数，回测全部计算基于该 4 位小数复权价，便于手工复核。</li>' +
+      META.adj_notes.map(function(x){ return '<li>' + esc(x) + '。</li>'; }).join('') +
+      '<li>分红视同除息日按复权价再投资，不单独记录现金分红入账；份额合并/折算同样只调整复权价格。表内「持有份额」为复权份额口径（不因分红、份额合并而变动）；实际账户在 2025-09-22 份额合并后会按 0.948126035 合并份额并对零碎份额做上进位取整，与表内份额不同。</li>' +
+      '<li>复权口径下「日涨跌幅」为复权涨跌幅：除息日会略高于行情软件不复权涨跌幅（差额 ≈ 每股分红 ÷ 前收盘），20 日涨幅同理。</li>' +
+      '</ul></div>' +
+      '<div class="card rules-card"><h4>四、指标口径</h4><ul>' +
+      '<li><b>持仓成本价（含费）</b> = 买入总成本 ÷ 份额；<b>持仓市值</b> = 份额 × 当日复权收盘价；<b>总资产</b> = 持仓市值 + 现金余额。</li>' +
+      '<li><b>当日盈亏</b> = 当日总资产 − 前一交易日总资产（首日基准为初始资金 100,000）；<b>累计盈亏</b> = 总资产 − 初始资金；<b>累计收益率</b> = 总资产 ÷ 100,000 − 1。</li>' +
+      '<li><b>持仓浮动盈亏</b> = 持仓市值 − 持仓总成本（含买入费）；<b>本次卖出实现盈亏</b> = 卖出净回款 − 该笔买入总成本；<b>累计已实现盈亏</b> = 历年已平仓交易盈亏之和。</li>' +
+      '<li>恒等式：累计盈亏 = 累计已实现盈亏 + 持仓浮动盈亏（每日成立）。</li>' +
+      '<li><b>逐日回撤</b> = 总资产 ÷ 历史最高总资产 − 1（先更新最高点再计算，创新高当日为 0）；<b>累计最大回撤</b> = 全部交易日回撤最低值。</li>' +
+      '<li><b>年度最大回撤：</b>以年初资金为初始峰值，按年内总资产最高点逐日计算后取最低值。<b>年度总结：</b>年初资金首年为 100,000，其后为上年末总资产；年度收益率 = 年末总资产 ÷ 年初资金 − 1。</li>' +
+      '<li><b>胜率</b> = 年内已平仓交易中盈利笔数 ÷ 已平仓笔数；<b>换仓次数</b> = 年内卖出（已平仓）笔数；买入次数含期末持有中那笔。</li>' +
+      '<li><b>盈亏贡献</b>：按当日所持 ETF 归因（换仓日盈亏归属旧持仓，当日手续费计入当日并统一归入旧持仓）；各 ETF 贡献之和 = 年度盈亏。</li>' +
+      '<li><b>基准：</b>各年以内首个回测日收盘或上年最后一个交易日收盘为起点，买入并持有至年末；等权 = 三只 ETF 收益率算术平均。</li>' +
+      '<li><b>月度收益</b> = 当月最后交易日总资产 ÷ 上月末总资产 − 1；<b>年化收益率</b> = (期末总资产 ÷ 初始资金) ^ (250 ÷ 交易日数) − 1。</li>' +
+      '</ul></div>' +
+      '<div class="card rules-card"><h4>五、滚动更新与回测假设</h4><ul>' +
+      '<li>每个交易日收盘后重跑脚本，自动抓取最新行情与分红、重算全部历史并覆盖生成 Excel 与网页面板；跨年后自动新增年份页签与年度总结。</li>' +
+      '<li>每年页签：上方为年度总结，下方为逐日明细（Excel 中顺序为逐日明细在上、年度总结在下）。</li>' +
+      '<li>按收盘价全额成交，未考虑滑点、冲击成本、涨跌停无法成交、停牌等；未考虑券商最低佣金（部分券商单笔最低 0.1~5 元）。</li>' +
+      '<li>由于使用前复权价，未来出现新分红/折算时历史复权价会整体微调，历史份额与收益率可能发生极小变化（前复权正常现象）。</li>' +
+      '<li>历史回测不代表未来收益，不构成投资建议。</li>' +
+      '</ul></div>' +
+      '<div class="card rules-card"><h4>六、复核</h4><ul>' +
+      '<li>verify.py 不复用主脚本的回测/复权逻辑：独立由原始行情 + 分红明细重建复权价、逐日重放交易，逐日核对价格、信号、持仓、份额、现金、总资产、盈亏、回撤、年度汇总与交易流水，并校验会计恒等式。</li>' +
+      '<li>audit_deep.py 换用新浪不复权收盘价作为独立行情源，现场抓取分红页并采用基金公告的合并比例 0.948126035，独立重建复权价与逐日重放；同时逐格回读 Excel 全部年份页（27 列）、交易记录（20 列）、总结/分 ETF/月度/总览与规则说明，并比对 HTML 内联快照。</li>' +
+      '<li>本次校验：' + OV.days + ' 个交易日逐日一致；已平仓 ' + OV.sells + ' 笔盈亏合计 = 累计已实现盈亏；年度收益连乘 = 总收益。</li>' +
+      '</ul></div>';
+    return h;
+  }
+
+  /* ---------------- tabs ---------------- */
+  var tabs = [];
+  S.years.forEach(function(y){ tabs.push({id: 'y' + y.year, label: String(y.year), html: yearSummary(y) + yearSheet(y)}); });
+  tabs.push({id: 'trades', label: '交易记录', html: tradesPane()});
+  tabs.push({id: 'rules', label: '规则说明', html: rulesPane()});
+
+  el('tabs').innerHTML = tabs.map(function(t){ return '<button class="tab" data-id="' + t.id + '">' + t.label + '</button>'; }).join('');
+  el('panes').innerHTML = tabs.map(function(t){ return '<div class="pane" data-pane="' + t.id + '">' + t.html + '</div>'; }).join('');
+  function activate(id, scroll){
+    var found = false;
+    tabs.forEach(function(t){ if (t.id === id) found = true; });
+    if (!found) id = tabs[0].id;
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(b){
+      b.classList.toggle('on', b.getAttribute('data-id') === id);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.pane'), function(p){
+      p.classList.toggle('on', p.getAttribute('data-pane') === id);
+    });
+    if (scroll){
+      var top = el('tabs').getBoundingClientRect().top + window.pageYOffset - 8;
+      window.scrollTo({top: top, behavior: 'smooth'});
+    }
+  }
+  el('tabs').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.tab') : null;
+    if (!b) return;
+    var id = b.getAttribute('data-id');
+    activate(id, false);
+    if (history.replaceState) history.replaceState(null, '', '#' + id);
+  });
+  el('year-compare').addEventListener('click', function(e){
+    var tr = e.target.closest ? e.target.closest('tr[data-year]') : null;
+    if (!tr) return;
+    activate('y' + tr.getAttribute('data-year'), true);
+  });
+  var initHash = (location.hash || '').slice(1);
+  activate(initHash || ('y' + S.years[S.years.length - 1].year), false);
+})();
+</script>
+</body>
+</html>
