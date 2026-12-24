@@ -95,15 +95,15 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:4px 0 26px;
   <div class="stat-grid" data-ui-html="STATS"></div>
 
   <div class="chart-card">
-    <h3>① 量能：全A日成交额（亿元）＋ 20日均 ＋ 换手率（右轴）</h3>
-    <div class="c-sub">中证全指 000985 每日成交额（沪深全市场口径）；换手率 = 成交额 ÷ 流通市值（东财两融口径，2010 起）；近 500 个交易日</div>
+    <h3>① 量能：全市场日成交额（亿元）＋ 20日均 ＋ 换手率（右轴）</h3>
+    <div class="c-sub">全市场成交额 = 沪市 + 深市 + 北交所全部股票日成交额（与同花顺 App 大盘页「总成交额」同口径），截至 <span data-ui="TV_ASOF"></span>；换手率 = 成交额 ÷ 流通市值（东财两融口径）；近 500 个交易日</div>
     <div id="ch-tv" class="chart"></div>
-    <div class="chart-note">最新 <span data-ui="TV_LAST"></span> 亿（20日均 <span data-ui="TV_MA20"></span> 亿），250日分位 <span data-ui="TV_PCT250"></span>%；换手率 <span data-ui="TO"></span>（250日分位 <span data-ui="TO_PCT250"></span>；2010年以来 <span data-ui="TO_PCT"></span> 分位）。</div>
+    <div class="chart-note">最新 <span data-ui="TV_LAST"></span> 亿（20日均 <span data-ui="TV_MA20"></span> 亿），250日分位 <span data-ui="TV_PCT250"></span>%；换手率 <span data-ui="TO"></span>（250日分位 <span data-ui="TO_PCT250"></span>；2022年以来 <span data-ui="TO_PCT"></span> 分位）。</div>
   </div>
 
   <div class="chart-card">
     <h3>② 杠杆：两融余额（万亿）＋ 融资买入额占成交比（%）</h3>
-    <div class="c-sub">两融余额 = 融资余额 + 融券余额（左轴）；融资买入额 ÷ 全A成交额（右轴）；近 500 个交易日</div>
+    <div class="c-sub">两融余额 = 融资余额 + 融券余额（左轴）；融资买入额 ÷ 全市场成交额（右轴）；近 500 个交易日</div>
     <div id="ch-mg" class="chart"></div>
     <div class="chart-note">两融余额 <span data-ui="MG_BAL"></span> 亿（占流通市值 <span data-ui="MG_RATIO"></span>，2010 年以来 <span data-ui="MG_RATIO_PCT"></span> 分位）；20日 <span data-ui="MG_CHG20"></span>、60日 <span data-ui="MG_CHG60"></span>。</div>
   </div>
@@ -130,7 +130,7 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:4px 0 26px;
   </div>
 
   <footer>
-    数据：中证指数官网（000985 / 000300 / 932000 / 000918 / 000919 / 000922）· 申万宏源（三级 <span data-ui="RANK_N"></span> 个 / 二级 <span data-ui="RANK2_N"></span> 个）<br>
+    数据：腾讯行情（上证综指 / 深证综指 / 北证50 成交额 → 全市场成交额）· 中证指数官网（000985 / 000300 / 932000 / 000918 / 000919 / 000922）· 申万宏源（三级 <span data-ui="RANK_N"></span> 个 / 二级 <span data-ui="RANK2_N"></span> 个）<br>
     东方财富数据中心（两融 RPTA_RZRQ_LSHJ）｜ 本面板只描述市场状态，不构成投资建议<br>
     生成 <span data-ui="GENERATED"></span>
   </footer>
@@ -222,7 +222,7 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:4px 0 26px;
           axisLabel:{fontSize:10,color:"#8a97a5",formatter:function(v){ return Number(v).toFixed(1); }}})
       ],
       series:[
-        {name:"全A成交额", type:"bar", data:T.values, barWidth:"62%", itemStyle:{color:"#9db8d6"}},
+        {name:"全市场成交额", type:"bar", data:T.values, barWidth:"62%", itemStyle:{color:"#9db8d6"}},
         {name:"20日均", type:"line", data:T.ma20, showSymbol:false, smooth:false,
          lineStyle:{width:1.8, color:ORANGE}, itemStyle:{color:ORANGE}},
         {name:"换手率", type:"line", data:T.turn, showSymbol:false, smooth:false, yAxisIndex:1,

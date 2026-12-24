@@ -4,8 +4,9 @@
 市场宽度与资金温度（A股温度计）· 计算脚本（原版计算逻辑，未改口径）
 
 指标：
-  ① 量能       全A成交额（中证全指 000985 官方日成交额）+ 20日均 + 250日分位
-               ＋ 换手率 = 成交额 ÷ 流通市值（东财两融口径，2010 起）
+  ① 量能       全市场成交额 = 沪市 + 深市 + 北交所全部股票日成交额
+               （与同花顺 App 大盘页「总成交额」同口径）+ 20日均 + 250日分位
+               ＋ 换手率 = 成交额 ÷ 流通市值（东财两融口径，2022-04 起）
   ② 杠杆       两融余额 / 占流通市值 / 20日·60日变化 / 融资买入额占成交比（东财 RPTA_RZRQ_LSHJ）
   ③ 结构强弱   中证2000÷沪深300 / 300成长÷300价值 / 中证红利÷300成长（全部中证官网指数，2014 起）
   ④ 行业涨幅榜 申万三级行业（336 个）：5日 / 10日 / 20日 涨幅前五（申万宏源 index_analysis_report 批量拉取）
@@ -17,11 +18,14 @@
 已剔除：
   × 行业广度（上涨行业占比、站上60日线占比）→ 太粗（仅 31 个一级行业），改为三级行业 5/10/20日涨幅榜
   × 估值与波动（PE / PB / 20日已实现波动率）→ 慢变量、参考价值低，且不再依赖韭圈儿 PB 源
+  × 中证全指 000985 官方成交额当「全A成交额」：000985 成交额只含其样本股（不含北交所、ST 等），
+    比全市场总成交额低约 4%（2026-12-24：11,659 亿 vs 全市场 12,058 亿）→ 量能改用全市场成交额
   × 前5行业成交占比、行业成交额：申万 bargainamount 口径异常（31 行业合计约 918 亿，全 A 成交 12,739 亿）
   × 行业20日收益离散度：样本过小、噪声大
   × 新浪行情源（沪深300 / 创业板指）：仅 900 日截断，改用中证官网 000300 / 000918 等
 
 数据源
+  腾讯行情 newfqkline（sh000001 上证综指 / sz399106 深证综指 / bj899050 北证50 日成交额 → 合成全市场成交额）
   中证指数官网 index-perf（000985 / 000300 / 932000 / 000918 / 000919 / 000922）
   申万宏源 index_analysis_report（三级 / 二级行业各一次拉取全行业近 50 天）
   东方财富数据中心 RPTA_RZRQ_LSHJ（两融历史，2010-03 起）
@@ -281,6 +285,68 @@ def fetch_margin(tries=3):
     raise RuntimeError(f"margin: {last}")
 
 
+TX_KLINE = ("https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get"
+            "?param={code},day,,,{lmt},qfq")
+MKT_PARTS = (("sh000001", "上证综指"), ("sz399106", "深证综指"), ("bj899050", "北证50"))
+MKT_LMT = 1200          # 约 4.7 年（2022-01 起）；北证50 自 2022-04-29 起，合成自该日开始
+MIN_MKT_ROWS = 900      # 2022-04 至今约 1100 个交易日
+
+
+def _tx_kline(code, lmt=MKT_LMT, tries=3):
+    """腾讯行情日K：返回 {YYYY-MM-DD: 成交额（亿元）}。数组第 9 位（下标 8）为成交额，单位万元。"""
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(TX_KLINE.format(code=code, lmt=lmt), headers={
+                "User-Agent": UA, "Referer": "https://gu.qq.com/"})
+            with _open(req, 30) as r:
+                j = json.loads(r.read())
+            d = (j.get("data") or {}).get(code) or {}
+            arr = d.get("day") or d.get("qfqday") or []
+            out = {}
+            for x in arr:
+                if len(x) < 9 or x[8] in (None, ""):
+                    continue
+                out[str(x[0])[:10]] = float(x[8]) / 1e4      # 万元 → 亿元
+            if not out:
+                raise RuntimeError("empty kline")
+            return out
+        except Exception as e:
+            last = e
+            time.sleep(2 + 2 * i)
+    raise RuntimeError(f"{code}: {last}")
+
+
+def fetch_mkt_tv():
+    """全市场 A 股日成交额（亿元）= 上证综指 + 深证综指 + 北证50 的日成交额。
+
+    口径 = 沪市 + 深市 + 北交所全部股票成交额，即同花顺 App 大盘页「总成交额」。
+    已与同花顺全A(沪深京) 883957 的日成交额逐日核对：近 722 个交易日平均差 3 亿、
+    近月差 1~2 亿（相对误差 ≤0.02%）；而中证全指 000985 的官方成交额（旧口径）
+    只含其样本股（不含北交所、ST 等），比全市场低约 4%，不能当「全A成交额」。
+    北证50 自 2022-04-29 才有数据，合成序列自该日起（约 1100 个交易日，够 250 日分位与 500 日图）。
+    """
+    parts = {code: _tx_kline(code) for code, _ in MKT_PARTS}
+    days = sorted(set.intersection(*(set(v) for v in parts.values())))
+    by_d = {}
+    for d in days:
+        if pd.Timestamp(d).weekday() >= 5:
+            continue
+        rec = {"d": d.replace("-", ""),
+               "tv": round(sum(parts[c][d] for c, _ in MKT_PARTS), 2)}
+        for c, _ in MKT_PARTS:
+            rec[c] = round(parts[c][d], 2)
+        by_d[rec["d"]] = rec
+    rows = [by_d[k] for k in sorted(by_d)]
+    if len(rows) < MIN_MKT_ROWS:
+        raise RuntimeError(f"mkt_tv too few rows: {len(rows)}")
+    if any(r["tv"] <= 0 for r in rows):
+        raise RuntimeError("mkt_tv 存在非正成交额")
+    if (datetime.now() - pd.Timestamp(rows[-1]["d"])).days > 15:
+        raise RuntimeError(f"mkt_tv 末行过旧: {rows[-1]['d']}")
+    return {"rows": rows}
+
+
 # ══════════════════════════════════════════════════════════════════════
 # 加载数据
 # ══════════════════════════════════════════════════════════════════════
@@ -300,6 +366,7 @@ def load_all(force=False):
     for code, (start, _) in CS_CODES.items():
         tasks[f"cs_{code}.json"] = (lambda c=code, s=start: fetch_csindex(c, s))
     tasks["margin.json"] = fetch_margin
+    tasks["mkt_tv.json"] = fetch_mkt_tv
     tasks["sw3.json"] = lambda: fetch_sw("三级行业", 250, "85")
     tasks["sw2.json"] = lambda: fetch_sw("二级行业", 100, "801")
     res = {}
@@ -347,26 +414,29 @@ def build(res):
     st["close"] = float(d985["c"].iloc[-1])
     st["chg"] = float((d985["c"].iloc[-1] / d985["c"].iloc[-2] - 1) * 100)
 
-    # ---------- ① 量能：成交额 + 换手率 ----------
-    tv = d985["tv"].astype(float)
+    # ---------- ① 量能：全市场成交额（沪市+深市+北交所，与同花顺「总成交额」同口径）+ 换手率 ----------
+    mk = _df(res["mkt_tv.json"]["rows"])
+    mk = mk[~mk.index.duplicated(keep="last")]
+    tv = mk["tv"].astype(float).dropna()
     tv_ma20 = tv.rolling(20).mean()
     st["tv_last"] = float(tv.iloc[-1])
     st["tv_ma20"] = float(tv_ma20.iloc[-1])
     st["tv_pct250"] = pct_in(tv, 250)
+    st["tv_asof"] = tv.index[-1].strftime("%Y-%m-%d")
 
     mg = _df(res["margin.json"]["rows"]).dropna(subset=["rzrqye", "ltsz", "rzmre"])
     mg = mg[~mg.index.duplicated(keep="last")]      # 兼容旧缓存中可能存在的重复日期
     mg["bal"] = mg["rzrqye"] / 1e8                          # 亿元
     mg["ratio"] = mg["rzrqye"] / mg["ltsz"] * 100           # 占流通市值 %
     # 成交额与两融按交易日对齐；两融 T+1 发布，所以换手率/融资买入占比截至 mg_date。
-    # 若某天成交额缺数据（如中证官网延迟），该日不参与这两项统计，避免整列变 NaN。
+    # 若某天成交额缺数据，该日不参与这两项统计，避免整列变 NaN。
     tv_al = tv.reindex(mg.index).dropna()
     turn = (tv_al * 1e8 / mg.loc[tv_al.index, "ltsz"] * 100).dropna()   # 换手率 %
     mg["turn"] = turn
     st["to"] = float(turn.iloc[-1])
     st["to_date"] = turn.index[-1].strftime("%Y-%m-%d")
     st["to_pct250"] = pct_in(turn, 250)                    # 250日分位
-    st["to_pct"] = pct_all(turn)                           # 2010 年以来分位
+    st["to_pct"] = pct_all(turn)                           # 2022-04（北证50 起）以来分位
 
     # ---------- ② 杠杆：两融 ----------
     buy = (mg.loc[tv_al.index, "rzmre"] / (tv_al * 1e8) * 100).dropna()   # 融资买入占成交 %
@@ -486,8 +556,8 @@ def build(res):
             "ma12": arr(m["ma12"], 1), "ma60": arr(m["ma60"], 1), "ann": ann}
 
     snap = {"tv": ch_tv, "mg": ch_mg, "st": ch_st, "month": ch_m,
-            "meta": {"asof": st["asof"], "m_last": st["m_last"], "m_partial": st["m_partial"],
-                     "rank_asof": st["rank"]["asof"]}}
+            "meta": {"asof": st["asof"], "tv_asof": st["tv_asof"], "m_last": st["m_last"],
+                     "m_partial": st["m_partial"], "rank_asof": st["rank"]["asof"]}}
     return st, snap
 
 
@@ -559,9 +629,9 @@ def state_of(st):
     short = f"交投{tv_s}，{st_s}；5日领涨 {w5[0]['name']} {w5[0]['ret']:+.1f}%"
 
     texts = {
-        "tv": f"全A成交额 {st['tv_last']:,.0f} 亿（20日均 {st['tv_ma20']:,.0f} 亿），"
+        "tv": f"全市场成交额 {st['tv_last']:,.0f} 亿（20日均 {st['tv_ma20']:,.0f} 亿），"
               f"250日分位 {st['tv_pct250']:.1f}%；换手率（成交额÷流通市值，截至 {st['to_date'][5:]}）{st['to']:.2f}%"
-              f"（250日分位 {st['to_pct250']:.1f}%；2010年以来 {st['to_pct']:.1f}% 分位）→ {tv_s}",
+              f"（250日分位 {st['to_pct250']:.1f}%；2022年以来 {st['to_pct']:.1f}% 分位）→ {tv_s}",
         "mg": f"两融余额（截至 {st['mg_date'][5:]}）{st['mg_bal']:,.0f} 亿，占流通市值 {st['mg_ratio']:.2f}%"
               f"（2010年以来 {st['mg_ratio_pct']:.1f}% 分位）；20日 {st['mg_chg20']:+.1f}%、"
               f"60日 {st['mg_chg60']:+.1f}%；融资买入占成交 {st['mg_buy']:.1f}%（20日均 {st['mg_buy_ma20']:.1f}%）→ {mg_s}",
@@ -588,7 +658,7 @@ def main():
     st, snap = build(res)
 
     print(f"asof {st['asof']}  中证全指 {st['close']:,.2f} ({st['chg']:+.2f}%)")
-    print(f"量能: 成交 {st['tv_last']:,.0f}亿  20日均 {st['tv_ma20']:,.0f}  250日分位 {st['tv_pct250']:.1f}%  换手 {st['to']:.2f}% ({st['to_pct250']:.1f}%分位/250日, {st['to_pct']:.1f}%分位/2010)")
+    print(f"量能: 全市场成交 {st['tv_last']:,.1f}亿(截至{st['tv_asof']})  20日均 {st['tv_ma20']:,.1f}  250日分位 {st['tv_pct250']:.1f}%  换手 {st['to']:.3f}% ({st['to_pct250']:.1f}%分位/250日, {st['to_pct']:.1f}%分位/2022起)")
     print(f"杠杆: 两融 {st['mg_bal']:,.0f}亿  占流通市值 {st['mg_ratio']:.2f}% ({st['mg_ratio_pct']:.1f}%分位)  20日 {st['mg_chg20']:+.1f}%  60日 {st['mg_chg60']:+.1f}%  买入占比 {st['mg_buy']:.2f}% (20日均 {st['mg_buy_ma20']:.2f}%)")
     for k in ("s1", "s2", "s3"):
         r = st["ratios"][k]
