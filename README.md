@@ -7,6 +7,7 @@
 
 | 主题 | 面板 | 目录 | 代码 | 档位体系 |
 |---|---|---|---|---|
+| 大盘 | 市场宽度与资金温度 | `panels/market/` | 000985（中证全指）+ 申万三级/二级行业 | 徽章状态（量能 · 杠杆 · 风格 · 大小盘，由 `state_of()` 实时判定） |
 | 宽基 | 创业板指 | `panels/cyb/` | 399006 | top / warn / watch / mid / heavy / buy / diverge / conflict … |
 | 宽基 | 沪深300 | `panels/hs300/` | 000300 | warn / watch / deep / heavy / buy / low / mid / none |
 | 周期 | 基础化工 | `panels/chem/` | 801030（申万一级） | bottom / reduce / top / mid / na（PB 分位 × 化工PPI 分位） |
@@ -20,13 +21,17 @@
 | 宏观 | 国内宏观经济 | `panels/macro/` | 宏观指标 | double / policy / val / none / na（政策底 × 估值底是否共振） |
 | 宏观 | 美元美债走势 | `panels/usdust/` | 美元指数/美债/中债 10Y | 走势展示（美元指数月线 + 美债/中债 10Y 日线 + 中美利差） |
 
-访问入口：`web/index.html` 是 **总览页**（宽基 / 周期 / 红利 / 宏观 四个主题 → 按钮跳转各面板页面）。
+访问入口：`web/index.html` 是 **总览页**（大盘 / 宽基 / 周期 / 红利 / 宏观 五个主题 → 按钮跳转各面板页面）。
 
 ## 项目结构
 
 ```
 a-share-cycle-panels/
 ├── panels/                        # 每个面板一个独立目录（逻辑完全隔离）
+│   ├── market/                    #   大盘 · 市场宽度与资金温度（量能 / 杠杆 / 结构 / 行业榜 / 月K）
+│   │   ├── market_temp_panel.py   #     计算脚本（取数 + 计算 + state_of 状态判定）
+│   │   ├── adapter.py             #     build() → 快照 JSON + 展示文案
+│   │   └── template.html          #     H5 模板（4 图 + 行业涨幅榜切换表）
 │   ├── cyb/                       #   创业板指面板
 │   │   ├── cyb_panel.py           #     原版计算脚本（未改动一行）
 │   │   ├── adapter.py             #     build() → 快照 JSON 的格式转换（不含计算）
@@ -80,7 +85,8 @@ a-share-cycle-panels/
 │       └── template.html
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
 ├── web/                           # 部署目录（EdgeOne 输出目录 = web）
-│   ├── index.html                 #   总览页（手写静态：宽基/周期主题 + 按钮）
+│   ├── index.html                 #   总览页（手写静态：大盘/宽基/周期/红利/宏观主题 + 按钮）
+│   ├── market.html                #   ★ 生成：市场宽度与资金温度自包含面板页（内联快照）
 │   ├── cyb.html                   #   ★ 生成：创业板指自包含面板页（内联快照）
 │   ├── hs300.html                 #   ★ 生成：沪深300自包含面板页（内联快照）
 │   ├── chem.html                  #   ★ 生成：基础化工自包含面板页（内联快照）
@@ -94,6 +100,7 @@ a-share-cycle-panels/
 │   ├── macro.html                 #   ★ 生成：国内宏观经济自包含面板页（内联快照）
 │   ├── usdust.html                #   ★ 生成：美元美债走势自包含面板页（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
+│       ├── market.json
 │       ├── cyb.json
 │       ├── hs300.json
 │       ├── chem.json
@@ -124,6 +131,7 @@ a-share-cycle-panels/
 python export_snapshot.py          # 遍历 panels/：生成 web/data/<id>.json + web/<id>.html
 # 改页面：改 panels/<id>/template.html 后重跑上面的命令即可
 # 单面板命令行调试（需要 matplotlib 才出图）：
+python panels/market/market_temp_panel.py
 python panels/cyb/cyb_panel.py
 python panels/hs300/hs300_panel.py
 python panels/chem/chem_panel.py
@@ -290,6 +298,19 @@ python panels/usdust/usd_ust_chart.py
   - 行情缓存 CSV（515180/000922/… 由面板运行时写入 `panels/dividend/data/`）**不入库**（避免 git 检出把
     mtime 刷新成"刚抓的新数据"）；改走 Actions cache（`panels/dividend/data`），运行前 workflow 会
     `git checkout --` 恢复两个静态输入，防止旧缓存覆盖仓库新版本。本地调试后缓存文件也不会被 git 提交。
+- **大盘面板 · 市场宽度与资金温度（`panels/market/`）**：五层 —— ① 量能（全A成交额 + 20日均 +
+  250日分位，换手率 = 成交额 ÷ 流通市值，对齐两融日）② 杠杆（两融余额 / 占流通市值历史分位 / 20日·60日变化 /
+  融资买入占成交）③ 结构强弱（中证2000÷沪深300、300成长÷300价值、中证红利÷300成长，60日变化 ±10% 为对称阈值，
+  取五指数共同最新交易日）④ 申万三级（336 个）/ 二级（131 个）行业 5/10/20 日涨幅前五切换表
+  ⑤ 中证全指月K（2005-01 起，MA12/MA60）替代同花顺「平均股价 830000」。
+  徽章 = 量能（成交额 250日分位 ≤20 地量 / ≥80 放量 / 其余常态）· 杠杆（占比分位 ≥70 高位 / ≤30 低位 / 其余中位，
+  叠加 20日 ±1.5% 回升/回落）· 风格（`_style_of`：红利/成长 与 成长/价值 60日变化 ±10% → 红利强 / 成长强 /
+  价值强 / 红利价值双强 / 偏成长 / 偏价值 / 风格均衡）· 大小盘（小盘/大盘 60日 ±10%）。
+  数据源：中证官网 index-perf（000985 / 000300 / 932000 / 000918 / 000919 / 000922）、
+  申万宏源 index_analysis_report（三级 / 二级行业全量分页）、东财 RPTA_RZRQ_LSHJ（两融，T+1）。
+  清洗：剔除中证序列节假日重复填充的伪交易日行；两融按日期去重 + 完整性校验；中证全量行数 ≥2000 防 CDN 短切片；
+  申万分页超 10 页直接抛错。注明各指标实际截至日（中证/两融 T+1、结构取共同末日、申万三级当日）。
+  更新节奏：与其他日频面板一致，每个交易日 16:00 更新。
 - **宏观面板（国内宏观经济）**：四层结构 —— ① 社融存量同比（商务部增量 + Pipeworx 存量锚点按重叠月均残差
   反推，只到 2019-12 可比段，同比自 2020-12 起）② 当日期限结构（Pipeworx yield_curve，1Y/10Y，仅展示）
   ③ 指标解读表 13 项（社融 / M1 / M2 / 剪刀差 / 期限利差 / FDR007 / PMI / 工增 / CPI / PPI / 社零 / 出口 /

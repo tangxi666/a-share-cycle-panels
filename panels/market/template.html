@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>市场宽度与资金温度</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script>if (typeof echarts === "undefined") { document.write('<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.5.1/echarts.min.js"><\/script>'); }</script>
+<script>if (typeof echarts === "undefined") { document.write('<script src="https://unpkg.com/echarts@5.5.1/dist/echarts.min.js"><\/script>'); }</script>
+<style>
+:root{--red:#C0392B;--green:#1B7A3F;--purple:#6A3D9A;--blue:#1F4FBF;
+  --orange:#D68910;--ink:#1c1e21;--muted:#8a8f98;--bg:#f6f7f9;--card:#fff;--line:#e8eaee}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+#app{max-width:760px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:16px 2px 10px;flex-wrap:wrap}
+.h-title{font-size:19px;font-weight:700}
+.h-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.h-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.btn-back{font-size:12px;color:var(--ink);text-decoration:none;border:1px solid var(--line);
+  background:var(--card);border-radius:10px;padding:5px 10px;white-space:nowrap}
+.btn-back:active{background:#eef0f3}
+.badge{display:inline-block;border-radius:999px;padding:4px 12px;color:#fff;
+  font-size:12.5px;font-weight:600;white-space:nowrap;margin-top:4px;background:#1F4FBF}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.v-short{font-size:16px;font-weight:700;margin-bottom:4px}
+.v-text{font-size:13.4px;color:#3d4046}
+.kv{margin-top:10px}
+.kv li{list-style:none;font-size:13px;color:#4a4e55;padding:3px 0 3px 14px;position:relative}
+.kv li::before{content:"·";position:absolute;left:2px;font-weight:700}
+.kv li b{color:#222}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.stat .k{font-size:11.5px;color:var(--muted)}
+.stat .v{font-size:19px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums}
+.stat .s{font-size:11.5px;color:var(--muted);margin-top:2px}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 8px 8px;margin-bottom:14px}
+.chart-card h3{font-size:14.5px;font-weight:600;padding:0 8px 2px}
+.chart-card .c-sub{font-size:12px;color:var(--muted);padding:0 8px 4px;line-height:1.55}
+.chart{width:100%;height:310px}
+.chart-note{font-size:11.8px;color:var(--muted);padding:4px 8px 6px;line-height:1.7}
+.rank-card h3{font-size:14.5px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rank-card .tabs{display:inline-flex;gap:6px}
+.rank-card .tabs button{font:inherit;font-size:11.5px;font-weight:600;color:var(--muted);
+  background:#f2f4f7;border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer}
+.rank-card .tabs button.on{color:#fff;background:#1F4FBF;border-color:#1F4FBF}
+.rank-card .c-sub{font-size:12px;color:var(--muted);line-height:1.55;margin:2px 0 8px}
+table.rank{width:100%;border-collapse:collapse;table-layout:fixed}
+table.rank th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:center;
+  padding:2px 2px 6px;border-bottom:1px solid var(--line)}
+table.rank td{padding:6px 3px;border-bottom:1px dashed #eef1f5;text-align:center;vertical-align:middle}
+table.rank tr:last-child td{border-bottom:none}
+table.rank td.rk{font-size:12px;color:var(--muted);font-weight:600}
+table.rank .rn{font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+table.rank .rp{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.35;margin-top:1px}
+.up{color:var(--red)}
+.dn{color:var(--green)}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:4px 0 26px;line-height:1.8}
+@media (min-width:600px){ .chart{height:360px} }
+@media (max-width:520px){
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .chart-card{padding:12px 4px 6px}
+  .chart{height:280px}
+  .h-title{font-size:17px}
+  .badge{font-size:11.5px;padding:3px 10px}
+  .card{padding:12px 12px}
+  table.rank .rn{font-size:12px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title">市场宽度与资金温度</div>
+      <div class="h-sub">量能 · 杠杆 · 结构强弱 · 行业涨幅榜 ｜ 截至 <span data-ui="ASOF"></span></div>
+    </div>
+    <div class="h-right">
+      <span class="badge" data-ui="BADGE"></span>
+      <a class="btn-back" href="index.html">← 总览</a>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="v-short"><span data-ui="SHORT"></span></div>
+    <div class="v-text"><span data-ui="VERDICT"></span></div>
+    <ul class="kv" data-ui-html="KV"></ul>
+  </div>
+
+  <div class="stat-grid" data-ui-html="STATS"></div>
+
+  <div class="chart-card">
+    <h3>① 量能：全A日成交额（亿元）＋ 20日均 ＋ 换手率（右轴）</h3>
+    <div class="c-sub">中证全指 000985 每日成交额（沪深全市场口径）；换手率 = 成交额 ÷ 流通市值（东财两融口径，2010 起）；近 500 个交易日</div>
+    <div id="ch-tv" class="chart"></div>
+    <div class="chart-note">最新 <span data-ui="TV_LAST"></span> 亿（20日均 <span data-ui="TV_MA20"></span> 亿），250日分位 <span data-ui="TV_PCT250"></span>%；换手率 <span data-ui="TO"></span>（250日分位 <span data-ui="TO_PCT250"></span>；2010年以来 <span data-ui="TO_PCT"></span> 分位）。</div>
+  </div>
+
+  <div class="chart-card">
+    <h3>② 杠杆：两融余额（万亿）＋ 融资买入额占成交比（%）</h3>
+    <div class="c-sub">两融余额 = 融资余额 + 融券余额（左轴）；融资买入额 ÷ 全A成交额（右轴）；近 500 个交易日</div>
+    <div id="ch-mg" class="chart"></div>
+    <div class="chart-note">两融余额 <span data-ui="MG_BAL"></span> 亿（占流通市值 <span data-ui="MG_RATIO"></span>，2010 年以来 <span data-ui="MG_RATIO_PCT"></span> 分位）；20日 <span data-ui="MG_CHG20"></span>、60日 <span data-ui="MG_CHG60"></span>。</div>
+  </div>
+
+  <div class="chart-card">
+    <h3>③ 结构强弱：小盘/大盘 · 成长/价值 · 红利/成长（起点=100）</h3>
+    <div class="c-sub">中证2000÷沪深300（蓝）；300成长÷300价值（橙）；中证红利÷300成长（绿）；全部中证官网指数（数据自 2014 年），图示近 500 个交易日，以窗口首日=100；截至 <span data-ui="ST_ASOF"></span></div>
+    <div id="ch-st" class="chart"></div>
+    <div class="chart-note"><span data-ui="ST_NOTE"></span></div>
+  </div>
+
+  <div class="card rank-card">
+    <h3>④ 行业涨幅榜 <span class="tabs"><button type="button" class="on" data-tab="3">申万三级 <span data-ui="RANK_N"></span></button><button type="button" data-tab="2">申万二级 <span data-ui="RANK2_N"></span></button></span></h3>
+    <div class="c-sub">区间涨跌幅 = 区间末收盘 ÷ N 个交易日前收盘 − 1；申万宏源行业指数，截至 <span data-ui="RANK_ASOF"></span>；红涨绿跌。三级更细（如「机床工具」「机器人」），二级更接近行情软件的行业板块视角</div>
+    <div class="rank-pane" id="rank-3" data-ui-html="RANK_TABLE"></div>
+    <div class="rank-pane" id="rank-2" style="display:none" data-ui-html="RANK2_TABLE"></div>
+  </div>
+
+  <div class="chart-card">
+    <h3>⑤ 长周期：<span data-ui="M_TITLE"></span>（月K + 年线/五年线）</h3>
+    <div class="c-sub">替代同花顺「平均股价 830000」（无公开接口）：中证全指 000985 月线，红涨绿跌；MA12（橙）= 年线，MA60（紫）= 五年线</div>
+    <div id="ch-m" class="chart"></div>
+    <div class="chart-note"><span data-ui="M_NOTE"></span></div>
+  </div>
+
+  <footer>
+    数据：中证指数官网（000985 / 000300 / 932000 / 000918 / 000919 / 000922）· 申万宏源（三级 <span data-ui="RANK_N"></span> 个 / 二级 <span data-ui="RANK2_N"></span> 个）<br>
+    东方财富数据中心（两融 RPTA_RZRQ_LSHJ）｜ 本面板只描述市场状态，不构成投资建议<br>
+    生成 <span data-ui="GENERATED"></span>
+  </footer>
+</div>
+
+<!--SNAPSHOT_DATA-->
+<script>
+(function(){
+  var S = window.INLINE_SNAPSHOT;
+  if (!S) return;
+  var U = S.ui || {};
+  document.querySelectorAll("[data-ui]").forEach(function(el){
+    var k = el.getAttribute("data-ui"); if (U[k] != null) el.innerHTML = U[k];
+  });
+  document.querySelectorAll("[data-ui-html]").forEach(function(el){
+    var k = el.getAttribute("data-ui-html"); if (U[k] != null) el.innerHTML = U[k];
+  });
+  var charts = [];
+  if (typeof echarts === "undefined") {
+    document.querySelectorAll(".chart").forEach(function(el){
+      el.innerHTML = '<div style="padding:40px 0;text-align:center;color:#8a8f98;font-size:13px">图表库加载失败（CDN 不可用）</div>';
+    });
+    return;
+  }
+  var RED="#C0392B", GREEN="#1B7A3F", ORANGE="#D68910", PURPLE="#6A3D9A", BLUE="#1F4FBF";
+  function n0(v){ return v==null ? "—" : Number(v).toLocaleString("en-US",{maximumFractionDigits:0}); }
+  function init(id, opt){
+    var el = document.getElementById(id);
+    if (!el) return null;
+    var ch = echarts.init(el, null, {renderer:"canvas"});
+    ch.setOption(opt, true);
+    charts.push(ch);
+    return el;
+  }
+  window.addEventListener("resize", function(){ charts.forEach(function(c){ c.resize(); }); });
+
+  // 按年份切换给 x 轴刻度（返回 true 的索引才显示标签）
+  function yInterval(dates){
+    var m = {};
+    for (var i=1;i<dates.length;i++){
+      if (dates[i-1].slice(0,4) !== dates[i].slice(0,4)) m[i]=1;
+    }
+    return function(i){ return !!m[i]; };
+  }
+  function xAxisCat(dates, extra){
+    var ax = {
+      type:"category", data:dates, boundaryGap:false,
+      axisLine:{lineStyle:{color:"#dfe3e8"}}, axisTick:{show:false},
+      axisLabel:{fontSize:10, color:"#8a97a5", interval:yInterval(dates),
+        formatter:function(v){ return v.slice(0,4); }}
+    };
+    if (extra) for (var k in extra) ax[k]=extra[k];
+    return ax;
+  }
+  function yAxisNum(extra){
+    var ax = {
+      type:"value", splitLine:{lineStyle:{color:"#eef1f5"}},
+      axisLabel:{fontSize:10, color:"#8a97a5"}
+    };
+    if (extra) for (var k in extra) ax[k]=extra[k];
+    return ax;
+  }
+  var GRID = {left:46, right:16, top:28, bottom:26};
+  var GRID2 = {left:46, right:46, top:28, bottom:26};
+
+  // ① 成交额 + 换手率
+  (function(){
+    var T = S.tv;
+    init("ch-tv", {
+      animation:false,
+      tooltip:{trigger:"axis", confine:true, formatter:function(ps){
+        if (!ps || !ps.length) return "";
+        var out = '<div style="font-size:12px;font-weight:600">'+ps[0].axisValue+'</div>';
+        ps.forEach(function(p){
+          if (p.value==null) return;
+          var t = p.seriesName==="换手率" ? Number(p.value).toFixed(2)+"%"
+                : n0(p.value)+" 亿";
+          out += '<div style="color:#8a8f98">'+p.seriesName+'：<b style="color:#222">'+t+'</b></div>';
+        });
+        return out;
+      }},
+      legend:{top:0, left:"center", itemWidth:14, itemHeight:8, textStyle:{fontSize:11,color:"#5b6470"}},
+      grid:{left:46, right:44, top:30, bottom:26},
+      xAxis:xAxisCat(T.dates, {boundaryGap:true}),
+      yAxis:[
+        yAxisNum({name:"亿元", scale:true, nameTextStyle:{fontSize:10,color:"#8a97a5"},
+          axisLabel:{fontSize:10,color:"#8a97a5",formatter:function(v){ return n0(v); }}}),
+        yAxisNum({name:"%", scale:true, nameTextStyle:{fontSize:10,color:"#8a97a5"}, splitLine:{show:false},
+          axisLabel:{fontSize:10,color:"#8a97a5",formatter:function(v){ return Number(v).toFixed(1); }}})
+      ],
+      series:[
+        {name:"全A成交额", type:"bar", data:T.values, barWidth:"62%", itemStyle:{color:"#9db8d6"}},
+        {name:"20日均", type:"line", data:T.ma20, showSymbol:false, smooth:false,
+         lineStyle:{width:1.8, color:ORANGE}, itemStyle:{color:ORANGE}},
+        {name:"换手率", type:"line", data:T.turn, showSymbol:false, smooth:false, yAxisIndex:1,
+         lineStyle:{width:1.6, color:PURPLE}, itemStyle:{color:PURPLE}}
+      ]
+    });
+  })();
+
+  // ② 两融
+  (function(){
+    var G = S.mg;
+    init("ch-mg", {
+      animation:false,
+      tooltip:{trigger:"axis", confine:true, formatter:function(ps){
+        if (!ps || !ps.length) return "";
+        var out = '<div style="font-size:12px;font-weight:600">'+ps[0].axisValue+'</div>';
+        ps.forEach(function(p){
+          if (p.value==null) return;
+          var txt = p.seriesName==="两融余额" ? Number(p.value).toFixed(2)+" 万亿"
+                  : Number(p.value).toFixed(2)+"%";
+          out += '<div style="color:#8a8f98">'+p.seriesName+'：<b style="color:#222">'+txt+'</b></div>';
+        });
+        return out;
+      }},
+      legend:{top:0, left:"center", itemWidth:14, itemHeight:8, textStyle:{fontSize:11,color:"#5b6470"}},
+      grid:GRID2,
+      xAxis:xAxisCat(G.dates),
+      yAxis:[
+        yAxisNum({name:"万亿", scale:true, nameTextStyle:{fontSize:10,color:"#8a97a5"},
+          axisLabel:{fontSize:10,color:"#8a97a5",formatter:function(v){ return Number(v).toFixed(2); }}}),
+        yAxisNum({name:"%", scale:true, nameTextStyle:{fontSize:10,color:"#8a97a5"}, splitLine:{show:false},
+          axisLabel:{fontSize:10,color:"#8a97a5",formatter:function(v){ return Number(v).toFixed(0); }}})
+      ],
+      series:[
+        {name:"两融余额", type:"line", data:G.bal, showSymbol:false, yAxisIndex:0,
+         lineStyle:{width:1.8, color:BLUE}, itemStyle:{color:BLUE},
+         areaStyle:{color:"rgba(31,79,191,0.06)"}},
+        {name:"融资买入占成交", type:"line", data:G.buy, showSymbol:false, yAxisIndex:1,
+         lineStyle:{width:1.5, color:ORANGE}, itemStyle:{color:ORANGE}}
+      ]
+    });
+  })();
+
+  // ③ 结构强弱
+  (function(){
+    var T = S.st;
+    init("ch-st", {
+      animation:false,
+      tooltip:{trigger:"axis", confine:true,
+        valueFormatter:function(v){ return v==null ? "—" : Number(v).toFixed(1); }},
+      legend:{top:0, left:"center", itemWidth:14, itemHeight:8, textStyle:{fontSize:11,color:"#5b6470"}},
+      grid:{left:40, right:14, top:30, bottom:26},
+      xAxis:xAxisCat(T.dates),
+      yAxis:yAxisNum({scale:true,
+        axisLabel:{fontSize:10, color:"#8a97a5", formatter:function(v){ return Number(v).toFixed(0); }}}),
+      series:[
+        {name:"小盘/大盘", type:"line", data:T.s1, showSymbol:false,
+         lineStyle:{width:1.6, color:BLUE}, itemStyle:{color:BLUE}},
+        {name:"成长/价值", type:"line", data:T.s2, showSymbol:false,
+         lineStyle:{width:1.6, color:ORANGE}, itemStyle:{color:ORANGE}},
+        {name:"红利/成长", type:"line", data:T.s3, showSymbol:false,
+         lineStyle:{width:1.8, color:GREEN}, itemStyle:{color:GREEN}}
+      ]
+    });
+  })();
+
+  // 行业榜：三级 / 二级切换
+  document.querySelectorAll(".rank-card .tabs button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var lv = btn.getAttribute("data-tab");
+      document.querySelectorAll(".rank-card .tabs button").forEach(function(b){ b.classList.toggle("on", b === btn); });
+      document.querySelectorAll(".rank-pane").forEach(function(p){ p.style.display = (p.id === "rank-" + lv) ? "" : "none"; });
+    });
+  });
+
+  // ④ 月K（中证全指）
+  (function(){
+    var M = S.month;
+    var el = document.getElementById("ch-m");
+    var narrow = el && el.clientWidth < 560;
+    function yrStep(){
+      var step = narrow ? 4 : 2;
+      return function(i, v){
+        return /-01$/.test(v) && (parseInt(v.slice(0,4), 10) % step === 0);
+      };
+    }
+    function candleTip(params){
+      if (!params || !params.length) return "";
+      var out = '<div style="font-size:12px;font-weight:600;margin-bottom:2px">' + params[0].axisValue + '</div>';
+      var rows = [];
+      params.forEach(function(p){
+        if (p.seriesType === "candlestick") {
+          var a = (p.data && p.data.length >= 4) ? p.data.slice(-4) : (p.value || []).slice(-4);
+          rows.push(["开", n0(a[0])]); rows.push(["收", n0(a[1])]);
+          rows.push(["低", n0(a[2])]); rows.push(["高", n0(a[3])]);
+        } else if (p.seriesType === "line" && p.value != null) {
+          rows.push([p.seriesName, Number(p.value).toFixed(0)]);
+        }
+      });
+      if (!rows.length) return out;
+      out += '<table style="border-collapse:collapse">';
+      rows.forEach(function(r){
+        out += '<tr><td style="padding:1px 10px 1px 0;color:#8a8f98">' + r[0] + '</td>' +
+               '<td style="text-align:right;font-weight:600">' + r[1] + '</td></tr>';
+      });
+      return out + '</table>';
+    }
+    function annPoints(ann){
+      return (ann || []).map(function(a){
+        return {
+          coord:[a.date, a.value], value:a.text,
+          symbol:"circle", symbolSize:6,
+          itemStyle:{color:"#fff", borderColor:"#5b6470", borderWidth:1.2},
+          label:{show:true, position:(a.pos==="bottom"||a.pos==="left")?a.pos:"top",
+                 formatter:a.text, fontSize:10, color:"#5b6470", fontWeight:600}
+        };
+      });
+    }
+    var ann = narrow ? M.ann.filter(function(a){ return a.date !== "2021-12"; }) : M.ann;
+    init("ch-m", {
+      animation:false,
+      tooltip:{trigger:"axis", axisPointer:{type:"cross"}, formatter:candleTip, confine:true},
+      grid:{left:46, right:12, top:26, bottom:28},
+      xAxis:{type:"category", data:M.dates, boundaryGap:true,
+        axisLine:{lineStyle:{color:"#dfe3e8"}}, axisTick:{show:false},
+        axisLabel:{fontSize:10, color:"#8a97a5", interval:yrStep(),
+          formatter:function(v){ return v.slice(0,4); }}},
+      yAxis:{scale:true, splitLine:{lineStyle:{color:"#eef1f5"}},
+        axisLabel:{fontSize:10, color:"#8a97a5", formatter:function(v){ return n0(v); }}},
+      series:[
+        {name:"月K", type:"candlestick", data:M.bars,
+         itemStyle:{color:RED, color0:GREEN, borderColor:RED, borderColor0:GREEN},
+         markPoint:{data:annPoints(ann), silent:true}},
+        {name:"MA12", type:"line", data:M.ma12, showSymbol:false, smooth:false,
+         lineStyle:{width:1.7, color:ORANGE}, itemStyle:{color:ORANGE}},
+        {name:"MA60", type:"line", data:M.ma60, showSymbol:false, smooth:false,
+         lineStyle:{width:1.7, color:PURPLE}, itemStyle:{color:PURPLE}}
+      ]
+    });
+  })();
+})();
+</script>
+</body>
+</html>

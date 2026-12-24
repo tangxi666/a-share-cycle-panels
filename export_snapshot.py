@@ -29,7 +29,7 @@ DATA_DIR = os.path.join(WEB_DIR, "data")
 MARKER = "<!--SNAPSHOT_DATA-->"
 
 # 导出顺序（未列出的按字母序排在后面）
-PANEL_ORDER = ["cyb", "hs300", "chem", "nonferrous", "semi", "paper", "baijiu",
+PANEL_ORDER = ["market", "cyb", "hs300", "chem", "nonferrous", "semi", "paper", "baijiu",
                "shipping", "aluminum", "dividend", "macro", "usdust"]
 
 # 宏观主题两个面板（国内宏观经济 / 美元美债走势）数据更新不频繁：
