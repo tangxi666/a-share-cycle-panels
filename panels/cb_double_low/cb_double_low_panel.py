@@ -213,7 +213,7 @@ def load_panel(offline=False, wait_seconds=None):
     """联网：刷新列表+行情+估值→建面板；offline=True：直接读 cache/panel.json。
 
     数据就绪保护（16:00 定时任务）：若当天是交易日但东财估值表尚未落全（>1% 的当日有成交转债
-    缺当日行），先等待重试（CB_WAIT_SECONDS，默认 0；GitHub Actions 设为 900 秒）；
+    缺当日行），先等待重试（CB_WAIT_SECONDS；本地默认 0，GitHub Actions 默认 900 秒）；
     仍不齐则回退用上一交易日生成快照（stats.fallback_from 记录），不把缺溢价的当日当可交易日。
     """
     path = os.path.join(CACHE, "panel.json")
@@ -223,7 +223,12 @@ def load_panel(offline=False, wait_seconds=None):
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     if wait_seconds is None:
-        wait_seconds = int(os.environ.get("CB_WAIT_SECONDS", "0") or 0)
+        raw = os.environ.get("CB_WAIT_SECONDS")
+        if raw not in (None, ""):
+            wait_seconds = int(raw)
+        else:
+            # GitHub Actions 定时任务默认等 15 分钟（本地默认不等待；可用 CB_WAIT_SECONDS 覆盖）
+            wait_seconds = 900 if os.environ.get("GITHUB_ACTIONS") == "true" else 0
     today_s = D.cn_today().isoformat()
     cal = set(D.fetch_calendars(refresh=True))
     trading_today = today_s in cal
