@@ -21,6 +21,7 @@
 | 宏观 | 国内宏观经济 | `panels/macro/` | 宏观指标 | double / policy / val / none / na（政策底 × 估值底是否共振） |
 | 宏观 | 美元美债走势 | `panels/usdust/` | 美元指数/美债/中债 10Y | 走势展示（美元指数月线 + 美债/中债 10Y 日线 + 中美利差） |
 | 策略 | ETF动量策略 | `panels/etf_momentum/` | 159915 / 159589 / 159934（ETF） | 回测跟踪（三选一 20 日动量轮动，每日收盘调仓，永不空仓；无档位徽章） |
+| 策略 | 可转债双低 · V2 精简 | `panels/cb_double_low/` | 沪深上市可转债（.NQ 除外） | 回测跟踪（公告口径退出 + 估值温度降仓 + 30 只等权，每周最后交易日收盘调仓；无档位徽章） |
 
 访问入口：`web/index.html` 是 **总览页**（大盘 / 宽基 / 周期 / 红利 / 宏观 / 策略 六个主题 → 按钮跳转各面板页面）。
 
@@ -84,11 +85,17 @@ a-share-cycle-panels/
 │   │   ├── usd_ust_chart.py        #     计算脚本（修复版：标注坐标/动态年份/缓存回退/分页完整性）
 │   │   ├── adapter.py
 │   │   └── template.html
-│   └── etf_momentum/               #   策略 · ETF动量策略（三只 ETF 20 日动量轮动回测）
-│       ├── etf_momentum_panel.py   #     计算脚本（腾讯日K + 天天基金分红 → 自建前复权 → 逐日回测）
-│       ├── excel_out.py            #     滚动 Excel 渲染（总览 / 各年份 / 交易记录 / 规则说明）
-│       ├── adapter.py              #     build() → 快照 JSON
-│       └── template.html           #     H5 模板（资金曲线 + 年度对比 + 年份页签 + 交易记录 + 规则）
+│   ├── etf_momentum/               #   策略 · ETF动量策略（三只 ETF 20 日动量轮动回测）
+│   │   ├── etf_momentum_panel.py   #     计算脚本（腾讯日K + 天天基金分红 → 自建前复权 → 逐日回测）
+│   │   ├── excel_out.py            #     滚动 Excel 渲染（总览 / 各年份 / 交易记录 / 规则说明）
+│   │   ├── adapter.py              #     build() → 快照 JSON
+│   │   └── template.html           #     H5 模板（资金曲线 + 年度对比 + 年份页签 + 交易记录 + 规则）
+│   └── cb_double_low/              #   策略 · 可转债双低 V2 精简（公告口径退出 + 温度降仓 + 30 只）
+│       ├── cb_data.py              #     数据层（腾讯日K + 东财估值/列表 + 中证官网 000832 + 深交所日历 + 缓存）
+│       ├── cb_double_low_panel.py  #     回测引擎（公告口径退出 / 最后交易日推算 / 周五调仓 / 汇总）
+│       ├── panel_v2.py             #     V2 精简/严格/原版对比 + 11 项一致性自检 + 温度规则 + 快照组装
+│       ├── adapter.py              #     make_snapshot() → 快照 JSON
+│       └── template.html           #     H5 模板（温度图 + 资金曲线 + 持仓/推演/排名/对照 + 年份/交易/规则页签）
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
 ├── web/                           # 部署目录（EdgeOne 输出目录 = web）
 │   ├── index.html                 #   总览页（手写静态：大盘/宽基/周期/红利/宏观/策略主题 + 按钮）
@@ -106,6 +113,7 @@ a-share-cycle-panels/
 │   ├── macro.html                 #   ★ 生成：国内宏观经济自包含面板页（内联快照）
 │   ├── usdust.html                #   ★ 生成：美元美债走势自包含面板页（内联快照）
 │   ├── etf_momentum.html          #   ★ 生成：ETF动量策略自包含面板页（内联快照）
+│   ├── cb_double_low.html         #   ★ 生成：可转债双低 V2 精简自包含面板页（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── market.json
 │       ├── cyb.json
@@ -120,7 +128,8 @@ a-share-cycle-panels/
 │       ├── dividend.json
 │       ├── macro.json
 │       ├── usdust.json
-│       └── etf_momentum.json
+│       ├── etf_momentum.json
+│       └── cb_double_low.json
 ├── edge-functions/api/cron-dispatch.js  # EdgeOne 边缘函数：定时调 GitHub workflow_dispatch（token 读环境变量 GITHUB_PAT）
 ├── edgeone.json                   # 输出目录 web + schedules 定时任务（工作日 16:00 Asia/Shanghai 触发 /api/cron-dispatch）
 ├── tools/build_dividend_inputs.py # 重建红利面板两个静态输入（分红明细 / 估值月度表）
@@ -153,6 +162,7 @@ python panels/dividend/dividend_515180.py
 python panels/macro/macro_panel.py
 python panels/usdust/usd_ust_chart.py
 python panels/etf_momentum/etf_momentum_panel.py   # 另生成 out/ 下滚动 Excel（需 openpyxl）；web 页走 export_snapshot.py
+python panels/cb_double_low/panel_v2.py            # 可转债双低：刷新数据 + 回测 + 11 项自检 + 打印摘要（--offline 只用缓存）
 # 更新红利面板静态输入（分红/估值）：python tools/build_dividend_inputs.py
 ```
 
@@ -382,6 +392,29 @@ python panels/etf_momentum/etf_momentum_panel.py   # 另生成 out/ 下滚动 Ex
   64 笔交易一致；4 位复权与全精度价格的 20 日信号 480 天无一翻转。
   更新节奏：与其他日频面板一致，每个交易日 16:00 更新（非周末）；行情/分红页缓存落在 `panels/etf_momentum/cache/`
   （本地可 `--offline` 离线复算），Actions 每次直接联网抓取，抓取失败会报错并由 workflow 30 秒后整体重试一次。
+- **策略面板 · 可转债双低 · V2 精简（`panels/cb_double_low/`，策略主题）**：沪深交易所上市可转债（剔除北交所
+  `.NQ`、2019 前退市、未上市），调仓日筛选：当日有真实成交、上市满 10 个交易日、收盘价 < 130 元、
+  发行规模 ≥ 2 亿元、剔除公告口径退出窗口内的券；打分 = 双低值（收盘价 + 转股溢价率百分点），取最低
+  30 只等权。**估值温度降仓**：全市场有价转债每日中位价 ≥130 且 <110 元占比 <5% → 25% 仓；仅一项 → 50%；
+  否则 100% 仓（调仓日按目标仓位分配每只目标市值，整手 10 张、双边万 1 佣金、利息税后入账）。
+  **公告口径退出（无未来函数）**：到期(原因5)按最后交易日前 10 个交易日剔除；强赎(原因4)自公告日起按
+  10 日窗口剔除；其他/未知沿用 10 日窗口；最后交易日当天不买、持仓收盘强退（停牌按上一价）。
+  **每周最后一个交易日收盘调仓**（2019-01-02 建仓；周中/年末是否走完按交易所日历判定，不按 weekday 猜）。
+  数据源：腾讯不复权日K（只取真实成交日，替代新浪日线——新浪停牌占位行 volume=0 会混淆成交日）+
+  东方财富可转债历史估值 RPTA_WEB_KZZ_LS（转股价值/溢价率）/ 列表 RPT_BOND_CB_LIST（规模/利率/付息/退出原因/
+  公告日/执行日）+ 中证指数官网 000832（腾讯指数缺 2023-11-02，用官网补齐；逐日 0 差异）+ 深交所交易日历
+  （缺月以 2026/2027 休市安排表兜底）。缓存：`panels/cb_double_low/cache/`（列表/估值/日K/指数/日历/panel.json）。
+  复核与修复：① 腾讯收盘 vs 东财 FCLOSE 逐日交叉核对 0 差异（733,590 条券日）；② 缺转股价值/溢价率 22 条
+  （当日不可买）；③ 僵尸持仓/退出日程改为按公告与执行日推算最后交易日，原因 7（停牌承继，如 113681）不误判结束；
+  ④ 16:00 数据就绪保护：当日有成交转债中东财估值缺失 >1% 时先等待重试（`CB_WAIT_SECONDS`，Actions 设 900 秒），
+  仍不齐回退上一交易日生成快照；⑤ 生成前 11 项一致性自检（现金非负、无僵尸持仓、盈亏恒等、仓位档位、
+  公告口径无违规买入、月度复利 == 年度收益、权重 + 现金 = 100%、数据质量、估值覆盖 ≥98% 等），任一失败报错不出快照。
+  验证：截至 2026-12-25，V2 精简期末 428,444.26 元（累计 +328.44%、年化 20.66%、最大回撤 −14.09%、
+  2026 年内 −4.61%、现金 17,697.94 元）；原版同期 388,022.60 元（年化 19.12%、最大回撤 −21.70%、2026 −17.98%）。
+  页面 = 当前温度/目标仓位 + 估值温度图 + 资金曲线与回撤（精简/原版/中证转债/等权转债）+ 最新持仓与调仓明细 +
+  下期调仓推演 + 双低排名 Top 40 + 效果对照 + 年度对比 + 年份页签（逐日明细）+ 交易记录 + 规则/自检/局限说明。
+  更新节奏：每个交易日 16:00 更新（非周末，与其他日频面板同一次 Actions）；Actions cache 新增
+  `panels/cb_double_low/cache`，首次空缓存全量抓取约 2,000 请求 / ~70 秒，之后每日增量秒级。
 - 快照很小（~25 KB/面板），手机流量可忽略；页面自带 localStorage 离线兜底（仅 cyb 页保留 fetch 兜底）。
 - 每个面板的判定逻辑全部在各自 `<id>_panel.py` 的 `judge()` 内，快照里的 `verdict` 原样透传，
   页面端**不做任何指标计算**（仅按阈值展示文案，与面板表格口径逐条一致）。

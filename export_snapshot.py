@@ -30,7 +30,8 @@ MARKER = "<!--SNAPSHOT_DATA-->"
 
 # 导出顺序（未列出的按字母序排在后面）
 PANEL_ORDER = ["market", "cyb", "hs300", "chem", "nonferrous", "semi", "paper", "baijiu",
-               "shipping", "aluminum", "dividend", "macro", "usdust", "etf_momentum"]
+               "shipping", "aluminum", "dividend", "macro", "usdust", "etf_momentum",
+               "cb_double_low"]
 
 # 宏观主题两个面板（国内宏观经济 / 美元美债走势）数据更新不频繁：
 # 在 GitHub Actions 中仅周五（北京时间）导出，其余交易日跳过并保留上次快照。
