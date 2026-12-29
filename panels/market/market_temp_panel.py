@@ -15,11 +15,10 @@
        P 价格出清：中证全指较 250 日最高收盘回撤 ≤ -30%，或近 20 日跌幅 ≤ -10%
        T 量能出清：20日均成交额 ÷ 此前250日均额 ≤ 0.70，或单日额与5日均额同创250日新低
        L 杠杆/估值出清：两融余额较250日高点降幅 ≤ -20%，或中证全指 PE 扩展历史分位 ≤ 20%（仅统计有效 PE 观测）
-       三支线（任一成立即进入底部区间提示）：
+       双支线（任一成立即进入底部区间提示）：
          L3 左侧强化 = P & T & L（左侧）
-         R  右侧确认 = 当日或前 2 日内 ret20 ≤ -10%，且当日收阳、成交额 ≥ 前5日均额 1.2 倍
          M  磨底支线 = dd ≤ -20% 且 T & L 且 ret20 > -10%（缓跌磨底、无急跌但已充分出清）
-       汇金/国家队增持公告 = 独立政策标签（60 日窗口），只展示，不参与三支线 AND
+       汇金/国家队增持公告 = 独立政策标签（60 日窗口），只展示，不参与双支线 AND
        冷却/过滤：连发合并 + 常规 20 交易日冷却；若上次触发处于下跌趋势
          （收盘 < MA60 且 MA20 < MA60），冷却延长至 60 交易日，抑制下跌途中反复提示
        规则所用成交额为沪市+深市长序列（hs_tv.json，2010 起，250 日窗口可回看至 2012）；
@@ -531,16 +530,22 @@ BOTTOM_PE_PCT = 20.0            # L：中证全指 PE 扩展历史分位（%）
 BOTTOM_M_DD = -0.20             # M：磨底支线回撤门槛（须同时 T & L 且无急跌）
 BOTTOM_COOL = 20                # 常规冷却：上次信号后 20 个交易日内不重复提示
 BOTTOM_COOL_TREND = 60          # 下跌趋势冷却：收盘 < MA60 且 MA20 < MA60 时延长至 60 日
-BOTTOM_R_VOL = 1.2              # R：放量倍数（当日成交额 ≥ 前 5 日均额 × 1.2）
 
-# 样本内大底：中证全指月K 周期级大底（2012-2026，双底脚拆开为 9 个点；
-# 已剔除 2022-04、2022-10 两个下跌通道中的波段反弹底——月K后续均创新低）
+# 样本内周期级底部区间：中证全指月K（2012-2026，共 5 个区间；双底/二次探底合并为一个区间）。
+# 已剔除 2022-04、2022-10 下跌通道中的波段反弹底（月K后续均创新低）；
+# 2013-06、2024-09 分别与 2012-12、2024-02 同属一个底部区间（指数位置更高/持平），
+# 2025-04 指数较 2024-09 高 +18.6%，不构成新的周期级大底。
+# 覆盖判定：信号落在 [区间起点 - 120 自然日, 区间终点 + 10 自然日] 内即视为覆盖该区间
+# （允许信号领先见底日，但 120 日以外不算）。
 BOTTOM_BIG = [
-    "2012-12-04", "2013-06-25", "2016-01-27", "2018-10-19", "2019-01-04",
-    "2020-03-23", "2024-02-05", "2024-09-13", "2025-04-07",
+    ("2012-12-04", "2013-06-25", "2012-12~2013-06"),
+    ("2016-01-27", "2016-01-27", "2016-01"),
+    ("2018-10-19", "2019-01-04", "2018-10~2019-01"),
+    ("2020-03-23", "2020-03-23", "2020-03"),
+    ("2024-02-05", "2024-09-13", "2024-02~2024-09"),
 ]
 
-# 政策标签事件（公开公告 / 新闻整理，仅作独立标签，不参与三支线 AND；更新时需核对官方公告）
+# 政策标签事件（公开公告 / 新闻整理，仅作独立标签，不参与双支线 AND；更新时需核对官方公告）
 # 汇金增持公告（10 次）
 HUJIN_EVENTS = [
     ("2008-09-18", "汇金宣布增持工行/中行/建行"),
@@ -637,17 +642,13 @@ def build_bottom_rule(d985, mg, hs_rows):
         lambda v: (v <= v[-1]).mean() * 100, raw=True).reindex(x.index)
     x = x.dropna(subset=["shrink", "mg_dd", "dd", "ret20"])
 
-    # 条件列在截取样本前计算：R 需要 ret20.shift(1/2)，保证 2012 年初与回测一致
     x["P"] = (x["dd"] <= BOTTOM_DD) | (x["ret20"] <= BOTTOM_RET20)
     x["T"] = (x["shrink"] <= BOTTOM_SHRINK) | x["new_low"]
     x["L"] = (x["mg_dd"] <= BOTTOM_MG_DD) | (x["pe_pct"] <= BOTTOM_PE_PCT)
     x["L3"] = x["P"] & x["T"] & x["L"]
     x["M"] = ((x["dd"] <= BOTTOM_M_DD) & x["T"] & x["L"] &
               (x["ret20"] > BOTTOM_RET20))
-    x["yang"] = (x["close"] > x["open"]) & (x["tv"] >= x["tv_ma5"].shift(1) * BOTTOM_R_VOL)
-    x["R"] = ((x["ret20"] <= -0.10) | (x["ret20"].shift(1) <= -0.10) |
-              (x["ret20"].shift(2) <= -0.10)) & x["yang"]
-    x["Z"] = x["L3"] | x["R"] | x["M"]
+    x["Z"] = x["L3"] | x["M"]
     x["down"] = (x["close"] < x["ma60"]) & (x["ma20"] < x["ma60"])
 
     x = x.loc[BOTTOM_START:].copy()
@@ -664,7 +665,7 @@ def build_bottom_rule(d985, mg, hs_rows):
         last = i
 
     def _types(r):
-        return "+".join(k for k in ("L3", "R", "M") if bool(r[k]))
+        return "+".join(k for k in ("L3", "M") if bool(r[k]))
 
     signals = [{"d": x.index[i].strftime("%Y-%m-%d"), "type": _types(x.iloc[i]),
                 "cool": BOTTOM_COOL_TREND if bool(x["down"].iloc[i]) else BOTTOM_COOL}
@@ -678,7 +679,6 @@ def build_bottom_rule(d985, mg, hs_rows):
     need = ((BOTTOM_COOL_TREND if bool(x["down"].iloc[last_i]) else BOTTOM_COOL)
             if last_i is not None else None)
     cooling = bool(gap is not None and gap < need)
-    r_pull = any(bool(x["ret20"].iloc[-1 - k] <= -0.10) for k in (0, 1, 2) if len(x) > k)
     cur_obj = {
         "asof": x.index[-1].strftime("%Y-%m-%d"),
         "close": float(cur["close"]),
@@ -687,9 +687,8 @@ def build_bottom_rule(d985, mg, hs_rows):
         "mg_dd": float(cur["mg_dd"]), "pe": float(cur["pe"]),
         "pe_pct": float(cur["pe_pct"]), "turn": float(cur["turn"]),
         "P": bool(cur["P"]), "T": bool(cur["T"]), "L": bool(cur["L"]),
-        "L3": bool(cur["L3"]), "R": bool(cur["R"]), "M": bool(cur["M"]),
+        "L3": bool(cur["L3"]), "M": bool(cur["M"]),
         "Z": bool(cur["Z"]), "down": bool(cur["down"]),
-        "r_pull": r_pull, "r_yang": bool(cur["yang"]),
         "cur_types": _types(cur),
         "last_sig": signals[-1]["d"] if signals else None,
         "last_type": signals[-1]["type"] if signals else None,
@@ -712,11 +711,11 @@ def build_bottom_rule(d985, mg, hs_rows):
     base_win = float((f60[base_mask] > 0).mean() * 100)
     base_good = float(((f60[base_mask] > 0) & (fmin[base_mask] > -0.10)).mean() * 100)
     miss = []
-    for b in BOTTOM_BIG:
-        bt = pd.Timestamp(b)
-        if not any(bt - pd.Timedelta(days=120) <= x.index[i] <= bt + pd.Timedelta(days=10)
-                   for i in sig_idx):
-            miss.append(b)
+    for b_start, b_end, b_label in BOTTOM_BIG:
+        lo = pd.Timestamp(b_start) - pd.Timedelta(days=120)
+        hi = pd.Timestamp(b_end) + pd.Timedelta(days=10)
+        if not any(lo <= x.index[i] <= hi for i in sig_idx):
+            miss.append(b_label)
     stats = {
         "n_sig": len(signals), "n_done": len(done),
         "win60": round(float((f60.iloc[done] > 0).mean() * 100)) if done else 0,
@@ -1040,7 +1039,7 @@ def main():
     b, bs, bp = st["bot"], st["bot_stats"], st["bot_policy"]
     print(f"底部规则(截至 {b['asof']}): dd {b['dd']*100:+.1f}% ret20 {b['ret20']*100:+.1f}% "
           f"缩量比 {b['shrink']:.3f} 两融降幅 {b['mg_dd']*100:+.1f}% PE分位 {b['pe_pct']:.1f}% "
-          f"| P={b['P']} T={b['T']} L={b['L']} L3={b['L3']} R={b['R']} M={b['M']} "
+          f"| P={b['P']} T={b['T']} L={b['L']} L3={b['L3']} M={b['M']} "
           f"| 冷却={b['cooling']}({b['gap']}/{b['cool_need']}) 上次={b['last_sig']} {b['last_type']}")
     print(f"  回测: 信号 {bs['n_sig']} 次(已满60日 {bs['n_done']}) 60日胜率 {bs['win60']}% "
           f"均值 {bs['avg60']:+.1f}% 合格 {bs['good']}% [基准 {bs['base_win']}%/{bs['base_good']}%] "

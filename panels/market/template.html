@@ -174,7 +174,7 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:4px 0 26px;
 
   <div class="chart-card bot-card">
     <h3>⑥ 底部区间规则引擎 <span class="bot-sub">月线级 · 底部区间提示</span></h3>
-    <div class="c-sub">三支线 L3（左侧强化）· R（右侧确认）· M（磨底）任一成立即提示；图中圆点=历史信号、虚线=汇金增持公告；汇金/国家队增持仅作独立政策标签（不参与 AND）；规则读数截至 <span data-ui="BOTTOM_ASOF"></span>（两融 T+1 发布，通常为面板价格日前一交易日）。定位为月线级底部区间提示，追求模糊正确，不追求精确抄底</div>
+    <div class="c-sub">双支线 L3（左侧强化）· M（磨底）任一成立即提示；图中圆点=历史信号、虚线=汇金增持公告；汇金/国家队增持仅作独立政策标签（不参与 AND）；规则读数截至 <span data-ui="BOTTOM_ASOF"></span>（两融 T+1 发布，通常为面板价格日前一交易日）。定位为月线级底部区间提示，追求模糊正确，不追求精确抄底</div>
     <div data-ui-html="BOTTOM_HEAD"></div>
     <div data-ui-html="BOTTOM_TABLE"></div>
     <div data-ui-html="BOTTOM_POLICY"></div>
@@ -418,7 +418,7 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:4px 0 26px;
     });
   })();
 
-  // ⑥ 底部区间规则引擎：中证全指收盘 + L3/R/M 信号点 + 汇金事件竖线
+  // ⑥ 底部区间规则引擎：中证全指收盘 + L3/M 信号点 + 汇金事件竖线
   (function(){
     var B = S.bottom;
     if (!B || !B.dates || !B.dates.length) return;
@@ -479,7 +479,6 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:4px 0 26px;
          markLine:{silent:true, symbol:"none",
            lineStyle:{color:"#e0b4ad", type:"dashed", width:1}, data:marks}},
         sigSeries("L3", "#6A3D9A"),
-        sigSeries("R", "#D68910"),
         sigSeries("M", "#1F4FBF")
       ]
     });
