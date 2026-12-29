@@ -17,6 +17,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
   background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
 #app{max-width:760px;margin:0 auto;padding:0 14px 40px}
 header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:16px 2px 10px;flex-wrap:wrap}
+header>div:first-child{min-width:0}
 .h-title{font-size:19px;font-weight:700}
 .h-sub{font-size:12px;color:var(--muted);margin-top:2px}
 .h-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
@@ -61,8 +62,42 @@ table.rank .rp{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;
 .up{color:var(--red)}
 .dn{color:var(--green)}
 footer{font-size:11.5px;color:var(--muted);text-align:center;padding:4px 0 26px;line-height:1.8}
+/* ⑥ 底部区间规则引擎 */
+.bot-card .bot-sub{font-size:11px;font-weight:600;color:var(--purple);background:#f3eefa;
+  border-radius:999px;padding:1px 9px;margin-left:4px;white-space:nowrap}
+.bot-head{border-radius:10px;padding:10px 12px;margin:8px 8px 10px;border-left:4px solid #8a8f98;background:#f4f6f9}
+.bot-head .bh-main{font-size:14.5px;font-weight:700}
+.bot-head .bh-sub{font-size:12px;color:#5b6470;margin-top:3px;line-height:1.6}
+.bot-head.sig{border-color:#6A3D9A;background:#f5f0fa}
+.bot-head.sig .bh-main{color:#6A3D9A}
+.bot-head.cool{border-color:#D68910;background:#fdf6e9}
+.bot-head.cool .bh-main{color:#8a5800}
+.bot-head.watch{border-color:#1F4FBF;background:#eff4fd}
+.bot-head.watch .bh-main{color:#1F4FBF}
+.btab{font-size:12px;margin:0 8px 4px}
+.btab .brow{display:grid;grid-template-columns:1.15fr 1.6fr 1.35fr .7fr;gap:5px;
+  align-items:center;padding:6px 0;border-bottom:1px dashed #eef1f5}
+.btab .brow>div{min-width:0;overflow-wrap:anywhere}
+.btab .brow:last-child{border-bottom:none}
+.btab .bhead{color:var(--muted);font-size:11px;font-weight:600;border-bottom:1px solid var(--line)}
+.btab .bn{font-weight:600;color:#222;line-height:1.4}
+.btab .bv{font-variant-numeric:tabular-nums;color:#3d4046;line-height:1.4}
+.btab .bt{color:#7a808a;font-size:11.5px;line-height:1.4}
+.btab .bf{text-align:right;white-space:nowrap;font-size:11.5px}
+.bok{color:var(--red);font-weight:700}
+.bno{color:var(--muted);font-weight:600}
+.pbox{background:#f8f9fb;border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;margin:10px 8px 2px}
+.pbox .ptitle{font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.prow{font-size:12px;color:#3d4046;line-height:1.8}
+.ptag{display:inline-block;font-size:11px;font-weight:700;color:var(--blue);
+  background:#eaf0fc;border-radius:6px;padding:0 6px;margin-right:6px}
+.pact{color:var(--red);font-weight:700}
+.pmuted{color:var(--muted)}
 @media (min-width:600px){ .chart{height:360px} }
 @media (max-width:520px){
+  header{flex-direction:column;align-items:stretch}
+  .h-right{width:100%;justify-content:flex-start}
   .stat-grid{grid-template-columns:repeat(2,1fr)}
   .chart-card{padding:12px 4px 6px}
   .chart{height:280px}
@@ -70,6 +105,14 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:4px 0 26px;
   .badge{font-size:11.5px;padding:3px 10px}
   .card{padding:12px 12px}
   table.rank .rn{font-size:12px}
+  .btab{font-size:11.5px}
+  .btab .bhead{display:none}
+  .btab .brow{grid-template-columns:1fr auto;gap:2px 8px;padding:7px 0;align-items:start}
+  .btab .brow>div:nth-child(1){grid-column:1;grid-row:1}
+  .btab .brow>div:nth-child(4){grid-column:2;grid-row:1;text-align:right;white-space:nowrap;font-size:11px}
+  .btab .brow>div:nth-child(2){grid-column:1;grid-row:2;font-size:11px;color:#3d4046}
+  .btab .brow>div:nth-child(3){grid-column:2;grid-row:2;text-align:right;font-size:10.5px;color:#7a808a}
+  .bot-sub{display:inline-block;margin-top:4px}
 }
 </style>
 </head>
@@ -78,7 +121,7 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:4px 0 26px;
   <header>
     <div>
       <div class="h-title">市场宽度与资金温度</div>
-      <div class="h-sub">量能 · 杠杆 · 结构强弱 · 行业涨幅榜 ｜ 截至 <span data-ui="ASOF"></span></div>
+      <div class="h-sub">量能 · 杠杆 · 结构强弱 · 行业涨幅榜 · 底部区间规则 ｜ 截至 <span data-ui="ASOF"></span></div>
     </div>
     <div class="h-right">
       <span class="badge" data-ui="BADGE"></span>
@@ -129,9 +172,20 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:4px 0 26px;
     <div class="chart-note"><span data-ui="M_NOTE"></span></div>
   </div>
 
+  <div class="chart-card bot-card">
+    <h3>⑥ 底部区间规则引擎 <span class="bot-sub">月线级 · 底部区间提示</span></h3>
+    <div class="c-sub">三支线 L3（左侧强化）· R（右侧确认）· M（磨底）任一成立即提示；图中圆点=历史信号、虚线=汇金增持公告；汇金/国家队增持仅作独立政策标签（不参与 AND）；规则读数截至 <span data-ui="BOTTOM_ASOF"></span>（两融 T+1 发布，通常为面板价格日前一交易日）。定位为月线级底部区间提示，追求模糊正确，不追求精确抄底</div>
+    <div data-ui-html="BOTTOM_HEAD"></div>
+    <div data-ui-html="BOTTOM_TABLE"></div>
+    <div data-ui-html="BOTTOM_POLICY"></div>
+    <div id="ch-bot" class="chart"></div>
+    <div class="chart-note" data-ui-html="BOTTOM_NOTE"></div>
+  </div>
+
   <footer>
     数据：腾讯行情（上证综指 / 深证综指 / 北证50 成交额 → 全市场成交额）· 中证指数官网（000985 / 000300 / 932000 / 000918 / 000919 / 000922）· 申万宏源（三级 <span data-ui="RANK_N"></span> 个 / 二级 <span data-ui="RANK2_N"></span> 个）<br>
-    东方财富数据中心（两融 RPTA_RZRQ_LSHJ）｜ 本面板只描述市场状态，不构成投资建议<br>
+    东方财富数据中心（两融 RPTA_RZRQ_LSHJ）｜ 底部规则量能：沪市+深市长序列（2010 起）· 汇金/国家队公告日期为公开信息整理<br>
+    本面板只描述市场状态，不构成投资建议<br>
     生成 <span data-ui="GENERATED"></span>
   </footer>
 </div>
@@ -360,6 +414,73 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:4px 0 26px;
          lineStyle:{width:1.7, color:ORANGE}, itemStyle:{color:ORANGE}},
         {name:"MA60", type:"line", data:M.ma60, showSymbol:false, smooth:false,
          lineStyle:{width:1.7, color:PURPLE}, itemStyle:{color:PURPLE}}
+      ]
+    });
+  })();
+
+  // ⑥ 底部区间规则引擎：中证全指收盘 + L3/R/M 信号点 + 汇金事件竖线
+  (function(){
+    var B = S.bottom;
+    if (!B || !B.dates || !B.dates.length) return;
+    var closeByDate = {};
+    for (var i=0;i<B.dates.length;i++) closeByDate[B.dates[i]] = B.close[i];
+    function sigSeries(type, color){
+      var data = [];
+      (B.signals || []).forEach(function(s){
+        if (s.type.split("+").indexOf(type) >= 0 && closeByDate[s.d] != null) {
+          data.push({value:[s.d, closeByDate[s.d]], typ:s.type});
+        }
+      });
+      return {name:type, type:"scatter", data:data, symbolSize:7, z:5,
+        itemStyle:{color:color, borderColor:"#fff", borderWidth:1},
+        tooltip:{trigger:"item", formatter:function(p){
+          return p.data && p.data.typ ? ("底部信号：" + p.data.typ) : "";
+        }}};
+    }
+    var marks = (B.hujin || []).map(function(h){
+      return {xAxis:h.d, label:{show:false}};
+    });
+    var elB = document.getElementById("ch-bot");
+    var bstep = (elB && elB.clientWidth < 560) ? 3 : 1;
+    function yIntervalStep(dates, step){
+      var mm = {};
+      for (var i=1;i<dates.length;i++){
+        if (dates[i-1].slice(0,4) !== dates[i].slice(0,4)) mm[i]=1;
+      }
+      return function(i){
+        return !!mm[i] && (parseInt(dates[i].slice(0,4), 10) % step === 0);
+      };
+    }
+    init("ch-bot", {
+      animation:false,
+      tooltip:{trigger:"axis", confine:true, formatter:function(ps){
+        if (!ps || !ps.length) return "";
+        var out = '<div style="font-size:12px;font-weight:600">' + ps[0].axisValue + '</div>';
+        var seen = {};
+        ps.forEach(function(p){
+          if (p.seriesType === "scatter") {
+            var t = (p.data && p.data.typ) ? p.data.typ : p.seriesName;
+            if (!seen[t]) { seen[t]=1; out += '<div style="color:#8a8f98">底部信号：<b style="color:#6A3D9A">' + t + '</b></div>'; }
+          } else if (p.seriesName === "中证全指" && p.value != null) {
+            out += '<div style="color:#8a8f98">中证全指：<b style="color:#222">' + Number(p.value).toFixed(0) + '</b></div>';
+          }
+        });
+        return out;
+      }},
+      legend:{top:0, left:"center", itemWidth:14, itemHeight:8, textStyle:{fontSize:11,color:"#5b6470"}},
+      grid:{left:46, right:14, top:28, bottom:26},
+      xAxis:xAxisCat(B.dates, {axisLabel:{fontSize:10, color:"#8a97a5",
+        interval:yIntervalStep(B.dates, bstep),
+        formatter:function(v){ return v.slice(0,4); }}}),
+      yAxis:yAxisNum({scale:true}),
+      series:[
+        {name:"中证全指", type:"line", data:B.close, showSymbol:false,
+         lineStyle:{width:1.1, color:"#8a97a5"}, itemStyle:{color:"#8a97a5"},
+         markLine:{silent:true, symbol:"none",
+           lineStyle:{color:"#e0b4ad", type:"dashed", width:1}, data:marks}},
+        sigSeries("L3", "#6A3D9A"),
+        sigSeries("R", "#D68910"),
+        sigSeries("M", "#1F4FBF")
       ]
     });
   })();
