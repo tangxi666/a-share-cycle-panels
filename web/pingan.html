@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>中国平安 · 金融收息规则面板</title>
+<style>
+:root{
+  --red:#C0392B; --green:#1B7A3F; --purple:#6A3D9A; --blue:#1F4FBF; --orange:#D68910;
+  --ink:#1c1e21; --muted:#8a8f98; --bg:#f6f7f9; --card:#ffffff; --line:#e8eaee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+#app{max-width:780px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+  padding:18px 2px 10px;position:sticky;top:0;background:var(--bg);z-index:10}
+header .h-title{font-size:19px;font-weight:800;letter-spacing:.3px}
+header .h-sub{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:6px 11px;font-size:12.5px;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:15px 15px 14px;margin-bottom:13px}
+.card h2{font-size:15px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .tag{font-size:11px;font-weight:500;color:var(--muted);border:1px solid var(--line);
+  border-radius:999px;padding:1px 8px;background:#fafbfc}
+.card h3{font-size:13px;font-weight:700;margin:13px 0 7px;color:#3d4046}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;color:#fff;font-size:12.5px;font-weight:600}
+.b-ok{background:#1B7A3F}.b-watch{background:#B9770E}.b-out{background:#C0392B}.b-buy{background:#C0392B}.b-neu{background:#455a64}
+.badge.light{background:#f2f4f7;color:#455a64;font-weight:500}
+.verdict-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.tier-txt{font-size:13.5px;color:#33373d;line-height:1.75;margin-top:8px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+@media(min-width:600px){.hero{grid-template-columns:repeat(3,1fr)}}
+.stat{background:#f8f9fb;border:1px solid #eef0f3;border-radius:11px;padding:8px 10px}
+.stat .k{font-size:11px;color:var(--muted);line-height:1.45}
+.stat .v{font-size:18px;font-weight:700;margin-top:1px;line-height:1.35}
+.stat .v small{font-size:12px;font-weight:500;color:var(--muted)}
+.stat .s{font-size:11px;color:#7b8088;margin-top:2px;line-height:1.5}
+.up{color:var(--red)}.down{color:var(--green)}.blue{color:var(--blue)}.warnc{color:#B9770E}
+.warn-box{margin-top:10px;font-size:12.5px;color:#8a5a00;background:#fff6e5;
+  border:1px solid #f3dfb5;border-radius:10px;padding:8px 11px;line-height:1.7}
+.warn-box ul{margin-left:16px}
+.veto{margin-top:10px;font-size:12.5px;line-height:1.7}
+.veto .row{padding:5px 0;border-bottom:1px dashed #eef0f3}
+.veto .row:last-child{border-bottom:none}
+.veto .ok{color:var(--green)}.veto .hit{color:var(--red);font-weight:700}
+.veto .info{color:#B9770E;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
+.grid .stat .v{font-size:16px}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid #f0f1f4;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500;font-size:11.5px;background:#f8f9fb}
+tr:last-child td{border-bottom:none}
+td .sub{display:block;font-size:11px;color:var(--muted);white-space:normal;line-height:1.5}
+td.wrap{white-space:normal;text-align:left}
+.muted{color:var(--muted);font-size:12px;line-height:1.6}
+.fine{font-size:11.5px;color:#8a8f98;line-height:1.7}
+.note{font-size:12px;color:#6b7480;background:#f8f9fb;border-left:3px solid #cfd8e3;
+  border-radius:0 8px 8px 0;padding:7px 10px;margin-top:9px;line-height:1.7}
+.rowflex{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-block;font-size:11.5px;background:#f4f5f7;border:1px solid #e8eaee;border-radius:999px;
+  padding:2px 9px;color:#4a4e55;line-height:1.6}
+.wf{margin-top:4px}
+.wf .r{display:grid;grid-template-columns:84px 1fr 78px;gap:8px;align-items:center;font-size:12.5px;margin-bottom:5px}
+.wf .lab{color:#4a4e55}
+.wf .track{background:#f4f6f8;border-radius:5px;height:16px;position:relative;overflow:hidden}
+.wf .fill{height:100%;border-radius:5px}
+.wf .val{text-align:right;font-variant-numeric:tabular-nums;color:#33373d}
+.wf .fill.in{background:#1F4FBF}.wf .fill.out{background:#D68910}.wf .fill.fcf{background:#6A3D9A}.wf .fill.div{background:#C0392B}
+.sc-group{margin-top:10px}
+.sc-head{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;margin-bottom:3px}
+.sc-bar{height:7px;background:#eef0f3;border-radius:4px;overflow:hidden;margin-bottom:7px}
+.sc-bar i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.sc-item{border-bottom:1px dashed #eef0f3;padding:7px 0}
+.sc-item:last-child{border-bottom:none}
+.sc-item .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.sc-item .nm{font-size:13px;font-weight:600}
+.sc-item .pt{font-size:12.5px;font-weight:700;white-space:nowrap}
+.sc-item .rd{font-size:12px;color:#4a4e55;line-height:1.65;margin-top:2px}
+.sc-item .rl{font-size:11px;color:#9aa0a8;line-height:1.55;margin-top:1px}
+.pt.ok{color:#1B7A3F}.pt.warn{color:#B9770E}.pt.fail{color:#C0392B}.pt.gap{color:#8a8f98}
+.anchor{border:1px solid #eef0f3;border-radius:10px;padding:9px 11px;margin-bottom:8px;background:#fbfcfd}
+.anchor .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px;font-weight:700}
+.anchor .t .v{font-size:16px}
+.anchor .f{font-size:11.5px;color:#6b7480;line-height:1.65;margin-top:3px}
+.anchor.pick{border-color:#f0c9c2;background:#fdf7f5}
+.anchor.pick .t .v{color:var(--red)}
+.band{display:grid;grid-template-columns:1fr;gap:7px;margin-top:6px}
+@media(min-width:600px){.band{grid-template-columns:repeat(3,1fr)}}
+.band .b{border:1px solid #eef0f3;border-radius:10px;padding:8px 10px;background:#fbfcfd}
+.band .b .k{font-size:11.5px;color:var(--muted)}
+.band .b .v{font-size:16px;font-weight:700;margin-top:1px}
+.band .b .s{font-size:11px;color:#8a8f98;line-height:1.5;margin-top:2px}
+.ev-list{font-size:12.5px;line-height:1.8}
+.ev-list .row{display:flex;gap:8px;padding:4px 0;border-bottom:1px dashed #f0f1f4}
+.ev-list .row:last-child{border-bottom:none}
+.ev-list .d{color:var(--muted);font-size:11.5px;white-space:nowrap;padding-top:1px;min-width:74px}
+.sig{display:inline-block;font-size:11px;border-radius:6px;padding:1px 6px;font-weight:600}
+.sig.ok{background:#e8f5ec;color:#1B7A3F}.sig.hit{background:#fdecea;color:#C0392B}.sig.na{background:#f2f4f7;color:#6b7480}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:14px 0 28px;line-height:1.8}
+@media(max-width:520px){
+  .card{padding:13px 12px 12px}
+  header .h-title{font-size:17px}
+  .tbl-wrap table{font-size:12px}
+  th,td{padding:6px 6px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title" id="ttl">中国平安 · 金融收息规则面板</div>
+      <div class="h-sub" id="sub">601318.SH</div>
+    </div>
+    <a class="btn" href="index.html">← 总览</a>
+  </header>
+  <div id="banner"></div>
+  <section class="card" id="hero"></section>
+  <section class="card" id="core"></section>
+  <section class="card" id="dividend"></section>
+  <section class="card" id="coverage"></section>
+  <section class="card" id="valuation"></section>
+  <section class="card" id="score"></section>
+  <section class="card" id="profit"></section>
+  <section class="card" id="safety"></section>
+  <section class="card" id="moat"></section>
+  <section class="card" id="sell"></section>
+  <section class="card" id="events"></section>
+  <section class="card" id="notes"></section>
+  <footer>
+    数据源：东方财富 A 股主要指标（保险口径含 NBV / 偿付能力 / 投资收益率）/ 保险三张报表 / 分红明细 / 一致预期 · 腾讯 A 股行情与 K 线 · 10Y 国债 · 国家统计局 CPI · 公司年度报告摘要<br>
+    本页为量化研究用途，输出的是规则状态、评分与价格区间，不是投资建议，也不构成对股价的预测。只覆盖 A 股。
+  </footer>
+</div>
+<script>window.INLINE_SNAPSHOT={"meta":{"id":"pingan","name":"中国平安","code":"601318","industry":"非银金融 · 保险","scene":"金融收息 · 综合金融保险集团","scene_full":"金融收息（保险集团：寿险及健康险 + 财产保险 + 银行 + 资产管理）","quality_max":100},"index":{"name":"中国平安","code":"601318","industry":"非银金融 · 保险","scene":"金融收息 · 综合金融保险集团"},"asof":{"price_date":"2026-12-30","price_time":"16:15","report_period":"2026-09-30","report_kind":"2026三季报","report_notice":"2026-10-29","fy":2025,"fy_notice":"2026-03-27","generated_at":"2026-12-30 22:42","degraded":[],"static_pending":[],"ann_window":"2023-04-27 至 2026-12-25"},"hero":{"price":56.22,"pct":1.61,"mktcap_yi":10180.0,"pb":0.97,"pe_ttm":10.33,"p52_low":47.23,"p52_high":74.32,"ttm_yield":4.86,"fy_yield":4.8,"avg3_yield":4.55,"dps":2.7,"ttm_dps":2.73,"iv":79.04,"buy_price":63.23,"fair_upper":79.04,"gap_to_buy":-11.1,"margin_to_iv":28.9,"buy_src":"极保守 g=0","pe_pct5":98.4,"pb_pct5":44.3,"yield_pct5":41.0,"solvency":198.1,"cor":96.8,"roev":11.2,"cor_year":2025,"roev_year":2025,"life_solv":175.7,"life_solv_year":2025},"verdict":{"terminated":false,"term_reason":null,"term_source":null,"veto_hits":[],"score":87,"tier":"优质收息","tone":"buy","tier_txt":"综合评分 87/100 → 评级「优质收息」。","downgraded":false,"tier_base":"优质收息","buy_state":"是 · 安全边际充足（现价低于 0.8×内在价值），可按规则建仓","hold_advice":"建议持有满 1 年（免税档；近 1 年波动率 26.0% ≤40%）","risks":[{"t":"投资端波动：最新单季（2026-09）归母净利同比 -93.7%，最新累计同比 -27.3%（TTM 同比 -29.7%）；权益市场/投资资产公允价值变动对利润拖累显著（保险利润对投资端高度敏感）","p":"高"},{"t":"利率下行：寿险长期投资回报假设 4.0% 与再投资收益率承压，利差损与 EV 假设下调风险","p":"中"},{"t":"新业务价值回落：2026三季报 NBV 累计同比 -13.3%、NBV 率 24.0%（上年同期 30.6%），寿险价值增长动能减弱","p":"中"}],"warnings":[],"trigger_n":0,"overheat":false,"growth_rich":false,"low_val_trap":false},"checks":{"veto":[{"k":"0.1","name":"股价下跌催生的虚高股息","hit":false,"info":false,"detail":"近 1 年涨跌 -18.3%；TTM 股息率 4.86%（门槛：跌幅>30% 且股息率>8%）"},{"k":"0.2","name":"分红超过自由现金流","hit":false,"info":false,"detail":"近 3 年（FY2023–FY2025）分红 1395.8 亿 ÷ 严格口径 FCF 13786.7 亿 = 0.10（>1 触发）"},{"k":"0.3","name":"周期顶部陷阱","hit":false,"info":true,"detail":"保险为非强周期行业，本条不适用（按未触发）"},{"k":"0.4","name":"大股东高质押 + 高分红","hit":false,"info":false,"detail":"质押/平仓公告 0 条（窗口 2023-04-27 至 2026-12-25）；派息率 36.3%；质押率结构化接口未取得 → 按 0 推断并列缺口"},{"k":"0.5","name":"分红承诺变脸","hit":false,"info":false,"detail":"公告窗口内股东回报/分红规划公告 1 条，发现“下调/取消/终止”类表述 0 条（需核对原文）"},{"k":"0.6","name":"存贷双高","hit":false,"info":true,"detail":"金融企业不适用：货币资金 7345 亿 + 交易性金融资产 25706 亿 = 33051 亿（占总资产 22.9%）；有息负债 8898 亿（占总资产 6.2%）"},{"k":"0.7","name":"对外担保 / 净资产 > 30%","hit":false,"info":false,"detail":"对外担保余额缺口（未取得）；公告窗口内担保 0 条、资金占用 0 条（已剔除例行占用资金专项报告 2 条），未见余额披露 → 按缺口不触发"},{"k":"0.8","name":"增长恶化 + 分红透支（任意两项）","hit":false,"info":false,"detail":"① 营收连续 2 年负增长且行业需求连续 2 年负增长：未触发（行业需求缺口；FY2024 +12.6%，FY2025 +2.1%）；② 分红/FCF 连续 2 年>100%：未触发；③ OCF/净利连续 2 年<0.8：未触发；④ 一致预期 3 年 CAGR<0：未触发（+3.8%）"}],"veto_hits":0,"growth_term":false,"deterioration":[{"k":"①","name":"营收连续 2 个季度同比负增长 且 销量（NBV）连续 2 年下滑","hit":false,"detail":"近 4 季营收单季同比：2025-12 -14.2%、2026-03 -6.2%、2026-06 +33.5%、2026-09 -54.0%；NBV 连续 2 年下滑：否"},{"k":"②","name":"近 3 年营收 CAGR<0 且行业总需求连续 2 年负增长","hit":false,"detail":"3 年营收 CAGR +6.1%；行业需求序列缺口 → 未触发"},{"k":"③","name":"近 3 年扣非 CAGR<0 且派息率>80%","hit":false,"detail":"3 年扣非 CAGR +8.9%；派息率 36.3%"},{"k":"④","name":"连续 2 年淡季亏损扩大 且全年利润增速<0","hit":false,"detail":"保险无淡季亏损（近 4 季单季归母：1348 亿、250 亿、926 亿、966 亿）→ 不适用"},{"k":"⑤","name":"一致预期未来 3 年 CAGR<0 或近 6 个月连续下调","hit":false,"detail":"一致预期 3 年 CAGR +3.8%；近 6 个月轨迹缺口"},{"k":"⑥","name":"分红/FCF 连续 2 年>100% 且 OCF/净利<0.8","hit":false,"detail":"近 2 年分红/FCF：0.0%、0.0%；OCF/净利：3.02、4.89"}]},"core":[{"k":"A 股现价 / 总市值","v":"¥56.22","s":"+1.61%；总市值 10180 亿；A 股流通 5993 亿；52 周 47.23–74.32"},{"k":"TTM 股息率 / FY 股息率","v":"4.86%","s":"TTM DPS ¥2.730（2 笔已公告）；FY2025 DPS ¥2.700（4.80%）；近 3 年平均 4.55%"},{"k":"PE(TTM) / PB / P/EV","v":"10.33 / 0.97 / 1.10","s":"PE 5 年分位 98%；PB 5 年分位 44%；P/EV 用寿险 EV 9286 亿（FY2025，分子含银行/产险，仅参考）"},{"k":"归母净利 TTM / 同比","v":"986 亿","s":"TTM 同比 -29.7%；2026三季报 累计同比 -27.3%；单季（2026-09）同比 -93.7%；扣非 TTM 933 亿"},{"k":"ROE / 营运 ROE / ROEV","v":"14.0%","s":"加权 ROE FY2025 14.0%；营运 ROE（FY2025）12.7%；ROEV（FY2025）11.2%；TTM ROE 估算 9.6%"},{"k":"集团综合偿付能力","v":"198.1%","s":"最新披露 2026-06-30；FY2025 年末 193.3%；平安寿险 175.7%（FY2025）；监管红线 100%/50%"},{"k":"综合成本率（产险）","v":"96.8%","s":"产险 COR FY2025 96.8%；综合投资收益率 FY2025 6.3%；NBV 率 28.5%（FY2025）"}],"dividend":{"fy":2025,"dps":2.7,"div_total_yi":488.9,"div_complete":true,"payout_np":36.27,"payout_ded":34.01,"payout_opat":36.4,"yield":4.8,"ttm_yield":4.86,"avg3_yield":4.55,"ttm_dps":2.73,"ttm_comp_n":2,"peer_yield_avg":4.06,"dgr5":4.18,"dgr3":3.72,"cpi5":0.68,"cont_years":20,"growth_streak":14,"dps_drops":[],"history":[{"fy":2016,"dps":0.75,"div_total":137.1,"np":623.9,"ded":615.2,"payout_np":21.97,"payout_ded":22.29,"dps_yoy":41.5,"complete":true},{"fy":2017,"dps":1.5,"div_total":274.2,"np":890.9,"ded":891.4,"payout_np":30.78,"payout_ded":30.76,"dps_yoy":100.0,"complete":true},{"fy":2018,"dps":1.72,"div_total":314.4,"np":1074.0,"ded":1076.0,"payout_np":29.27,"payout_ded":29.22,"dps_yoy":14.7,"complete":true},{"fy":2019,"dps":2.05,"div_total":374.7,"np":1494.1,"ded":1392.5,"payout_np":25.08,"payout_ded":26.91,"dps_yoy":19.2,"complete":true},{"fy":2020,"dps":2.2,"div_total":402.2,"np":1431.0,"ded":1435.4,"payout_np":28.1,"payout_ded":28.02,"dps_yoy":7.3,"complete":true},{"fy":2021,"dps":2.38,"div_total":435.1,"np":1016.2,"ded":1017.3,"payout_np":42.81,"payout_ded":42.77,"dps_yoy":8.2,"complete":true},{"fy":2022,"dps":2.42,"div_total":442.4,"np":1110.1,"ded":1114.0,"payout_np":39.85,"payout_ded":39.71,"dps_yoy":1.7,"complete":true},{"fy":2023,"dps":2.43,"div_total":442.5,"np":856.6,"ded":862.4,"payout_np":51.66,"payout_ded":51.31,"dps_yoy":0.4,"complete":true},{"fy":2024,"dps":2.55,"div_total":464.4,"np":1266.1,"ded":1173.9,"payout_np":36.68,"payout_ded":39.56,"dps_yoy":4.9,"complete":true},{"fy":2025,"dps":2.7,"div_total":488.9,"np":1347.8,"ded":1437.7,"payout_np":36.27,"payout_ded":34.01,"dps_yoy":5.9,"complete":true}],"after_tax":[{"hold":"满 1 年（免税）","tax":"0%","net":4.86},{"hold":"6 个月–1 年","tax":"10%","net":4.37},{"hold":"1 个月内","tax":"20%","net":3.88}],"vol_1y":26.0,"cum_div":4216.0,"split_note":"2015 年 10 转 10：2014 年及以前每股股息按 2:1 复权（2014-12-31 及以前 ÷2）","commit":{"level":"强约束（明确比例承诺）","note":"《未来三年股东回报规划（2024-2026年度）》：每年分红原则上为上年度归母净利润 20%–50%，FY2025 派息率 36.3%（在区间）；连续 14 年提升 DPS"}},"coverage":{"fy":2025,"years":[{"fy":2021,"ocf":901.2,"capex":121.9,"dep":119.0,"fcf":779.3,"div":435.1,"cover":1.79,"ocf_ni":0.89,"capex_ni":11.99},{"fy":2022,"ocf":4767.8,"capex":88.7,"dep":143.7,"fcf":4679.1,"div":442.4,"cover":10.58,"ocf_ni":4.29,"capex_ni":7.99},{"fy":2023,"ocf":3604.0,"capex":78.1,"dep":164.6,"fcf":3525.9,"div":442.5,"cover":7.97,"ocf_ni":4.21,"capex_ni":9.12},{"fy":2024,"ocf":3824.7,"capex":66.8,"dep":146.4,"fcf":3758.0,"div":464.4,"cover":8.09,"ocf_ni":3.02,"capex_ni":5.27},{"fy":2025,"ocf":6586.3,"capex":83.5,"dep":138.8,"fcf":6502.8,"div":488.9,"cover":13.3,"ocf_ni":4.89,"capex_ni":6.2}],"y3_ratio":9.88,"y3_div":1395.8,"y3_fcf":13786.7,"pay20":62.0,"pay30":70.9,"pay50":99.2,"cov20":14.34,"cov30":12.55,"cov50":8.96,"base_np_yi":985.7,"div_cur_yi":488.9,"ocf_ni_avg":3.46,"ocf_ni":[{"fy":2021,"v":0.89},{"fy":2022,"v":4.29},{"fy":2023,"v":4.21},{"fy":2024,"v":3.02},{"fy":2025,"v":4.89}],"div_to_cash":1.48,"cash_like_yi":33051.0,"hist_nodes":[{"fy":2008,"dps":0.1,"yoy":-71.4,"ok":false,"note":"腰斩"},{"fy":2015,"dps":0.53,"yoy":41.3,"ok":true,"note":"维持"},{"fy":2018,"dps":1.72,"yoy":14.7,"ok":true,"note":"维持"},{"fy":2020,"dps":2.2,"yoy":7.3,"ok":true,"note":"维持"},{"fy":2022,"dps":2.42,"yoy":1.7,"ok":true,"note":"维持"}],"n_nodes_ok":4,"max_drawdown":-59.8,"dd_peak":"2020-11-30","dd_trough":"2022-10-31","years_to_recover":20.6,"max_dd_raw":-0.5984671776074642,"dd_best":[-0.5984671776074642,"2020-11-30","2022-10-31"]},"valuation":{"pe_ttm":10.33,"pe_pct5":98.4,"pe_pct10":64.5,"pb":0.97,"pb_pct5":44.3,"pb_pct10":22.3,"yield_pct5":41.0,"yield_pct10":70.2,"yield_median5":4.98,"yield_median10":4.26,"graham":10.0,"peg":2.7,"fwd_pe":8.7,"pe_ann":{"2016":10.51,"2017":14.35,"2018":12.1,"2019":11.31,"2020":10.58,"2021":7.86,"2022":7.62,"2023":7.71,"2024":8.77,"2025":8.1,"2026":7.86},"pe_ann_rows":[{"y":"2016","pe":10.51},{"y":"2017","pe":14.35},{"y":"2018","pe":12.1},{"y":"2019","pe":11.31},{"y":"2020","pe":10.58},{"y":"2021","pe":7.86},{"y":"2022","pe":7.62},{"y":"2023","pe":7.71},{"y":"2024","pe":8.77},{"y":"2025","pe":8.1},{"y":"2026","pe":7.86}],"dcf":{"valid":true,"d0":2.7,"dgr":4.18,"d1":2.8129,"r":3.56,"y10":1.5589,"risk_premium":2.0,"g_main":3.0,"rg_main":0.56,"iv_main":503.29,"g_guard":2.06,"rg_guard":1.5,"iv_guard":187.53,"iv_cons":79.04,"iv_used":79.04,"iv_src":"极保守 g=0","buy_price":63.23,"fair_upper":79.04,"margin_to_iv":28.9,"gap_to_buy":-11.1,"main_rg_ok":false},"buy_price":63.23,"iv_used":79.04,"band":"充足（现价 < 0.8×内在价值）","ev_life_yi":9286.3,"ev_year":2025,"pev":1.1,"roev":11.2,"cor":96.8,"invest_yield":6.3,"roev_year":2025,"cor_year":2025,"invest_yield_year":2025,"y10":1.5589,"y10_chg_bp":-12.3,"cpi_yoy":0.6,"real_yield":4.26,"dy_bond":3.11,"ma":{"20":54.74,"60":53.91,"120":53.79},"vol_1y":26.0,"drawdown":-24.4,"chg_1y":-18.3,"low_1y":47.23,"high_1y":74.32,"avg_amt_yi":33.93,"mktcap_float_yi":5993.0},"score":{"total":87,"max":100,"groups":[{"g":"股息与分红质量","max":24,"earned":20},{"g":"分红可持续性压力测试","max":15,"earned":14},{"g":"现金流与利润含金量","max":12,"earned":12},{"g":"盈利能力与稳定性","max":11,"earned":10},{"g":"成长性","max":10,"earned":8},{"g":"财务安全与排雷","max":12,"earned":11},{"g":"行业地位与护城河","max":7,"earned":7},{"g":"估值与买入时机","max":9,"earned":5}],"items":[{"g":"股息与分红质量","key":"yield","label":"股息率（TTM，对 10Y 国债倍数）","w":4,"e":4,"st":"ok","read":"TTM 股息率 4.86%（近 12 个月已公告 DPS ¥2.730）÷ 10Y 国债 1.56% = 3.11 倍；FY2025 DPS ¥2.700（4.80%）；A 股上市险企同业均值 4.06%","rule":"≥2 倍：4；1.5–2 倍：3；1–1.5 倍：2；0.5–1 倍：1；<0.5 倍：0"},{"g":"股息与分红质量","key":"payout","label":"派息率（归母口径）","w":4,"e":4,"st":"ok","read":"FY2025 现金分红 488.9 亿 ÷ 归母净利 1347.8 亿 = 36.3%（扣非口径 34.0%；营运利润口径 36.4%）；近 5 年：FY2021 42.8%→FY2022 39.9%→FY2023 51.7%→FY2024 36.7%→FY2025 36.3%","rule":"30%–70%：4；20%–30% 或 70%–80%：2；10%–20% 或 80%–90%：1；其余：0"},{"g":"股息与分红质量","key":"stability","label":"连续分红与稳定性","w":4,"e":4,"st":"ok","read":"连续现金分红 20 年（2006–FY2025 无断档）；近 10 年 DPS 单年降幅>30%：无；连续提升 DPS 14 年（2011→FY2025 连续增长）","rule":"连续分红≥10 年 2 分（≥5 年 1 分）；近 10 年无单年降幅>30% 1 分；连续提升 DPS≥5 年 1 分"},{"g":"股息与分红质量","key":"payout_ratio","label":"派现融资比（累计分红 ÷ 累计股权融资）","w":3,"e":0,"st":"gap","read":"2006–FY2025 累计现金分红合计 4216 亿（按各期 DPS × 当期总股本）；累计股权融资（IPO/增发/配股/可转债转股）明细未取得；近 36 个月定增/可转债/配股类公告 0 条（仅标题核对）→ 按缺口 0 分","rule":">200%：3；100%–200%：2；50%–100%：1；<50%：0；缺口按 0 分（保守）"},{"g":"股息与分红质量","key":"dgr","label":"股息增长 DGR（对 CPI）","w":3,"e":3,"st":"ok","read":"5 年 DPS CAGR 4.18%（FY2020 ¥2.200 → FY2025 ¥2.700）；3 年 3.72%；同期 CPI 同比均值 0.68%（近 60 个月）","rule":"DGR>CPI 且 >0：3；DGR>0 但 ≤CPI：2；DGR=0：1；DGR<0：0"},{"g":"股息与分红质量","key":"tax","label":"红利税适配（三档到手股息率 + 波动率）","w":2,"e":2,"st":"ok","read":"满 1 年免税 4.86%｜6 个月–1 年（10% 税）4.37%｜1 个月内（20% 税）3.88%；近 1 年化波动率 26.0%（>40% 需警惕回撤）","rule":"波动率 ≤40%：2；40%–50%：1；>50%：0（更适合波段，不适合满 1 年持有）"},{"g":"股息与分红质量","key":"commit","label":"分红承诺约束力","w":2,"e":2,"st":"ok","read":"《未来三年股东回报规划（2024-2026年度）》（2024-03-22 公告）：每年分红金额原则上为上年度经审计归母净利润的 20%–50%；FY2025 派息率 36.3%（在区间内）；连续 14 年提升 DPS","rule":"强约束（明确比例且近 5 年执行）：2；中性（隐含承诺）：1；弱约束/违约：0（一票否决）"},{"g":"股息与分红质量","key":"culture","label":"股东回报文化（股本稀释 / 高管增减持）","w":2,"e":1,"st":"warn","read":"近 5 年总股本变化 -0.94%（FY2020 182.80 亿股 → FY2025 181.08 亿股，稀释度 ≤3%；2015 年 10 转 10 后无送转，核心人员持股计划/长期服务计划为二级市场购买）；近 36 个月定增/可转债/配股类公告 0 条；高管净增减持明细未取得 → 该项缺口 0 分","rule":"近 5 年股本稀释度 ≤3% 且无高分红配合减持：1；高管近 3 年净增持：1（缺口 0 分）"},{"g":"分红可持续性压力测试","key":"div_fcf","label":"近 3 年平均分红 / FCF <80%","w":4,"e":4,"st":"ok","read":"FY2023–FY2025 分红合计 1395.8 亿 ÷ 严格口径 FCF 合计 13786.7 亿 = 10.1%（中金红线 80%）","rule":"≤50%：4；50%–80%：3；80%–100%：1；>100%：0"},{"g":"分红可持续性压力测试","key":"div_cash","label":"分红 / 现金类资产 <40%","w":3,"e":3,"st":"ok","read":"FY2025 分红 488.9 亿 ÷（货币资金 7345 亿 + 交易性金融资产 25706 亿）= 1.5%","rule":"≤20%：3；20%–40%：2；40%–60%：1；>60%：0"},{"g":"分红可持续性压力测试","key":"stress","label":"常规压力（净利 −20% / −30%，DPS 不变）","w":3,"e":3,"st":"ok","read":"TTM 归母 985.7 亿；−20% → 788.6 亿：派息率 62.0%、FCF 覆盖 14.34；−30% → 690.0 亿：派息率 70.9%、FCF 覆盖 12.55","rule":"20% 与 30% 情景派息率均 ≤80% 且 FCF 覆盖 ≥1：3；仅 20% 满足：2；仅 30% 满足：1；否则 0"},{"g":"分红可持续性压力测试","key":"extreme","label":"极端政策冲击（净利 −50%，DPS 不变）","w":2,"e":2,"st":"ok","read":"净利下滑 50% → 492.9 亿：派息率 99.2%、FCF 覆盖 8.96（情景：利率下行/权益市场大跌/报行合一压缩费率）","rule":"FCF 覆盖 ≥1 且派息率 ≤100%：2；仅覆盖 ≥1：1；否则 0"},{"g":"分红可持续性压力测试","key":"history","label":"历史 5 节点（2008/2015/2018/2020/2022）分红回溯","w":3,"e":2,"st":"warn","read":"5 个节点维持 4 个：FY2008 -71.4%、FY2015 +41.3%、FY2018 +14.7%、FY2020 +7.3%、FY2022 +1.7%；近 10 年最大回撤 59.8%（2020-11-30→2022-10-31），按当前 TTM 股息率回本约 20.6 年（不涨不跌）","rule":"5/5 维持：3；4/5：2；3/5：1；≤2/5：0（断档或单年降幅>30% 记未维持）"},{"g":"现金流与利润含金量","key":"ocf_ni","label":"OCF / 归母净利（近 5 年均）>1","w":4,"e":4,"st":"ok","read":"近 5 年：FY2021 0.89、FY2022 4.29、FY2023 4.21、FY2024 3.02、FY2025 4.89；均值 3.46（保险 OCF 含保费流入与准备金变动，天然偏高，另见营运利润参考）","rule":"≥1.5：4；1.0–1.5：3；0.8–1.0：1；<0.8：0"},{"g":"现金流与利润含金量","key":"fcf","label":"FCF 为正且覆盖分红（近 5 年）","w":4,"e":4,"st":"ok","read":"近 5 年 FCF 覆盖分红 5/5 年：FY2021 779/435、FY2022 4679/442、FY2023 3526/443、FY2024 3758/464、FY2025 6503/489（严格口径 FCF = OCF − 购建长期资产；单位：亿元）","rule":"5/5：4；4/5：3；3/5：1；≤2/5：0"},{"g":"现金流与利润含金量","key":"capex","label":"CAPEX / 净利 <80%","w":2,"e":2,"st":"ok","read":"近 5 年：FY2021 12.0%、FY2022 8.0%、FY2023 9.1%、FY2024 5.3%、FY2025 6.2%；均值 8.1%（金融类资本开支为 IT/网点等，通常较低）；资本开支/折旧摊销 5 年均 63.48 倍（>2 倍为过度扩张预警）","rule":"≤30%：2；30%–50%：1；>80%：0（50%–80% 亦按 0）"},{"g":"现金流与利润含金量","key":"mix","label":"收入结构与客户集中度","w":2,"e":2,"st":"ok","read":"FY2025 收入构成：保险服务收入(残差) 65.5%、投资收益 14.6%、利息收入 8.4%、其他业务 7.4%、手续费及佣金 4.1%；最大单项占比 65.5%（<70%）；≥5% 的收入项 4 个（业务分散）；个人客户约 2.5 亿、无单一客户依赖（前五大客户占比未单列）","rule":"最大单项收入占比 <70%：1；收入分散（≥5% 的业务项 ≥3 个）：1"},{"g":"盈利能力与稳定性","key":"roe","label":"ROE（近 5 年）>10% 且稳定","w":4,"e":4,"st":"ok","read":"近 5 年加权 ROE：FY2021 13.0%、FY2022 13.2%、FY2023 9.7%、FY2024 13.8%、FY2025 14.0%；均值 12.7%，FY2025 14.0%（TTM 估算 9.6%）；营运 ROE FY2025 12.7%（披露）","rule":"5 年均值 ≥10% 且最新年度 ≥10%：4；均值 ≥10% 但最新 8%–10%：3；均值 8%–10%：2；<8%：0"},{"g":"盈利能力与稳定性","key":"volatility","label":"盈利波动系数（5 年扣非 std ÷ mean）","w":3,"e":2,"st":"ok","read":"近 5 年扣非归母（亿）：FY2021 1017、FY2022 1114、FY2023 862、FY2024 1174、FY2025 1438；均值 1121、标准差 190 → 系数 0.17（>0.3 为强周期）","rule":"≤0.15：3；0.15–0.30：2；0.30–0.50：1；>0.50（强周期）：0"},{"g":"盈利能力与稳定性","key":"ded_ratio","label":"扣非净利润 / 净利润 ≥80%","w":2,"e":2,"st":"ok","read":"近 5 年扣非占比：FY2021 100.1%、FY2022 100.3%、FY2023 100.7%、FY2024 92.7%、FY2025 106.7%；均值 100.1%（FY2025 扣非高于归母系非经常性损益为负）","rule":"均值 ≥80%：2；70%–80%：1；<70%：0"},{"g":"盈利能力与稳定性","key":"roa","label":"ROA / 净利率稳定性","w":2,"e":2,"st":"ok","read":"近 5 年 ROA（归母净利 ÷ 平均总资产）：FY2021 1.03%、FY2022 1.05%、FY2023 0.76%、FY2024 1.03%、FY2025 1.00%；均值 0.98%、最低 0.76%；净利率 FY2025 12.8%","rule":"ROA 均值 ≥0.8% 且最低 ≥0.5%：2；均值 ≥0.5%：1；<0.5%：0"},{"g":"成长性","key":"hist_growth","label":"历史成长性（扣非净利 CAGR 5 年）","w":2,"e":1,"st":"warn","read":"扣非 CAGR：5 年 +0.0%（FY2020 1435 亿 → FY2025 1438 亿）、3 年 +8.9%；营收 2 年 +7.2% / 3 年 +6.1% / 5 年 -2.9%（逐级下台阶标记：否）；营运利润 CAGR（2021→FY2025，4 年）-2.4%","rule":"扣非 CAGR 3%–15%：2；0–3%：1；<0：0；>15%：2（另按 PEG/过热警报复核）"},{"g":"成长性","key":"growth_quality","label":"成长质量（NBV 增速与价值率）","w":2,"e":2,"st":"ok","read":"FY2025 寿险及健康险 NBV 369.0 亿（同比 +29.3%）、NBV 率 28.5%（同比 +5.8pp）；最新 2026三季报 NBV 累计 309.9 亿（同比 -13.3%）、NBV 率 24.0%","rule":"NBV 同比 >0 且 NBV 率提升：2；仅 NBV >0：1；NBV <0：0"},{"g":"成长性","key":"future_growth","label":"未来成长性（一致预期 3 年 CAGR）","w":1,"e":0,"st":"warn","read":"30 家机构一致预期：FY2025A 7.44、FY2026E 6.46、FY2027E 7.55、FY2028E 8.33；3 年 CAGR 3.8%（2025A→2028E）；FY2026E EPS 同比 -13.2%（一致预期下滑年）→ 按“近 6 个月未连续下调”无法确认（无历史快照，按可得信息保守判定）","rule":"一致预期 CAGR>3% 且近 6 个月未连续下调：1；否则 0"},{"g":"成长性","key":"growth_div","label":"成长与分红匹配","w":2,"e":2,"st":"ok","read":"DGR 5 年 4.2% vs 归母净利 CAGR 5 年 -1.2%（≥ 50% 门槛）；派息率 36.3%（<70%：是）","rule":"分红 CAGR ≥ 净利 CAGR 的 50% 且派息率 <70%：2；一项满足：1；都不满足：0"},{"g":"成长性","key":"deterioration","label":"增长恶化筛查（触发项计分）","w":3,"e":3,"st":"ok","read":"触发 0/6 项：① 营收连续 2 季负增长且 NBV 连续 2 年下滑 未触发（近 4 季营收单季同比：2025-12 -14.2%、2026-03 -6.2%、2026-06 +33.5%、2026-09 -54.0%）；② 3 年营收 CAGR<0 且行业需求负增长 未触发（行业序列缺口）；③ 3 年扣非 CAGR<0 且派息率>80% 未触发；④ 淡季亏损扩大 未触发（保险不适用，各季归母均 >0）；⑤ 一致预期 3 年 CAGR<0 未触发；⑥ 分红/FCF 连续 2 年>100% 且 OCF/NP<0.8 未触发","rule":"无触发：3；触发 1 项：2（扣 1）；触发 ≥2 项：0 且收息适配度降一级；触发 ≥3 项：一票否决（本表 3 分仅计扣分，降级/否决在结论层单独处理）"},{"g":"财务安全与排雷","key":"solvency","label":"偿付能力充足率（集团综合）","w":3,"e":2,"st":"warn","read":"最新披露 2026-06-30：集团综合偿付能力充足率 198.1%（FY2025 年末 193.3%）；平安寿险综合偿付能力 175.7%（FY2025 年报）；监管红线 100%/50%","rule":"≥200%：3；150%–200%：2；120%–150%：1；<120%：0（保险业监管红线 100%/50%）"},{"g":"财务安全与排雷","key":"leverage","label":"有息负债率（<30%）","w":2,"e":2,"st":"ok","read":"最新（2026-09-30）有息负债 8898 亿 ÷ 总资产 144553 亿 = 6.16%（短借+一年内到期非流动负债[报表未单列]+长借+应付债券+租赁负债）；近 5 年：FY2021 13.8%、FY2022 11.1%、FY2023 10.4%、FY2024 9.2%、FY2025 7.9%；资产负债率 89.8%（保险负债主要为保险合同准备金，属经营负债）","rule":"有息负债率 <30%：2；30%–40%：1；≥40%：0"},{"g":"财务安全与排雷","key":"goodwill","label":"商誉 / 归母净资产（<10%）","w":1,"e":1,"st":"ok","read":"商誉 379.7 亿 ÷ 归母净资产 10444 亿 = 3.64%（FY2025 年报 3.81%）","rule":"<10%：1；≥10%：0"},{"g":"财务安全与排雷","key":"pledge_guar","label":"大股东质押 / 对外担保 / 资金占用","w":1,"e":1,"st":"ok","read":"公告窗口（2023-04-27 至 2026-12-25）质押/平仓 0 条、对外担保 0 条、资金占用 0 条（已剔除例行占用资金专项报告 2 条）；质押率与担保余额未取得 → 以公告推断（缺口见末节）","rule":"窗口内无质押/平仓/对外担保/资金占用公告：1；有则 0（需人工核对原文；例行审计专项报告不计）"},{"g":"财务安全与排雷","key":"audit","label":"审计意见与财报质量（近 3 年）","w":2,"e":2,"st":"ok","read":"近 3 年审计意见：FY2023 标准无保留、FY2024 标准无保留、FY2025 标准无保留；窗口内更正/补充/会计差错公告 0 条；近 5 年财报延期披露 0 次","rule":"近 3 年均为标准无保留且无财报更正/延迟：2；一项瑕疵：1；非标准：0（一票否决）"},{"g":"财务安全与排雷","key":"regulatory","label":"监管与治理事件（近 12 个月）","w":2,"e":2,"st":"ok","read":"近 12 个月公告：严重（立案/行政处罚/违法违规等）0 条、一般（问询/警示/监管函/监管措施等）0 条、失信/限高/被执行 0 条","rule":"无问询/监管函/立案/处罚/失信：2；仅有问询/警示/监管函：1；立案/重大处罚/失信：0（触发硬卖出）"},{"g":"财务安全与排雷","key":"liquidity","label":"流动性（日均成交额、流通市值）","w":1,"e":1,"st":"ok","read":"近 60 个交易日日均成交额 33.9 亿（>0.3 亿合格、>0.5 亿加分：是）；A 股流通市值 5993 亿（>50 亿：是）；总市值 10180 亿","rule":"日均成交额 >0.3 亿且流通市值 >50 亿：1（>0.5 亿为加分项）；否则 0"},{"g":"行业地位与护城河","key":"ranking","label":"行业排名（A 股上市险企总市值）","w":2,"e":2,"st":"ok","read":"A 股 5 家上市险企总市值排序：中国平安 10180 亿 > 中国人寿 9828 亿 > 中国人保 3536 亿 > 中国太保 3158 亿 > 新华保险 1635 亿；中国平安第 1 名（10180 亿）","rule":"总市值前 2：2；第 3–5：1；缺口 0"},{"g":"行业地位与护城河","key":"moat","label":"护城河类型（牌照 / 品牌 / 综合金融）","w":2,"e":2,"st":"ok","read":"牌照壁垒（寿险、产险、银行、资管、证券等全牌照）+ 品牌信誉（连续多年全球保险品牌价值前列）+ 综合金融生态（个人客户约 2.5 亿，持有集团内 3 类及以上产品客户留存率 99%）；可验证性：A 股市值排名第 1、ROE 5 年均 12.7%","rule":"牌照/品牌/生态网络中 ≥2 项明确且可验证（市值前 2 且 ROE 5 年均≥10%）：2；1 项：1；无：0"},{"g":"行业地位与护城河","key":"roic","label":"财务量化锚（ROE / ROEV 替代 ROIC）","w":2,"e":2,"st":"ok","read":"保险负债为准备金，ROIC 不适用 → 以 ROE 近 5 年均值 12.7%（≥10%：是）与 ROEV FY2025 11.2%（≥10%：是）替代","rule":"ROE 与 ROEV 均 ≥10%：2；一项满足：1；均不满足：0（口径：13.5 ROIC 对金融类不适用，用 ROE/ROEV 替代并标注）"},{"g":"行业地位与护城河","key":"cycle_policy","label":"周期属性与政策环境","w":1,"e":1,"st":"ok","read":"弱周期/防御型（长期保障与养老需求受益老龄化）；政策面：中长期资金入市、养老金第三支柱扩容为利好，利率下行与“报行合一”压缩利差/费差为压力 → 中性偏好；近 12 个月严重监管/处罚公告 0 条","rule":"弱周期/防御且无重大政策打击：1；强周期或政策重大打击（立案/处罚/失信等）：0"},{"g":"估值与买入时机","key":"valuation_pct","label":"估值分位（PE/PB 5 年 <30%，股息率 >70%）","w":3,"e":1,"st":"warn","read":"PE(TTM) 10.33（5 年分位 98%、10 年 64%）；PB 0.97（5 年分位 44%、10 年 22%）；TTM 股息率 4.86%（5 年分位 41%、10 年 70%）→ 满足 1/3 项","rule":"PE 5 年分位<30%、PB 5 年分位<30%、股息率分位（5 年或 10 年）>70%：满足 3 项 3 分 / 2 项 2 分 / 1 项 1 分 / 0 项 0 分"},{"g":"估值与买入时机","key":"yield_bond","label":"股息率 / 10Y 国债 >2 倍","w":2,"e":2,"st":"ok","read":"TTM 股息率 4.86% ÷ 10Y 国债 1.56% = 3.11 倍；实际股息率 4.26%（− CPI 0.6%）；10Y 3 个月 -12bp → 下行（降息周期，利好高股息估值）","rule":"≥2 倍：2；1.5–2 倍：1；<1.5 倍：0"},{"g":"估值与买入时机","key":"dcf","label":"股息 DCF 安全边际（现价 < 0.8×内在价值）","w":1,"e":1,"st":"ok","read":"主锚内在价值 ¥79.04（极保守 g=0；主口径 g=min(DGR,3%)=3.00% 时 r−g 0.56pp → 列示 ¥503.29；约束口径 r−g≥1.5pp → ¥187.53；极保守 g=0 → ¥79.04）；0.8× = ¥63.23；现价 56.22 → 充足（现价 < 0.8×内在价值），安全边际 28.9%","rule":"现价 < 0.8×内在价值：1（安全边际充足）；否则 0；缺数据按缺口 0 分"},{"g":"估值与买入时机","key":"peg","label":"PEG <1.5（未触发过热警报）","w":1,"e":0,"st":"warn","read":"PE(TTM) 10.33 ÷ 一致预期 3 年 CAGR 3.8% = PEG 2.70；动态 PE（FY2026E）8.70；过热警报（CAGR>15% 且 PEG>2 且股息率<4%）：未触发","rule":"PEG<1.5：1；1.5–2：仍给 1 但标警；>2 且未过热：0；CAGR≤0 无法计算 PEG 按 0；过热警报：0 并视为不适合收息"},{"g":"估值与买入时机","key":"technical","label":"技术面（未处下行趋势）","w":1,"e":1,"st":"ok","read":"现价 56.22；MA20 54.74 / MA60 53.91 / MA120 53.79；近 1 年涨跌 -18.3%；52 周 47.23–74.32；距 1 年高点 -24.4%","rule":"现价 ≥ MA120 且 MA20 ≥ MA60：1；否则 0"},{"g":"估值与买入时机","key":"reverse","label":"逆向机会（近 1 年跌幅 >30% 且基本面无恶化）","w":1,"e":0,"st":"warn","read":"近 1 年涨跌 -18.3%（距 1 年高点 -24.4%）；零.伪高股息筛查无命中；未出现 0.2 类终止项","rule":"近 1 年跌幅>30% 且基本面无实质恶化：1；否则 0"}]},"profit":{"ttm":{"period":"2026-09-30","y":2026,"m":"09","kind":"2026三季报","notice":"2026-10-29","rev":945700000000,"np":98567000000,"ded":93303000000,"rev_yi":9457.0,"np_yi":985.7,"ded_yi":933.0,"ocf_yi":8853.6,"capex_yi":87.8,"fcf_yi":8765.8,"eps":5.4434,"ocf_ni":8.9823,"ded_ratio":94.7},"ttm_np_yoy":-29.7,"ttm_ded_yoy":-36.7,"cum_np_yoy":-27.3,"cum_ded_yoy":-35.5,"latest_sq_np_yoy":-93.7,"latest_sq_rev_yoy":-54.0,"sq_rev":[{"period":"2025-12-31","yoy":-14.2},{"period":"2026-03-31","yoy":-6.2},{"period":"2026-06-30","yoy":33.5},{"period":"2026-09-30","yoy":-54.0}],"sq_np":[{"period":"2025-12-31","yoy":-74.1},{"period":"2026-03-31","yoy":-7.4},{"period":"2026-06-30","yoy":64.7},{"period":"2026-09-30","yoy":-93.7}],"history":[{"fy":2021,"rev":11804.4,"np":1016.2,"ded":1017.3,"ded_ratio":100.11,"roe":13,"roa":1.033,"net_margin":8.61,"ocf":901.2,"capex":121.9,"nbv":379.0,"nbv_rate":27.8,"nbv_yoy":-23.6,"premium":7399.3,"opat":1479.61},{"fy":2022,"rev":8803.5,"np":1110.1,"ded":1114.0,"ded_ratio":100.35,"roe":13.2,"roa":1.05,"net_margin":12.61,"ocf":4767.8,"capex":88.7,"nbv":288.2,"nbv_rate":24.1,"nbv_yoy":-24.0,"premium":null,"opat":1468.95},{"fy":2023,"rev":9137.9,"np":856.6,"ded":862.4,"ded_ratio":100.67,"roe":9.7,"roa":0.758,"net_margin":9.37,"ocf":3604.0,"capex":78.1,"nbv":310.8,"nbv_rate":18.7,"nbv_yoy":7.8,"premium":null,"opat":1117.28},{"fy":2024,"rev":10289.2,"np":1266.1,"ded":1173.9,"ded_ratio":92.72,"roe":13.8,"roa":1.032,"net_margin":12.3,"ocf":3824.7,"capex":66.8,"nbv":285.3,"nbv_rate":22.7,"nbv_yoy":-8.2,"premium":null,"opat":1218.62},{"fy":2025,"rev":10505.1,"np":1347.8,"ded":1437.7,"ded_ratio":106.67,"roe":14,"roa":1.004,"net_margin":12.83,"ocf":6586.3,"capex":83.5,"nbv":369.0,"nbv_rate":28.5,"nbv_yoy":29.3,"premium":null,"opat":1344.15}],"rev_cagr5":-2.92,"ded_cagr5":0.03,"np_cagr5":-1.19,"rev_cagr3":6.07,"ded_cagr3":8.88,"rev_cagr2":7.22,"opat_cagr5":-2.37,"opat_start":2021,"opat_span":4,"ded_vol":0.17,"roe_avg":12.74,"roa_avg":0.98,"rev_step_down":false,"capex_dep_avg":63.48,"nbv_yoy":-13.3,"nbv_rate":24,"latest_nbv_yi":309.9,"cons":{"orgs":30,"years":[{"year":2025,"mark":"A","eps":7.443155770211},{"year":2026,"mark":"E","eps":6.458888888889},{"year":2027,"mark":"E","eps":7.552592592593},{"year":2028,"mark":"E","eps":8.33}],"cagr":3.82,"next_yoy":-13.2,"note":"一致预期 3 年 CAGR 以一致预期中的最近实际年度（2025A）到最后一个预测年度（2028E）计算；PE 分位/TTM 用当前 TTM。"},"segments":[{"name":"保险服务收入(残差)","yi":6876.7,"share":65.5},{"name":"投资收益","yi":1528.6,"share":14.6},{"name":"利息收入","yi":886.6,"share":8.4},{"name":"其他业务","yi":777.8,"share":7.4},{"name":"手续费及佣金","yi":435.3,"share":4.1}]},"safety":{"solvency":198.1,"solv_d":"2026-06-30","solvency_annual":193.3,"int_ratio":6.16,"int5":[13.8,11.06,10.38,9.21,7.89],"debt_ratio":89.81,"debt_yi":8898.0,"ta_yi":144553.0,"cash_like_ratio":22.9,"life_solv":175.7,"life_solv_year":2025,"gw_ratio":3.64,"gw_yi":379.7,"audit":"FY2023 标准无保留；FY2024 标准无保留；FY2025 标准无保留","audit_ok":true,"avg_amt_yi":33.93,"mktcap_yi":10180.0,"mktcap_float_yi":5993.0,"reg_hits":0,"reg_severe":0,"reg_minor":0,"pledge_hits":0,"guar_hits":0,"occ_hits":0,"occ_routine":2,"corr_hits":0,"credit_hits":0,"delay_n":0,"delays":[],"ann_span":"2023-04-27 至 2026-12-25","peers":[{"code":"601318","name":"中国平安","price":56.22,"mktcap_total_yi":10180.12,"pe_ttm":10.33,"pb":0.97,"ttm_yield":4.86,"ttm_dps":2.73},{"code":"601628","name":"中国人寿","price":34.77,"mktcap_total_yi":9827.64,"pe_ttm":12.98,"pb":1.51,"ttm_yield":2.81,"ttm_dps":0.976},{"code":"601601","name":"中国太保","price":32.83,"mktcap_total_yi":3158.36,"pe_ttm":7.14,"pb":0.96,"ttm_yield":4.78,"ttm_dps":1.57},{"code":"601336","name":"新华保险","price":52.4,"mktcap_total_yi":1634.64,"pe_ttm":6.36,"pb":1.29,"ttm_yield":5.32,"ttm_dps":2.79},{"code":"601319","name":"中国人保","price":7.65,"mktcap_total_yi":3535.73,"pe_ttm":11.17,"pb":1.07,"ttm_yield":3.33,"ttm_dps":0.255}]},"events":{"reports":[{"d":"2026-10-29","kind":"2026三季报","period":"2026-09-30","rev":7281.3,"rev_yoy":-12.6,"np":966.5,"np_yoy":-27.3,"ded_yoy":-35.5},{"d":"2026-08-21","kind":"2026中报","period":"2026-06-30","rev":5751.4,"rev_yoy":15.0,"np":925.9,"np_yoy":36.1,"ded_yoy":19.2},{"d":"2026-04-29","kind":"2026一季报","period":"2026-03-31","rev":2184.1,"rev_yoy":-6.2,"np":250.2,"np_yoy":-7.4,"ded_yoy":-21.0},{"d":"2026-03-27","kind":"2025年报","period":"2025-12-31","rev":10505.1,"rev_yoy":2.1,"np":1347.8,"np_yoy":6.5,"ded_yoy":22.5},{"d":"2025-10-29","kind":"2025三季报","period":"2025-09-30","rev":8329.4,"rev_yoy":7.4,"np":1328.6,"np_yoy":11.5,"ded_yoy":26.9},{"d":"2025-08-27","kind":"2025中报","period":"2025-06-30","rev":5000.8,"rev_yoy":1.0,"np":680.5,"np_yoy":-8.8,"ded_yoy":-0.9}],"dividends":[{"d":"2026-09-10","fy":2026,"note":"对应 FY2026 中期股息 ¥0.980/股（已实施）"},{"d":"2026-06-10","fy":2025,"note":"对应 FY2025 末期/年度股息 ¥1.750/股（已实施）"},{"d":"2025-10-24","fy":2025,"note":"对应 FY2025 中期股息 ¥0.950/股（已实施）"},{"d":"2025-06-30","fy":2024,"note":"对应 FY2024 末期/年度股息 ¥1.620/股（已实施）"},{"d":"2024-10-18","fy":2024,"note":"对应 FY2024 中期股息 ¥0.930/股（已实施）"},{"d":"2024-07-26","fy":2023,"note":"对应 FY2023 末期/年度股息 ¥1.500/股（已实施）"}],"announcements":[{"d":"2026-10-29","t":"中国平安:中国平安第十三届董事会第十六次会议决议公告","c":"高管人员任职变动,董事会决议公告"},{"d":"2026-10-29","t":"中国平安:中国平安关于修订公司章程的公告","c":"公司章程修订"},{"d":"2026-10-29","t":"中国平安:中国平安2026年第三季度业绩报告","c":"月度经营情况"},{"d":"2026-10-29","t":"中国平安:中国平安2026年第三季度报告","c":"三季度报告全文"},{"d":"2026-10-24","t":"中国平安:中国平安关于披露平安银行2026年第三季度报告的公告","c":"其他"},{"d":"2026-10-24","t":"中国平安:平安银行股份有限公司2026年第三季度报告","c":"其他"},{"d":"2026-10-21","t":"中国平安:中国平安关于召开2026年第三季度业绩说明会的公告","c":"其他"},{"d":"2026-09-08","t":"中国平安:中国平安关于选举第十三届董事会职工董事的公告","c":"高管人员任职变动"},{"d":"2026-08-21","t":"中国平安:中国平安第十三届董事会第十五次会议决议公告","c":"董事会决议公告"},{"d":"2026-08-21","t":"中国平安:中国平安2026年中期投资者保护工作报告暨“提质增效重回报”执行情况报告","c":"其他"},{"d":"2026-08-21","t":"中国平安:中国平安2026年中期报告","c":"半年度报告全文"},{"d":"2026-08-21","t":"中国平安:中国平安2026年中期业绩报告","c":"其他"}]},"sell":{"hard":[{"t":"零.伪高股息筛查任一命中","hit":false,"d":"0/8 命中"},{"t":"连续两年股息同比下降 >20%","hit":false,"d":"近 3 年 DPS：FY2023 2.430、FY2024 2.550、FY2025 2.700"},{"t":"审计意见非标准无保留","hit":false,"d":"近 3 年：FY2023 标准、FY2024 标准、FY2025 标准"},{"t":"扣非 / 净利 <60% 持续 2 年","hit":false,"d":"近 2 年扣非占比：92.7%、106.7%"},{"t":"OCF / 净利 <0.5 持续 2 年","hit":false,"d":"近 2 年：3.02、4.89"},{"t":"近 12 个月立案调查或重大违规处罚","hit":false,"d":"窗口内严重监管类 0 条（一般类 0 条）、失信/限高/被执行 0 条"}],"soft":[{"t":"股息率 <3%","hit":false,"d":"TTM 股息率 4.86%"},{"t":"派息率 >90% 且 FCF 连续 2 年为负","hit":false,"d":"派息率 36.3%；FCF 近 2 年 3758 亿、6503 亿"},{"t":"股价跌破 120 日均线且放量","hit":false,"d":"现价 56.22 vs MA120 53.79；近 5 日均量 / 前 20 日均量 = 0.84（>1.5 视为放量，放量：否）"},{"t":"同行业出现更高股息率且综合评分更高的标的","hit":false,"d":"同业 TTM 股息率：中国平安 4.86%、中国人寿 2.81%、中国太保 4.78%、新华保险 5.32%、中国人保 3.33%（评分未逐家计算，暂无更优替代结论）"},{"t":"北向 + 公募连续两季大幅减持","hit":false,"d":"机构持仓明细未取得（缺口）"},{"t":"行业景气进入明确下行周期","hit":false,"d":"保险需求端无连续负增长证据（行业保费序列缺口）"}],"hard_hits":0,"soft_hits":0,"checklist":[{"t":"本季度是否收到交易所问询函/监管函？","ok":true,"d":"近 12 个月 0 条（严重 0 / 一般 0）"},{"t":"本季度大股东是否有新增大额质押或减持？","ok":true,"d":"公告窗口内质押/平仓 0 条（减持明细缺口）"},{"t":"本季度经营现金流 / 净利润是否 <0.5？","ok":true,"d":"TTM 8.98；FY2025 4.89"},{"t":"本季度股息率是否仍 >3%？","ok":true,"d":"TTM 4.86%"},{"t":"本季度是否有同行业更高评分的替代标的出现？","ok":null,"d":"同业股息率：中国平安 4.86%、中国人寿 2.81%、中国太保 4.78%、新华保险 5.32%、中国人保 3.33%（评分未逐家计算）"},{"t":"本季度日均成交额是否仍 >3000 万？","ok":true,"d":"近 60 日 33.9 亿"}]},"outlook":{"policy":"行业政策：中长期资金入市、养老金第三支柱扩容、保险产品定价利率动态调整 → 长期需求与资产端偏利好；利率下行（10Y 1.56%）与“报行合一”压费差/利差 → 中性偏好。近 12 个月公告窗口内未检索到针对公司的监管处罚/问询/警示。","news":"近 12 个月公告关键词：监管类 0 条（严重 0 / 一般 0）、质押/平仓 0 条、对外担保 0 条、资金占用 0 条（已剔除例行占用资金专项报告 1 条）；核心人员持股计划/长期服务计划相关公告 6 条；最新财报：2026三季报 归母累计同比 -27.3%、单季同比 -93.7%。市场是否已消化：股价近 1 年 -18.3%、距 1 年高点 -24.4%，PB 0.97（5 年分位 44%）。","reverse":"人弃我取：近 1 年涨跌 -18.3%（未达 -30% 阈值），距 1 年高点 -24.4%；零.伪高股息筛查无命中；机构配置比例分位未取得（缺口）。PB 5 年分位 44%、股息率 5 年分位 41% → 估值未到极端便宜区，逆向赔率一般。"},"gaps":[{"item":"派现融资比 · 累计股权融资","why":"IPO/增发/配股/可转债转股累计募资明细未接入结构化接口；已列累计现金分红 4216 亿（2006–FY2025）；1.4 按缺口处理（保守 0 分）"},{"item":"高管增减持","why":"高管个人增减持明细未取得；1.8 中该项按缺口处理（保守 0 分）（核心人员持股计划为二级市场购买，已计入股本稀释判断）"},{"item":"大股东质押率与平仓线缓冲","why":"中登质押数据无免费结构化接口；以公告窗口（2023-04-27 至 2026-12-25）检索替代，未检索到质押/平仓公告 → 按 0 推断，已列 0.4 与 6.4"},{"item":"对外担保余额","why":"公告窗口内未见具体担保余额披露；0.7 与 6.4 按缺口处理（未触发一票否决）"},{"item":"集团整体内含价值（EV）","why":"静态表仅录入寿险及健康险业务内含价值（披露口径）；P/EV 分子含银行/产险/资管市值，口径不匹配，仅作参考"},{"item":"前五大客户集中度","why":"年报未单列客户集中度；3.4 以收入结构分散（≥5% 的业务项 ≥3 个）替代客户分散判断"},{"item":"机构持仓（北向/公募/保险）与机构数量","why":"近 2 季度增减持与家数未接入；九.7 机构持仓、十一软卖出相关项列缺口"},{"item":"近 6 个月一致预期下调轨迹","why":"仅有当前一致预期快照，无历史快照；5.3 按可得信息保守判定"},{"item":"行业总需求（保险保费增速）序列","why":"未接入国家金融监督管理总局月度保费序列；5.5 ②、0.8 ① 与 5.7 低估值陷阱的行业需求条件按缺口不触发"},{"item":"寿险核心偿付能力充足率","why":"结构化接口仅提供集团综合偿付能力充足率；年报摘要可取得寿险综合偿付能力（静态补录），核心充足率未取得"},{"item":"地产/非标资产敞口与减值明细","why":"年报有定性披露，结构化接口无分项；未纳入评分，列为背景缺口"},{"item":"退保率、13 个月继续率、代理人产能","why":"仅最新年报摘要定性披露（FY2025 13 个月继续率 97.4%），无历年结构化序列；未纳入评分"},{"item":"下一期股东回报规划","why":"当前适用《未来三年股东回报规划（2024-2026年度）》（比例 20%-50%，已核对原文）；2027-2029 年度规划待公司公告后补录，否则 2027 年起 1.7 按中性处理"},{"item":"金融类 FCF 的“营运利润 − 资本支出 − 准备金变动”拆解","why":"准备金变动明细未单列；按 prompt 13.1 严格口径 FCF = OCF − 购建长期资产 计算，另以营运利润列参考"},{"item":"FY2026 年报口径的 OPAT / EV / ROEV / COR","why":"FY2026 年报尚未披露；静态常量最新至 FY2025，增长率按 TTM/最新累计口径"},{"item":"一年内到期的非流动负债","why":"保险报表未单列该科目（结构化为空）；有息负债按 13.4 可得的短借+长借+应付债券+租赁负债计算，与总资产比仅 6% 左右"},{"item":"公告检索口径与窗口","why":"仅按公告标题关键词识别、未解析正文；接口可用公告约 3 年以上（当前窗口 2023-04-27 至 2026-12-25），0.5/1.4 的 36 个月检查按可得窗口执行"},{"item":"季报 NBV 率口径","why":"东财主要指标 NBV_RATE 与年报「按标准保费」口径可能不完全一致；仅作季度趋势参考，评分的成长质量用年报披露口径"},{"item":"低估值陷阱 · 行业需求条件","why":"5.7 低估值陷阱警报仅按一致预期 CAGR 与 PE/PB 分位触发；「行业总需求连续 3 年负增长且营收连续 2 年负增长直接剔除」因行业序列缺口无法自动执行"},{"item":"同业评分与替代标的","why":"同业仅比对 A 股行情、PE/PB 与 TTM 股息率，未逐家计算完整 100 分评分；软卖出“更高评分替代标的”无法自动判定"},{"item":"52 周高低与技术面口径","why":"52 周高低与均线用收盘价、K 线为不复权价（2015 年 10 转 10 后无送转，除权缺口仅来自分红）；未用盘中高低点"},{"item":"受限资产 / 其他应收款 / 表外负债","why":"受限资产、其他应收款、明股实债/供应链 ABS 等表外负债未在结构化接口单列；未纳入评分（保险报表亦无流动资产分类）"},{"item":"管理层薪酬与历史诚信记录","why":"高管薪酬、持股、历史监管处罚记录未结构化接入；仅通过公告关键词与审计意见间接核查"},{"item":"自由流通市值与机构持仓比例","why":"自由流通市值（剔除大股东/战投）与北向+公募+保险持仓比例未取得；流动性项以 A 股流通市值与日均成交额替代"},{"item":"行业排名口径","why":"7.1 行业排名按 A 股 5 家上市险企总市值排序；营收/净利润排名及申万三级行业全样本未逐家取数"},{"item":"数据交叉验证","why":"主要财务/分红来自东方财富 F10，行情/K 线来自腾讯，尚未接入同花顺/Choice 第二数据源逐项交叉核对（与 prompt 第十二章要求存在差距）"},{"item":"市场风格切换（成长/价值）","why":"近 6 个月市场风格切换与资金流向未量化接入；仅以 10Y 国债 3 个月变化与股价趋势近似"}],"notes":["分红全部按“对应年度”归属：中期分红并入同年度；派息率分母为归母净利润（扣非口径另列）；不以公告年份混淆年度。","严格口径 FCF = 经营活动现金流净额 − 购建固定资产、无形资产和其他长期资产支付的现金（13.1）；分红/FCF、覆盖倍数均基于严格口径；保险 OCF 含保费流入与准备金变动，覆盖倍数天然偏高，参考口径为归母营运利润 − 资本开支（FY2025 营运利润 1344.2 亿，分红覆盖 0.36 倍）。","2015 年 10 转 10：2014 年及以前每股股息按 2:1 复权；派息现金按各期 DPS × 当期总股本计算（中期/末期分别用各自披露股本）。","PE(TTM) = 总市值 ÷ 最近 12 个月归母净利润；PB = 总市值 ÷ 最新报告期归母净资产；总市值按 A 股现价 × 总股本（含 H 股），分位为近 5/10 年月末值（按报告公告日可得口径），与行情软件 TTM 口径可能略有差异。","股息率 TTM = 近 12 个月已公告/已实施每股分红之和 ÷ 现价（按公告日滚动）；FY 股息率 = 最近完整年度 DPS ÷ 现价；主判断用 TTM 对国债倍数。","股息 DCF（9.8/十三.7）：D₁ = FY2025 DPS ¥2.700 × (1 + DGR 4.18%) = ¥2.8129；r = 10Y 1.56% + 2% = 3.56%；g = min(DGR, 3%)（DGR<0 时取 DGR）。按原文口径 r−g 0.56pp 时主口径内在价值 ¥503.29（低于 1.5pp，模型对 g 极敏感）；按 13 总则同时列示约束口径（r−g≥1.5pp，¥187.53）与极保守 g=0（¥79.04），取三口径最低值 ¥79.04 作主锚（极保守 g=0），可建仓价 = 0.8×主锚 = ¥63.23。","保险专属指标：NBV/NBV 率/偿付能力取自东方财富主要指标（公司披露口径）；OPAT/EV/ROEV/COR/投资收益率/寿险综合偿付能力取自年度报告摘要（静态表，按年更新并在 asof.static_pending 报缺）。","2022 年起执行新保险合同准则（IFRS17），保险服务收入与保费口径变化，跨准则的营收 CAGR 需谨慎解读。","保险公司利润表无「营业成本」口径，四.2 毛利率不适用；以净利率（归母 ÷ 营业收入）与 ROA 的稳定性替代（口径标注）。","2024 年起 EV/OPAT 长期投资回报率假设下调（4.5%→4.0%）并追溯重述，2023/2022 年 OPAT 采用最新年报可比口径。","本面板只覆盖 A 股（601318），不做 H 股行情与 A/H 对照；总股本含 H 股（仅作每股与分红口径）。","无计划金额：仅输出规则状态、综合评分、内在价值与可建仓价；仓位上限按 prompt 第十章评级映射，不含金额。","年度分红完整性：某财年仅公告中期分红、年度/末期方案尚未公告时，该财年 DPS/派息率/DGR/DCF 暂按缺口处理（dividend.div_complete=false），待年度方案公告后自动重算。"]};</script>
+<script>
+(function () {
+  "use strict";
+  var S = window.INLINE_SNAPSHOT;
+  if (!S) { document.getElementById("banner").innerHTML = '<div class="warn-box">快照数据未加载</div>'; return; }
+  var H = S.hero, V = S.verdict, A = S.asof, IDX = S.index;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c];
+    });
+  }
+  function num(v, d) {
+    if (v === null || v === undefined || isNaN(v)) return "—";
+    return Number(v).toFixed(d === undefined ? 2 : d);
+  }
+  function signed(v, d) {
+    if (v === null || v === undefined || isNaN(v)) return "—";
+    var s = Number(v).toFixed(d === undefined ? 2 : d);
+    return (v > 0 ? "+" : "") + s;
+  }
+  function pcts(v, d) {
+    if (v === null || v === undefined || isNaN(v)) return "—";
+    return (v > 0 ? "+" : "") + Number(v).toFixed(d === undefined ? 2 : d) + "%";
+  }
+  function pct(v, d) { return v === null || v === undefined || isNaN(v) ? "—" : Number(v).toFixed(d === undefined ? 2 : d) + "%"; }
+  function toneClass(t) { return ({ ok: "b-ok", watch: "b-watch", out: "b-out", buy: "b-buy" })[t] || "b-neu"; }
+  function set(id, html) { document.getElementById(id).innerHTML = html; }
+
+  // 头部
+  document.getElementById("sub").innerHTML = esc(IDX.name) + " " + esc(IDX.code) + ".SH · " + esc(IDX.industry) +
+    " · 行情 " + esc(A.price_date) + (A.price_time ? " " + esc(A.price_time) : "") +
+    " · 财报 " + esc(A.report_kind || A.report_period);
+  var bannerHtml = "";
+  if (A.degraded && A.degraded.length) {
+    bannerHtml += '<div class="warn-box" style="margin-bottom:12px">数据源降级：' +
+      A.degraded.map(function (x) { return esc(x.source) + "（" + esc(x.error).slice(0, 60) + "）"; }).join("；") +
+      " —— 沿用上次缓存，结果可能滞后。</div>";
+  }
+  if (A.static_pending && A.static_pending.length) {
+    bannerHtml += '<div class="warn-box" style="margin-bottom:12px">年度静态常量待更新：' +
+      A.static_pending.map(function (x) { return esc(x.source) + "（" + esc(x.error) + "）"; }).join("；") +
+      " —— 需在年报披露后更新 fetch.STATIC_DISCLOSURES，面板已按缺口/保守口径处理。</div>";
+  }
+  if (bannerHtml) set("banner", bannerHtml);
+
+  // 顶部结论
+  var C = S.checks;
+  var vetoHits = C.veto.filter(function (x) { return x.hit; }).length;
+  var detHits = C.deterioration.filter(function (x) { return x.hit; }).length;
+  var risksHtml = (V.risks && V.risks.length) ? '<div class="warn-box"><b>最大风险点</b><ul>' +
+    V.risks.map(function (r) { return "<li>[" + esc(r.p) + "] " + esc(r.t) + "</li>"; }).join("") + "</ul></div>" : "";
+  var warnHtml = (V.warnings && V.warnings.length) ? '<div class="warn-box"><b>关键提示</b><ul>' +
+    V.warnings.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul></div>" : "";
+  set("hero",
+    '<h2>结论 <span class="tag">FY' + esc(A.fy) + " 年报 · TTM " + esc(A.report_period) + "</span></h2>" +
+    '<div class="verdict-line">' +
+      '<span class="badge ' + toneClass(V.tone) + '">' + esc(V.tier) + "</span>" +
+      (V.terminated ? '<span class="badge light">一票否决 · 不再分析</span>' :
+        '<span class="badge light">综合评分 ' + num(V.score, 0) + "/100</span>") +
+    "</div>" +
+    '<div class="hero">' +
+      '<div class="stat"><div class="k">A 股现价</div><div class="v">¥' + num(H.price) +
+        ' <small class="' + (H.pct == null ? "" : (H.pct >= 0 ? "up" : "down")) + '">' + pcts(H.pct) + "</small></div>" +
+        '<div class="s">总市值 ' + num(H.mktcap_yi, 0) + " 亿 · PE(TTM) " + num(H.pe_ttm) + " · PB " + num(H.pb) + "</div></div>" +
+      '<div class="stat"><div class="k">TTM 股息率</div><div class="v">' + pct(H.ttm_yield) + "</div>" +
+        '<div class="s">TTM DPS ¥' + num(H.ttm_dps, 3) + " · FY 股息率 " + pct(H.fy_yield) + "</div></div>" +
+      (V.terminated
+        ? ('<div class="stat"><div class="k">' + esc(V.term_reason || "终止项") + '</div><div class="v" style="font-size:16px;color:var(--red)">一票否决</div>' +
+           '<div class="s">按规则触发一票否决，不再打分、不出价</div></div>')
+        : ('<div class="stat"><div class="k">内在价值 / 可建仓价</div><div class="v">¥' + num(H.iv) + '</div>' +
+           '<div class="s">0.8× = ¥' + num(H.buy_price) + "；现价相对可建仓价 " + (H.gap_to_buy == null ? "—" : pcts(H.gap_to_buy, 1)) + "</div></div>")) +
+    "</div>" +
+    '<h3>买入判定与持有期</h3><div class="rowflex">' +
+      '<span class="chip">买入：' + esc(V.buy_state) + "</span>" +
+      '<span class="chip">持有期：' + esc(V.hold_advice) + "</span>" +
+    "</div>" +
+    risksHtml + warnHtml +
+    '<div class="rowflex" style="margin-top:10px">' +
+      '<span class="chip">伪高股息筛查 ' + vetoHits + "/" + C.veto.length + " 命中</span>" +
+      '<span class="chip">增长恶化筛查 ' + detHits + "/" + C.deterioration.length + " 触发</span>" +
+    "</div>"
+  );
+
+  // 核心指标
+  var KEEP_CORE = ["PE(TTM) / PB / P/EV", "归母净利 TTM / 同比", "ROE / 营运 ROE / ROEV",
+    "集团综合偿付能力", "综合成本率（产险）"];
+  set("core",
+    '<h2>核心指标 <span class="tag">保险集团 · ' + esc(A.report_kind || "") + "</span></h2>" +
+    '<div class="grid">' + S.core.filter(function (x) { return KEEP_CORE.indexOf(x.k) >= 0; }).map(function (x) {
+      return '<div class="stat"><div class="k">' + esc(x.k) + '</div><div class="v">' + esc(x.v) +
+        '</div><div class="s">' + esc(x.s) + "</div></div>";
+    }).join("") + "</div>"
+  );
+
+  // 股息与分红
+  var D = S.dividend;
+  var histRows = D.history.slice(-5).map(function (r) {
+    return "<tr><td>FY" + r.fy + (r.complete === false ? '<span class="sub">年度方案未完整</span>' : "") + "</td><td>" + num(r.dps, 3) +
+      "</td><td>" + (r.dps_yoy == null ? "—" : pcts(r.dps_yoy, 1)) + "</td><td>" + num(r.div_total, 1) +
+      "</td><td>" + num(r.np, 1) + "</td><td>" + num(r.payout_np, 1) + "%</td></tr>";
+  }).join("");
+  set("dividend",
+    '<h2>一、股息与分红质量 <span class="tag">最近完整财年 FY' + D.fy + "</span></h2>" +
+    '<div class="grid">' +
+      '<div class="stat"><div class="k">每股股息（FY' + D.fy + '）</div><div class="v">¥' + num(D.dps, 3) + '</div><div class="s">现金分红 ' + num(D.div_total_yi, 1) + " 亿 · 累计（2006 起）" + num(D.cum_div, 0) + " 亿</div></div>" +
+      '<div class="stat"><div class="k">派息率（归母口径）</div><div class="v">' + pct(D.payout_np, 1) + '</div><div class="s">扣非口径 ' + pct(D.payout_ded, 1) + " · 营运利润口径 " + pct(D.payout_opat, 1) + "</div></div>" +
+      '<div class="stat"><div class="k">股息增速（5 个年度）</div><div class="v">' + pct(D.dgr5, 1) + '</div><div class="s">3 年 ' + pct(D.dgr3, 1) + " · CPI 5 年均 " + pct(D.cpi5, 2) + "</div></div>" +
+      '<div class="stat"><div class="k">股息率</div><div class="v">' + pct(D.ttm_yield) + '</div><div class="s">TTM DPS ¥' + num(D.ttm_dps, 3) + " · FY " + pct(D.yield) + " · 近 3 年平均 " + pct(D.avg3_yield) + "</div></div>" +
+      '<div class="stat"><div class="k">连续分红</div><div class="v">' + num(D.cont_years, 0) + ' 年</div><div class="s">连续提升 DPS ' + num(D.growth_streak, 0) + " 年 · 近 10 年单年降幅>30%：" + (D.dps_drops.length ? esc(D.dps_drops.map(function (x) { return "FY" + x.fy + " " + pcts(x.yoy, 1); }).join("、")) : "无") + "</div></div>" +
+    "</div>" +
+    '<h3>近 5 个财年</h3><div class="tbl-wrap"><table><thead><tr><th>财年</th><th>DPS(元)</th><th>同比</th><th>现金分红(亿)</th><th>归母(亿)</th><th>派息率</th></tr></thead><tbody>' +
+    histRows + "</tbody></table></div>"
+  );
+
+  // 覆盖与压力测试
+  var CV = S.coverage;
+  var covRows = CV.years.map(function (y) {
+    return "<tr><td>FY" + y.fy + "</td><td>" + num(y.ocf, 1) + "</td><td>" + num(y.capex, 1) +
+      "</td><td>" + num(y.fcf, 1) + "</td><td>" + num(y.div, 1) + '</td><td><b class="' + ((y.cover || 0) >= 1 ? "down" : "up") + '">' + num(y.cover) + "</b></td></tr>";
+  }).join("");
+  set("coverage",
+    '<h2>二 / 三、现金流与分红压力测试 <span class="tag">严格口径 FCF</span></h2>' +
+    '<div class="grid">' +
+      '<div class="stat"><div class="k">TTM 严格口径 FCF</div><div class="v">' + num(S.profit.ttm.fcf_yi, 0) + ' 亿</div><div class="s">OCF ' + num(S.profit.ttm.ocf_yi, 0) + " − 购建长期资产 " + num(S.profit.ttm.capex_yi, 1) + " 亿</div></div>" +
+      '<div class="stat"><div class="k">近 3 年 FCF / 分红</div><div class="v">' + num(CV.y3_ratio) + 'x</div><div class="s">FCF ' + num(CV.y3_fcf, 0) + " 亿 ÷ 分红 " + num(CV.y3_div, 1) + " 亿</div></div>" +
+      '<div class="stat"><div class="k">常规压力（DPS 不变）</div><div class="v" style="font-size:15px">20%：' + pct(CV.pay20, 1) + " / 30%：" + pct(CV.pay30, 1) + '</div><div class="s">净利下滑时派息率；FCF 覆盖 ' + num(CV.cov20) + " / " + num(CV.cov30) + "</div></div>" +
+      '<div class="stat"><div class="k">极端冲击（净利 −50%）</div><div class="v" style="font-size:15px">派息率 ' + pct(CV.pay50, 1) + '</div><div class="s">FCF 覆盖 ' + num(CV.cov50) + "</div></div>" +
+    "</div>" +
+    '<h3>近 5 年 FCF 覆盖（亿元）</h3><div class="tbl-wrap"><table><thead><tr><th>财年</th><th>OCF</th><th>资本开支</th><th>FCF</th><th>现金分红</th><th>FCF/分红</th></tr></thead><tbody>' +
+    covRows + "</tbody></table></div>" +
+    '<div class="note">严格口径 FCF = 经营活动现金流净额 − 购建长期资产。保险 OCF 含保费流入与准备金变动，覆盖倍数天然偏高。</div>'
+  );
+
+  // 估值与买入时机
+  var VU = S.valuation, DC = VU.dcf || {};
+  if (V.terminated) {
+    set("valuation",
+      '<h2>九、估值与买入时机 <span class="tag">一票否决 · 不出价</span></h2>' +
+      '<div class="warn-box">' + esc(V.term_reason || "一票否决") + " 已触发：按规则不再继续分析，不出内在价值与可建仓价。</div>" +
+      '<div class="rowflex" style="margin-top:8px">' +
+        '<span class="chip">PE(TTM) ' + num(VU.pe_ttm) + "x（5 年分位 " + num(VU.pe_pct5, 0) + "%）</span>" +
+        '<span class="chip">PB ' + num(VU.pb) + "x（5 年分位 " + num(VU.pb_pct5, 0) + "%）</span>" +
+        '<span class="chip">TTM 股息率 ' + pct(H.ttm_yield) + "</span>" +
+      "</div>"
+    );
+  } else {
+    set("valuation",
+      '<h2>九、估值与买入时机 <span class="tag">股息 DCF</span></h2>' +
+      '<div class="anchor pick"><div class="t"><span>内在价值（三口径取低：' + esc(DC.iv_src || "") + '）</span><span class="v">¥' + num(DC.iv_cons) + "</span></div>" +
+        '<div class="f">D₁ ¥' + num(DC.d1, 4) + " ÷ r " + num(DC.r, 2) + "%；可建仓价 = 0.8 × 内在价值 = <b>¥" + num(VU.buy_price) + "</b>；现价相对可建仓价 " + pcts(DC.gap_to_buy, 1) +
+        "；主口径 ¥" + num(DC.iv_main) + " / 约束口径 ¥" + num(DC.iv_guard) + " 仅列示</div></div>" +
+      '<h3>估值位置</h3><div class="rowflex">' +
+        '<span class="chip">PE(TTM) ' + num(VU.pe_ttm) + "x（5 年分位 " + num(VU.pe_pct5, 0) + "%）</span>" +
+        '<span class="chip">PB ' + num(VU.pb) + "x（5 年分位 " + num(VU.pb_pct5, 0) + "%）</span>" +
+        '<span class="chip">TTM 股息率 ' + pct(H.ttm_yield) + "（5 年分位 " + num(VU.yield_pct5, 0) + "%）</span>" +
+      "</div>"
+    );
+  }
+
+  // 评分
+  var SC = S.score;
+  var grp = SC.groups.map(function (g) {
+    var w = g.max ? Math.min(100, g.earned / g.max * 100) : 0;
+    return '<div class="sc-group"><div class="sc-head"><span>' + esc(g.g) + '</span><span>' + num(g.earned, 0) + " / " + g.max +
+      '</span></div><div class="sc-bar"><i style="width:' + w.toFixed(0) + '%"></i></div></div>';
+  }).join("");
+  var itemsHtml = "";
+  SC.groups.forEach(function (gg) {
+    var gi = SC.items.filter(function (x) { return x.g === gg.g; });
+    if (!gi.length) return;
+    itemsHtml += "<h3>" + esc(gg.g) + "（" + gg.max + " 分）</h3>" + gi.map(function (x) {
+      var pt = x.e === null ? "缺口" : num(x.e, 0) + " / " + x.w;
+      return '<div class="sc-item"><div class="top"><span class="nm">' + esc(x.label) + '</span><span class="pt ' + x.st + '">' + pt + "</span></div>" +
+        '<div class="rd">' + esc(x.read) + "</div></div>";
+    }).join("");
+  });
+  if (V.terminated) {
+    set("score",
+      '<h2>十、综合评分 <span class="tag">一票否决 · 不打分</span></h2>' +
+      '<div class="warn-box">' + esc(V.term_reason || "一票否决") + "：按规则触发一票否决，不再继续分析，因此不输出 100 分评分。</div>"
+    );
+  } else {
+    set("score",
+      '<h2>十、综合评分 <span class="tag">' + num(SC.total, 0) + " / " + SC.max + " · " + esc(V.tier) + "</span></h2>" +
+      grp +
+      '<details style="margin-top:6px"><summary style="cursor:pointer;font-size:13px;color:#4a4e55">评分明细（' + SC.items.length + ' 项）</summary>' +
+      itemsHtml + '<div class="note">缺口按 0 分保守处理。</div></details>'
+    );
+  }
+
+  // 盈利与成长
+  var PR = S.profit, TTM = PR.ttm, CONS = PR.cons;
+  var phRows = PR.history.map(function (r) {
+    return "<tr><td>FY" + r.fy + "</td><td>" + num(r.rev, 0) + "</td><td>" + num(r.np, 0) + "</td><td>" + num(r.ded, 0) +
+      "</td><td>" + num(r.roe, 1) + "%</td><td>" + (r.nbv == null ? "—" : num(r.nbv, 0)) +
+      "</td><td>" + (r.opat == null ? "—" : num(r.opat, 0)) + "</td></tr>";
+  }).join("");
+  var consYears = CONS.years.map(function (y) { return "FY" + y.year + y.mark + " " + num(y.eps, 2); }).join(" · ");
+  set("profit",
+    '<h2>四 / 五、盈利能力与成长性 <span class="tag">TTM ' + esc(TTM.period) + "（" + esc(TTM.kind || "") + "）</span></h2>" +
+    '<div class="grid">' +
+      '<div class="stat"><div class="k">TTM 营收 / 归母 / 扣非</div><div class="v" style="font-size:14px">' + num(TTM.rev_yi, 0) + " / " + num(TTM.np_yi, 0) + " / " + num(TTM.ded_yi, 0) + ' 亿</div><div class="s">累计同比 ' + pcts(PR.cum_np_yoy, 1) + " · TTM 同比 " + pcts(PR.ttm_np_yoy, 1) + " · 单季 " + pcts(PR.latest_sq_np_yoy, 1) + "</div></div>" +
+      '<div class="stat"><div class="k">寿险 NBV</div><div class="v">' + (PR.latest_nbv_yi == null ? "—" : num(PR.latest_nbv_yi, 1)) + ' 亿</div><div class="s">' + esc(TTM.kind || "") + " 累计同比 " + pcts(PR.nbv_yoy, 1) + " · NBV 率 " + num(PR.nbv_rate, 1) + "%</div></div>" +
+      '<div class="stat"><div class="k">一致预期（' + num(CONS.orgs, 0) + ' 家）</div><div class="v">' + pct(CONS.cagr, 1) + ' CAGR</div><div class="s">' + esc(consYears) + "；FY" + (Number(A.fy) + 1) + "E 同比 " + pcts(CONS.next_yoy, 1) + "</div></div>" +
+      '<div class="stat"><div class="k">成长增速（5 年 CAGR）</div><div class="v" style="font-size:14px">营收 ' + pct(PR.rev_cagr5, 1) + " / 扣非 " + pct(PR.ded_cagr5, 1) + '</div><div class="s">3 年：营收 ' + pct(PR.rev_cagr3, 1) + " / 扣非 " + pct(PR.ded_cagr3, 1) + "</div></div>" +
+    "</div>" +
+    '<h3>近 5 年盈利、现金流与保险指标（亿元）</h3><div class="tbl-wrap"><table><thead><tr><th>财年</th><th>营收</th><th>归母</th><th>扣非</th><th>ROE</th><th>NBV</th><th>营运利润</th></tr></thead><tbody>' +
+    phRows + "</tbody></table></div>"
+  );
+
+  // 财务安全
+  var SF = S.safety;
+  set("safety",
+    '<h2>六、财务安全与排雷</h2>' +
+    '<div class="grid">' +
+      '<div class="stat"><div class="k">集团综合偿付能力充足率</div><div class="v">' + pct(SF.solvency, 1) + '</div><div class="s">最新披露 ' + esc(SF.solv_d || "—") + "；平安寿险 " + (SF.life_solv == null ? "缺口" : pct(SF.life_solv, 1) + "（FY" + esc(SF.life_solv_year || "—") + "）") + "</div></div>" +
+      '<div class="stat"><div class="k">有息负债率</div><div class="v">' + pct(SF.int_ratio, 2) + '</div><div class="s">有息负债 ' + num(SF.debt_yi, 0) + " 亿 ÷ 总资产 " + num(SF.ta_yi, 0) + " 亿；资产负债率 " + pct(SF.debt_ratio, 1) + "</div></div>" +
+      '<div class="stat"><div class="k">商誉 / 归母净资产</div><div class="v">' + pct(SF.gw_ratio, 2) + '</div><div class="s">商誉 ' + num(SF.gw_yi, 1) + " 亿</div></div>" +
+      '<div class="stat"><div class="k">审计（近 3 年）</div><div class="v" style="font-size:14px">' + (SF.audit_ok ? "标准无保留" : "非标准") + '</div><div class="s">' + esc(SF.audit) + "</div></div>" +
+      '<div class="stat"><div class="k">监管与治理事件</div><div class="v" style="font-size:15px">' + num(SF.reg_hits + SF.credit_hits, 0) + ' 条</div><div class="s">近 12 个月问询/监管/处罚/立案；失信/限高</div></div>' +
+    "</div>" +
+    '<div class="note">金融类：流动比率 / 速动比率、存贷双高、ROIC 不适用，以偿付能力、有息负债率与 ROE/ROEV 替代。</div>'
+  );
+
+  // 护城河（明细见评分展开）
+  var peerRows = S.safety.peers.map(function (p) {
+    return "<tr><td>" + esc(p.name) + "（" + esc(p.code) + "）</td><td>" + num((p.mktcap_total_yi || 0), 0) + "</td><td>" +
+      num(p.pe_ttm) + "</td><td>" + num(p.pb) + "</td><td>" + pct(p.ttm_yield) + "</td></tr>";
+  }).join("");
+  var moatGrp = SC.groups.filter(function (g) { return g.g === "行业地位与护城河"; })[0] || { earned: 0, max: 0 };
+  set("moat",
+    '<h2>七、行业地位与护城河 <span class="tag">' + num(moatGrp.earned, 0) + " / " + moatGrp.max + " 分</span></h2>" +
+    '<div class="tbl-wrap"><table><thead><tr><th>公司</th><th>总市值(亿)</th><th>PE(TTM)</th><th>PB</th><th>TTM 股息率</th></tr></thead><tbody>' +
+    peerRows + "</tbody></table></div>"
+  );
+
+  // 卖出触发
+  var SL = S.sell;
+  function sigList(list) {
+    return list.map(function (x) {
+      return '<div class="row">' + (x.hit ? '<span class="sig hit">已触发</span>' : '<span class="sig ok">未触发</span>') + " " + esc(x.t) + "</div>";
+    }).join("");
+  }
+  set("sell",
+    '<h2>十一、卖出触发条件 <span class="tag">硬信号 ' + num(SL.hard_hits, 0) + " · 软信号 " + num(SL.soft_hits, 0) + "</span></h2>" +
+    '<h3>硬卖出（触发即清仓）</h3><div class="veto">' + sigList(SL.hard) + "</div>" +
+    '<h3>软卖出（触发即减仓 50%）</h3><div class="veto">' + sigList(SL.soft) + "</div>"
+  );
+
+  // 事件
+  var EV = S.events;
+  var repHtml = EV.reports.map(function (r) {
+    return '<div class="row"><div class="d">' + esc(r.d) + '</div><div><b>' + esc(r.kind) + "</b>（截至 " + esc(r.period) + "）：营收 " +
+      num(r.rev, 1) + " 亿（同比 " + pcts(r.rev_yoy, 1) + "），归母 " + num(r.np, 1) + " 亿（同比 " + pcts(r.np_yoy, 1) + "），扣非同比 " + pcts(r.ded_yoy, 1) + "</div></div>";
+  }).join("");
+  var divHtml = EV.dividends.map(function (r) {
+    return '<div class="row"><div class="d">' + esc(r.d) + '</div><div>' + esc(r.note) + "</div></div>";
+  }).join("");
+  set("events",
+    '<h2>财报与分红</h2>' +
+    '<h3>最近 6 期财报</h3><div class="ev-list">' + repHtml + "</div>" +
+    '<h3>近期派息（除权除息日）</h3><div class="ev-list">' + divHtml + "</div>"
+  );
+
+  // 缺口与口径
+  var gapsHtml = S.gaps.map(function (g) { return "<li><b>" + esc(g.item) + "</b>：" + esc(g.why) + "</li>"; }).join("");
+  var notesHtml = S.notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("");
+  set("notes",
+    '<details><summary style="cursor:pointer;font-size:13px;font-weight:700;color:#4a4e55">数据缺口与口径说明（' + S.gaps.length + " 条缺口 · " + S.notes.length + " 条口径）</summary>" +
+    '<h3>数据缺口</h3><ul class="fine" style="margin-left:16px">' + gapsHtml + "</ul>" +
+    '<h3>口径与提示</h3><ul class="fine" style="margin-left:16px">' + notesHtml + "</ul>" +
+    "</details>" +
+    '<div class="fine" style="margin-top:8px">数据截至：行情 ' + esc(A.price_date) + " " + esc(A.price_time || "") +
+      " · 财报 " + esc(A.report_period) + (A.report_notice ? "（公告 " + esc(A.report_notice) + "）" : "") +
+      " · 年报 FY" + esc(A.fy) + " · 页面生成 " + esc(A.generated_at) + "</div>"
+  );
+})();
+</script>
+</body>
+</html>

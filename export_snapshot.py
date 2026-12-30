@@ -31,7 +31,7 @@ MARKER = "<!--SNAPSHOT_DATA-->"
 # 导出顺序（未列出的按字母序排在后面）
 PANEL_ORDER = ["market", "cyb", "hs300", "chem", "nonferrous", "semi", "paper", "baijiu",
                "shipping", "aluminum", "dividend", "macro", "usdust", "etf_momentum",
-               "cb_double_low", "cmcc", "haier", "tsingtao"]
+               "cb_double_low", "cmcc", "haier", "tsingtao", "pingan"]
 
 # 宏观主题两个面板（国内宏观经济 / 美元美债走势）数据更新不频繁：
 # 在 GitHub Actions 中仅周五（北京时间）导出，其余交易日跳过并保留上次快照。
@@ -77,6 +77,9 @@ def _render_page(tpl_path, snap):
 
 def export_one(pid):
     pdir = os.path.join(PANELS_DIR, pid)
+    # 各面板均有自己的 fetch.py（同名顶层模块）：导出下一个面板前清掉缓存的 fetch，
+    # 避免复用上一个面板的 fetch（否则会出现 KeyError / 串数据）。
+    sys.modules.pop("fetch", None)
     adapter = _load_module(os.path.join(pdir, "adapter.py"), f"adapter_{pid}")
     snap = adapter.make_snapshot()
     if not snap:
