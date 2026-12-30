@@ -23,9 +23,10 @@
 | 策略 | ETF动量策略 | `panels/etf_momentum/` | 159915 / 159589 / 159934（ETF） | 回测跟踪（三选一 20 日动量轮动，每日收盘调仓，永不空仓；无档位徽章） |
 | 策略 | 可转债双低 · V2 精简 | `panels/cb_double_low/` | 沪深上市可转债（.NQ 除外） | 回测跟踪（公告口径退出 + 估值温度降仓 + 30 只等权，每周最后交易日收盘调仓；无档位徽章） |
 | 个股 | 中国移动 · 收息规则面板 | `panels/cmcc/` | 600941（A 股） | 4% 闸门 / 进池 · 观察 · 剔除 → 一票否决（V1–V4）→ 质量分 70 + 买点分 30 → 入池 · 低估可分批 / 可建仓首档 / 好公司等价格 / 不建仓 / 回避 |
+| 个股 | 海尔智家 · 消费收息规则面板 | `panels/haier/` | 600690（仅 A 股） | 闸门 G1–G8 / 终止项 0.2 / 补充筛查 0.3 → C1 白电场景卡（景气开关 · 利润锚 · 三问）→ 质量分 80 + 买点分 20 → 1.1 高派息豁免 → 模型 A/B 取低 + 挂单下沿 → 10.3 降档台账与 10.4 分批挂单（金额不入面板） |
 
 访问入口：`web/index.html` 是 **总览页**（大盘 / 宽基 / 周期 / 红利 / 宏观 / 策略 / 个股 七个主题 → 按钮跳转各面板页面）。
-**个股主题按行业归类展示**（行业小节 → 个股面板卡片；当前：运营商 → 中国移动 600941），后续新增个股面板按行业归入对应小节。
+**个股主题按行业归类展示**（行业小节 → 个股面板卡片；当前：运营商 → 中国移动 600941、可选消费·白色家电 → 海尔智家 600690），后续新增个股面板按行业归入对应小节。
 
 ## 项目结构
 
@@ -104,6 +105,12 @@ a-share-cycle-panels/
 │       ├── adapter.py              #     make_snapshot() → 快照 JSON
 │       ├── template.html           #     H5 模板（结论 + 核心指标 + 分红/覆盖 + 三锚/合理区间 + 评分 + 事件 + 缺口说明）
 │       └── cache/                  #     各数据源缓存（不入库，走 Actions cache）
+│   └── haier/                      #   个股 · 海尔智家（A 股 600690）消费收息规则面板（消费 prompt，场景 C1 白电）
+│       ├── fetch.py                #     取数层（腾讯行情/K线 + 东财 F10 报表/主营/分红/一致预期 + 国债/CPI/公告 + 静态披露常量，带缓存回退）
+│       ├── haier_panel.py          #     计算层（TTM、校验FCF、补贴还原、股息/派息、模型A/B、景气开关与利润锚、三问、1.1 六条、质量80+买点20、10.2 档位（内部）/10.4 分批）
+│       ├── adapter.py              #     make_snapshot() → 快照 JSON
+│       ├── template.html           #     H5 模板（结论+检查表 + 核心指标 + 分红/覆盖 + 估值/分批 + 周期 + 评分 + 盈利 + 安全 + 1.1 + 事件 + 缺口）
+│       └── cache/                  #     各数据源缓存（不入库，走 Actions cache）
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
 ├── web/                           # 部署目录（EdgeOne 输出目录 = web）
 │   ├── index.html                 #   总览页（手写静态：大盘/宽基/周期/红利/宏观/策略/个股主题 + 按钮）
@@ -123,6 +130,7 @@ a-share-cycle-panels/
 │   ├── etf_momentum.html          #   ★ 生成：ETF动量策略自包含面板页（内联快照）
 │   ├── cb_double_low.html         #   ★ 生成：可转债双低 V2 精简自包含面板页（内联快照）
 │   ├── cmcc.html                  #   ★ 生成：中国移动收息规则面板自包含页面（内联快照）
+│   ├── haier.html                 #   ★ 生成：海尔智家消费收息规则面板自包含页面（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── market.json
 │       ├── cyb.json
@@ -139,7 +147,8 @@ a-share-cycle-panels/
 │       ├── usdust.json
 │       ├── etf_momentum.json
 │       ├── cb_double_low.json
-│       └── cmcc.json
+│       ├── cmcc.json
+│       └── haier.json
 ├── edge-functions/api/cron-dispatch.js  # EdgeOne 边缘函数：定时调 GitHub workflow_dispatch（token 读环境变量 GITHUB_PAT）
 ├── edgeone.json                   # 输出目录 web + schedules 定时任务（工作日 16:00 Asia/Shanghai 触发 /api/cron-dispatch）
 ├── tools/build_dividend_inputs.py # 重建红利面板两个静态输入（分红明细 / 估值月度表）

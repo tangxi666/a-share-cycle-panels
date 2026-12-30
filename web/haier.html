@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>海尔智家 · 消费收息规则面板</title>
+<style>
+:root{
+  --red:#C0392B; --green:#1B7A3F; --purple:#6A3D9A; --blue:#1F4FBF; --orange:#D68910;
+  --ink:#1c1e21; --muted:#8a8f98; --bg:#f6f7f9; --card:#ffffff; --line:#e8eaee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+#app{max-width:780px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+  padding:18px 2px 10px;position:sticky;top:0;background:var(--bg);z-index:10}
+header .h-title{font-size:19px;font-weight:800;letter-spacing:.3px}
+header .h-sub{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:6px 11px;font-size:12.5px;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:15px 15px 14px;margin-bottom:13px}
+.card h2{font-size:15px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .tag{font-size:11px;font-weight:500;color:var(--muted);border:1px solid var(--line);
+  border-radius:999px;padding:1px 8px;background:#fafbfc}
+.card h3{font-size:13px;font-weight:700;margin:13px 0 7px;color:#3d4046}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;color:#fff;font-size:12.5px;font-weight:600}
+.b-ok{background:#1B7A3F}.b-watch{background:#B9770E}.b-out{background:#C0392B}.b-buy{background:#C0392B}.b-neu{background:#455a64}
+.badge.light{background:#f2f4f7;color:#455a64;font-weight:500}
+.verdict-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.tier-txt{font-size:13.5px;color:#33373d;line-height:1.75;margin-top:8px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+@media(min-width:600px){.hero{grid-template-columns:repeat(3,1fr)}}
+.stat{background:#f8f9fb;border:1px solid #eef0f3;border-radius:11px;padding:8px 10px}
+.stat .k{font-size:11px;color:var(--muted);line-height:1.45}
+.stat .v{font-size:18px;font-weight:700;margin-top:1px;line-height:1.35}
+.stat .v small{font-size:12px;font-weight:500;color:var(--muted)}
+.stat .s{font-size:11px;color:#7b8088;margin-top:2px;line-height:1.5}
+.up{color:var(--red)}.down{color:var(--green)}.blue{color:var(--blue)}.warnc{color:#B9770E}
+.warn-box{margin-top:10px;font-size:12.5px;color:#8a5a00;background:#fff6e5;
+  border:1px solid #f3dfb5;border-radius:10px;padding:8px 11px;line-height:1.7}
+.warn-box ul{margin-left:16px}
+.veto{margin-top:10px;font-size:12.5px;line-height:1.7}
+.veto .row{padding:5px 0;border-bottom:1px dashed #eef0f3}
+.veto .row:last-child{border-bottom:none}
+.veto .ok{color:var(--green)}.veto .hit{color:var(--red);font-weight:700}
+.veto .info{color:#B9770E;font-weight:600}
+.veto .gap{color:#8a8f98}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
+.grid .stat .v{font-size:16px}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid #f0f1f4;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500;font-size:11.5px;background:#f8f9fb}
+tr:last-child td{border-bottom:none}
+td .sub{display:block;font-size:11px;color:var(--muted);white-space:normal;line-height:1.5}
+.muted{color:var(--muted);font-size:12px;line-height:1.6}
+.fine{font-size:11.5px;color:#8a8f98;line-height:1.7}
+.note{font-size:12px;color:#6b7480;background:#f8f9fb;border-left:3px solid #cfd8e3;
+  border-radius:0 8px 8px 0;padding:7px 10px;margin-top:9px;line-height:1.7}
+.rowflex{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-block;font-size:11.5px;background:#f4f5f7;border:1px solid #e8eaee;border-radius:999px;
+  padding:2px 9px;color:#4a4e55;line-height:1.6}
+.wf{margin-top:4px}
+.wf .r{display:grid;grid-template-columns:84px 1fr 78px;gap:8px;align-items:center;font-size:12.5px;margin-bottom:5px}
+.wf .lab{color:#4a4e55}
+.wf .track{background:#f4f6f8;border-radius:5px;height:16px;position:relative;overflow:hidden}
+.wf .fill{height:100%;border-radius:5px}
+.wf .val{text-align:right;font-variant-numeric:tabular-nums;color:#33373d}
+.wf .fill.in{background:#1F4FBF}.wf .fill.out{background:#D68910}.wf .fill.fcf{background:#6A3D9A}.wf .fill.div{background:#C0392B}
+.sc-group{margin-top:10px}
+.sc-head{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;margin-bottom:3px}
+.sc-bar{height:7px;background:#eef0f3;border-radius:4px;overflow:hidden;margin-bottom:7px}
+.sc-bar i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.sc-item{border-bottom:1px dashed #eef0f3;padding:7px 0}
+.sc-item:last-child{border-bottom:none}
+.sc-item .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.sc-item .nm{font-size:13px;font-weight:600}
+.sc-item .pt{font-size:12.5px;font-weight:700;white-space:nowrap}
+.sc-item .rd{font-size:12px;color:#4a4e55;line-height:1.65;margin-top:2px}
+.sc-item .rl{font-size:11px;color:#9aa0a8;line-height:1.55;margin-top:1px}
+.pt.ok{color:#1B7A3F}.pt.warn{color:#B9770E}.pt.fail{color:#C0392B}.pt.gap{color:#8a8f98}
+.anchor{border:1px solid #eef0f3;border-radius:10px;padding:9px 11px;margin-bottom:8px;background:#fbfcfd}
+.anchor .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px;font-weight:700}
+.anchor .t .v{font-size:16px}
+.anchor .f{font-size:11.5px;color:#6b7480;line-height:1.65;margin-top:3px}
+.anchor.pick{border-color:#f0c9c2;background:#fdf7f5}
+.anchor.pick .t .v{color:var(--red)}
+.band{display:grid;grid-template-columns:1fr;gap:7px;margin-top:6px}
+@media(min-width:600px){.band{grid-template-columns:repeat(3,1fr)}}
+.band .b{border:1px solid #eef0f3;border-radius:10px;padding:8px 10px;background:#fbfcfd}
+.band .b .k{font-size:11.5px;color:var(--muted)}
+.band .b .v{font-size:16px;font-weight:700;margin-top:1px}
+.band .b .s{font-size:11px;color:#8a8f98;line-height:1.5;margin-top:2px}
+.ev-list{font-size:12.5px;line-height:1.8}
+.ev-list .row{display:flex;gap:8px;padding:4px 0;border-bottom:1px dashed #f0f1f4}
+.ev-list .row:last-child{border-bottom:none}
+.ev-list .d{color:var(--muted);font-size:11.5px;white-space:nowrap;padding-top:1px;min-width:74px}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:14px 0 28px;line-height:1.8}
+@media(max-width:520px){
+  .card{padding:13px 12px 12px}
+  header .h-title{font-size:17px}
+  .tbl-wrap table{font-size:12px}
+  th,td{padding:6px 6px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title" id="ttl">海尔智家 · 消费收息规则面板</div>
+      <div class="h-sub" id="sub">600690.SH</div>
+    </div>
+    <a class="btn" href="index.html">← 总览</a>
+  </header>
+  <div id="banner"></div>
+  <section class="card" id="hero"></section>
+  <section class="card" id="core"></section>
+  <section class="card" id="dividend"></section>
+  <section class="card" id="coverage"></section>
+  <section class="card" id="valuation"></section>
+  <section class="card" id="cycle"></section>
+  <section class="card" id="score"></section>
+  <section class="card" id="profit"></section>
+  <section class="card" id="safety"></section>
+  <section class="card" id="p11"></section>
+  <section class="card" id="events"></section>
+  <section class="card" id="notes"></section>
+  <footer>
+    数据源：东方财富 A 股主要指标 / 合并报表 / 分红明细 / 主营构成 / 一致预期 · 腾讯 A 股行情与 K 线 · 10Y 国债 · 国家统计局 CPI 与社零 · 公司年报<br>
+    本页为量化研究用途，输出的是规则状态与价格区间，不是投资建议，也不构成对股价的预测。只覆盖 A 股。
+  </footer>
+</div>
+<script>window.INLINE_SNAPSHOT={"index":{"id":"haier","name":"海尔智家","code":"600690","industry":"家用电器 · 白色家电","scene":"C1 白电","tagline":"消费收息 · C1 白电 · 质量 80 + 买点 20 · 模型 A/B 取低"},"asof":{"price_date":"2026-12-30","price_time":"16:14","report_period":"2026-09-30","report_kind":"2026三季报","report_notice":"2026-10-30","fy":2025,"div_fy":2025,"generated_at":"2026-12-30 20:37","degraded":[],"static_pending":[]},"hero":{"price":23.52,"pct":0.3,"chg":0.07,"mktcap_yi":2186.6,"pb":1.78,"pe_ded":15.05,"pe_quote":12.73,"yield":4.93,"dps":1.1607,"ttm_yield":3.79,"avg3_yield":4.15,"payout_ded":58.0,"payout_np":55.2,"buy_price":25.49,"buy_src":"模型 A · 还原价","gap_to_buy":-7.73,"model_a":25.49,"model_b":28.71,"lower_bound":9.92,"lower_bound_years":["2016","2017"],"p52_low":19.34,"p52_high":26.4,"tranches":[{"i":1,"w":1,"px":23.52,"note":"现价"},{"i":2,"w":2,"px":21.89,"note":"−6.9%"},{"i":3,"w":3,"px":20.37,"note":"−6.9%"},{"i":4,"w":4,"px":18.95,"note":"−6.9%"},{"i":5,"w":5,"px":17.64,"note":"−6.9%"}],"tranches_n":5,"sell15_price":27.05,"step":6.9},"verdict":{"tier":"可建仓 · 现价低于可建仓价","tone":"buy","tier_txt":"现价 23.52 元，可建仓价 25.49 元（模型 A · 还原价），现价不高于可建仓价，第一笔按现价。分批 5 档挂单（权重 1:2:3:4:5，档距约 6.9%）；买点分 16/20，质量分 70/80，按 10.3 降 1 档。","quality":70,"quality_raw":70,"quality_max":80,"buy_score":16,"buy_max":20,"downgrades":[{"src":"境外收入占比 >30%，母公司货币资金 < 最近年度分红，未披露回流安排","n":1}],"down_n":1,"tranches_n":5,"can_buy":true,"buy_price":25.49,"sanwen":{"price":false,"demand":false,"channel":false},"sanwen_n":0,"warnings":["2026三季报 扣非累计 128.19 亿元（同比 -24.1%），TTM 扣非 145.30 亿元（还原补贴后 140.79 亿元，同比约 -27.4%）；利润锚按 9.0 + 13.9「当年（TTM）还原后扣非与近 5 年还原后中位数取低」采用 140.79 亿元，若年报继续下滑需季度复检。","境外收入占比 51.1%，母公司货币资金 68.24 亿元 < FY2025 年度分红 107.91 亿元，且未披露境外子公司分红回流安排 → 1.1 高派息豁免不成立，并按 10.3 降 1 档。","商誉 273.00 亿元 / 归母净资产 1186.98 亿元 = 23.0%（FY2025 末），期末（2026-09-30）21.1% → 商誉小题取较差值 23.0% 得 0 分。","FY2025 常规 DPS 1.1607 元（中期并入同年度），按现价 23.52 元可持续股息率 4.93%，低于满分线 5.0%、高于次档线 4.0%。"]},"checks":{"gates":[{"k":"G1","name":"适用性","hit":false,"detail":"自主品牌白电（冰洗/空调/厨电/海外），非代工/贴牌；无同一控制人单一客户 >50% 披露 → 未触发"},{"k":"G2","name":"盈利存在性","hit":false,"detail":"FY2025 扣非归母净利 186.0 亿元 >0 → 未触发"},{"k":"G3","name":"历史长度","hit":false,"detail":"A 股 1993 年上市；连续现金分红 ≥10 年 → 未触发"},{"k":"G4","name":"股息意义","hit":false,"detail":"可持续股息率 4.93% ≥ 3% → 未触发（3%–4% 不触发）"},{"k":"G5","name":"（并入 G4）","hit":false,"detail":"编号保留不复用"},{"k":"G6","name":"成长过热","hit":false,"detail":"一致预期 EPS CAGR（2025A→2028E）1.93%，可持续股息率 4.93% → 未触发"},{"k":"G7","name":"PEG 过热","hit":false,"detail":"CAGR 1.93%（PEG 7.8；阈值 >15% 且 PEG>2 且股息率<4%），股息率 4.93% → 未触发"},{"k":"G8","name":"需求消失","hit":false,"detail":"13.11 四项不同时满足：家电社零近 3 年同比 2023 年 +0.4%、2024 年 +12.3%、2025 年 +11.0%（未连续 3 年负增长）→ 未触发"}],"terminations":[{"k":"0.2-1","name":"被动高股息","hit":false,"detail":"近 1 年涨跌 -11.4%；可持续股息率 4.93%（>8% 或跌幅>30% 且 TTM 扣非降>20% 才触发）→ 未触发"},{"k":"0.2-2","name":"分红超过校验口径 FCF","hit":false,"detail":"规则一：近 3 年 FCF 合计 493.8 亿元（>0）；规则二：近 3 年分红 272.1 亿 vs FCF 493.8 亿，逐年覆盖 2.15/1.81/1.59 → 规则一、规则二均不成立"},{"k":"0.2-3","name":"周期位置","hit":true,"info":true,"detail":"高位开关成立（近 3 年家电社零均值 10240 ≥ 近 10 年 80 分位 9625）→ 利润锚取低，不终止、不降档"},{"k":"0.2-4","name":"质押 + 高派息","hit":false,"detail":"公告检索近 24 个月质押/平仓 0 条、减持 0 条（质押率与平仓缓冲未披露，按 0 推断，已列缺口）；派息率 58.0% → 未自动触发（若质押公告命中需人工核对 0.2 第 4 条）"},{"k":"0.2-5","name":"分红承诺变脸","hit":false,"detail":"股东回报规划：2026 年 ≥58%、2027 年 ≥60%、2028 年 ≥60%，较此前未下调 → 未触发（承诺文本变更需人工核对）"},{"k":"0.2-6","name":"存贷双高","hit":false,"detail":"货币资金 16.1% >15%，但剔除租赁的有息负债占总资产 13.8% <15%（不同时满足）→ 未触发"},{"k":"0.2-7","name":"对外担保 >30% 净资产","hit":false,"detail":"对外担保 70.59 亿元 / 归母净资产 6.0% → 未触发/缺口（担保库 FY2025 公告值）"},{"k":"0.2-8","name":"审计意见","hit":false,"detail":"FY2023 标准无保留意见；FY2024 标准无保留意见；FY2025 标准无保留意见 → 未触发"},{"k":"0.2-9","name":"立案/重大处罚","hit":false,"detail":"近 12 个月公告检索（窗口 2025-04-30 至 2026-12-24）命中监管关键词 0 条 → 未触发"},{"k":"0.2-10","name":"实控人失信/限高","hit":false,"detail":"公告检索（窗口 2025-04-30 至 2026-12-24）失信/限高关键词 0 条 → 未触发"}],"supplements":[{"k":"0.3-11","name":"重大质量/召回事件","hit":false,"detail":"近 3 年公告检索（窗口 2025-04-30 至 2026-12-24）质量/召回/整改关键词 0 条 → 未自动触发（需人工核对是否被监管认定且未整改）"},{"k":"0.3-12","name":"三问失败","hit":false,"detail":"价格失败：未触发（无同规格提价披露）；需求失败：未触发（品类需求近 2 年 2024 年 +12.3%、2025 年 +11.0%；销量 2024 年 +6.0%、2025 年 +7.9%）；渠道透支：未触发（合同负债近 3 年 78.5→108.7→85.3 亿元、应收天数 30.2、33.8、32.7 天；经销占比未披露） → 0 项"},{"k":"0.3-13","name":"关联方占款/经销商兜底","hit":false,"detail":"其他应收款 31.0 亿元 / 流动资产 2.0% <10%；未披露经销商回购/保底兜底 → 未触发"}],"c1":[{"name":"补贴还原（13.9）","detail":"计入扣非补贴 FY2025 5.66 亿元（其他收益政府补助 18.82 − 非经常性 13.15）；TTM 估算 4.51 亿元（TTM 其他收益 15.90 × 近 5 年占比中位 28.4%）；还原后 TTM 扣非 140.79 亿元、FY 还原后 180.38 亿元、近 5 年还原后中位 152.02 亿元；价格层面对含补贴价与还原价取低"},{"name":"出海收入/利润 >30%","detail":"境外收入占比 51.1%；母公司货币资金 68.24 亿 vs 最近年度分红 107.91 亿元、未披露回流安排 → 1.1 不成立，降 1 档（10.3）"},{"name":"渠道库存月数上升且应收上升","detail":"渠道库存月数未披露；应收账款 325.0 亿元（2025 末 270.7 亿元）、存货 460.8 亿元（2025 末 468.5 亿元）→ 证据不足，不触发"}]},"core":[{"k":"场景","v":"C1 白电","s":"成熟期（capex/折旧摊销 1.01 <2）· 风险溢价 4.5% · g 上限 3%"},{"k":"现价 / 市值","v":"¥23.52","s":"总市值 2187 亿元 · 总股本 92.97 亿股（仅 A 股价计）"},{"k":"可持续股息率","v":"4.93%","s":"FY2025 常规 DPS ¥1.1607（中期并入同年度）"},{"k":"派息率（扣非）","v":"58.0%","s":"现金分红 107.9 亿 ÷ 扣非 186.0 亿；归母口径 55.2%"},{"k":"可建仓价","v":"¥25.49","s":"模型 A ¥25.49 / 模型 B ¥28.71，取低（模型 A · 还原价）"},{"k":"分批挂单","v":"5 档","s":"权重 1:2:3:4:5 · 档距 6.9%（近 1 年波动 ÷ √12）· 按 10.3 降 1 档"},{"k":"景气位置","v":"高位","s":"家电社零近 3 年均值 10240 亿，近 10 年 80 分位 9625 亿"},{"k":"TTM 扣非","v":"145.3 亿","s":"同比 -27.4%；ROE(TTM 年化近似) 12.24%"},{"k":"商誉 / 净资产","v":"23.0%","s":"期初 23.0% / 期末 21.1%，取较差；>20% 得 0 分"}],"dividend":{"fy":2025,"dps":1.1607,"yield":4.93,"ttm_yield":3.79,"ttm_dps":0.8915,"avg3_yield":4.15,"payout_ded":58.0,"payout_np":55.2,"div_total_yi":107.91,"ded_yi":186.04,"np_yi":195.53,"dgr5":25.9,"dgr3":20.4,"np_cagr5":12.0,"rev_cagr5":7.4,"cpi5":0.68,"cpi12":0.6,"history":[{"fy":2016,"dps":0.248,"div_total":2305633224.7,"np":50.4,"ded":43.3,"payout_ded":53.2,"payout_np":45.7},{"fy":2017,"dps":0.342,"div_total":3179542592.1,"np":69.1,"ded":56.2,"payout_ded":56.5,"payout_np":46.0},{"fy":2018,"dps":0.351,"div_total":3263214765.6,"np":74.8,"ded":66.0,"payout_ded":49.4,"payout_np":43.6},{"fy":2019,"dps":0.375,"div_total":3486340561.5,"np":82.1,"ded":57.7,"payout_ded":60.5,"payout_np":42.5},{"fy":2020,"dps":0.366,"div_total":3402668388.0,"np":88.8,"ded":64.6,"payout_ded":52.7,"payout_np":38.3},{"fy":2021,"dps":0.4614,"div_total":4289221550.5,"np":130.8,"ded":118.3,"payout_ded":36.2,"payout_np":32.8},{"fy":2022,"dps":0.5669,"div_total":5270603176.3,"np":147.1,"ded":139.6,"payout_ded":37.8,"payout_np":35.8},{"fy":2023,"dps":0.8013,"div_total":7449705480.9,"np":166.0,"ded":158.2,"payout_ded":47.1,"payout_np":44.9},{"fy":2024,"dps":0.965,"div_total":8971888254.6,"np":187.3,"ded":178.0,"payout_ded":50.4,"payout_np":47.9},{"fy":2025,"dps":1.1607,"div_total":10791014275.0,"np":195.5,"ded":186.0,"payout_ded":58.0,"payout_np":55.2}],"commit":{"2026":0.58,"2027":0.6,"2028":0.6,"note":"2026-03-27《未来三年（2026–2028 年）股东回报规划》：2026 年现金分红比例不低于归母净利润 58%，2027–2028 年不低于 60%。"},"comps":[{"fy":2025,"period":"2025-12-31","dps":0.89151,"interim":false,"plan_notice":"2026-03-27","ex_date":"2026-08-21"},{"fy":2025,"period":"2025-06-30","dps":0.2692,"interim":true,"plan_notice":"2025-08-29","ex_date":"2025-11-07"},{"fy":2024,"period":"2024-12-31","dps":0.9650399999999999,"interim":false,"plan_notice":"2025-03-28","ex_date":"2025-07-25"},{"fy":2023,"period":"2023-12-31","dps":0.80131,"interim":false,"plan_notice":"2024-03-28","ex_date":"2024-08-16"},{"fy":2022,"period":"2022-12-31","dps":0.56692,"interim":false,"plan_notice":"2023-03-31","ex_date":"2023-08-25"},{"fy":2021,"period":"2021-12-31","dps":0.46136,"interim":false,"plan_notice":"2022-03-31","ex_date":"2022-08-23"},{"fy":2020,"period":"2020-12-31","dps":0.366,"interim":false,"plan_notice":"2021-03-31","ex_date":"2021-08-23"},{"fy":2019,"period":"2019-12-31","dps":0.375,"interim":false,"plan_notice":"2020-04-30","ex_date":"2020-07-16"},{"fy":2018,"period":"2018-12-31","dps":0.351,"interim":false,"plan_notice":"2019-04-30","ex_date":"2019-08-08"},{"fy":2017,"period":"2017-12-31","dps":0.34199999999999997,"interim":false,"plan_notice":"2018-04-26","ex_date":"2018-06-07"},{"fy":2016,"period":"2016-12-31","dps":0.248,"interim":false,"plan_notice":"2017-04-29","ex_date":"2017-08-01"},{"fy":2015,"period":"2015-12-31","dps":0.21200000000000002,"interim":false,"plan_notice":"2016-04-29","ex_date":"2016-07-26"},{"fy":2014,"period":"2014-12-31","dps":0.492,"interim":false,"plan_notice":"2015-03-31","ex_date":"2015-07-16"},{"fy":2013,"period":"2013-12-31","dps":0.45999999999999996,"interim":false,"plan_notice":"2014-04-29","ex_date":"2014-06-18"},{"fy":2012,"period":"2012-12-31","dps":0.37,"interim":false,"plan_notice":"2013-03-21","ex_date":"2013-06-07"},{"fy":2011,"period":"2011-12-31","dps":0.16999999999999998,"interim":false,"plan_notice":"2012-03-31","ex_date":"2012-06-12"},{"fy":2010,"period":"2010-12-31","dps":0.1,"interim":false,"plan_notice":"2011-03-18","ex_date":"2011-07-18"},{"fy":2009,"period":"2009-12-31","dps":0.3,"interim":false,"plan_notice":"2010-04-19","ex_date":"2010-07-29"},{"fy":2008,"period":"2008-12-31","dps":0.15,"interim":false,"plan_notice":"2009-04-29","ex_date":"2009-07-13"},{"fy":2007,"period":"2007-12-31","dps":0.2,"interim":false,"plan_notice":"2008-04-25","ex_date":"2008-06-25"},{"fy":2006,"period":"2006-12-31","dps":0.15,"interim":false,"plan_notice":"2007-04-27","ex_date":"2007-07-19"},{"fy":2005,"period":"2005-12-31","dps":0.1,"interim":false,"plan_notice":"2006-04-27","ex_date":"2006-07-20"},{"fy":2004,"period":"2004-12-31","dps":0.3,"interim":false,"plan_notice":"2005-04-08","ex_date":"2005-07-14"},{"fy":2003,"period":"2003-12-31","dps":0.05,"interim":false,"plan_notice":"2004-03-26","ex_date":"2004-07-12"},{"fy":2002,"period":"2002-12-31","dps":0.3,"interim":false,"plan_notice":"2003-07-04","ex_date":"2003-07-10"},{"fy":2001,"period":"2001-12-31","dps":0.3,"interim":false,"plan_notice":"2002-06-14","ex_date":"2002-06-20"},{"fy":2000,"period":"2000-12-31","dps":0.2,"interim":false,"plan_notice":"2001-06-14","ex_date":"2001-06-21"},{"fy":1999,"period":"1999-12-31","dps":0.2,"interim":false,"plan_notice":"2000-06-15","ex_date":"2000-06-20"},{"fy":1997,"period":"1997-12-31","dps":0.47000000000000003,"interim":false,"plan_notice":"1998-06-03","ex_date":"1998-06-08"},{"fy":1996,"period":"1996-12-31","dps":0.43,"interim":false,"plan_notice":"1997-06-10","ex_date":"1997-06-16"},{"fy":1995,"period":"1995-12-31","dps":0.1,"interim":false,"plan_notice":"1996-07-22","ex_date":"1996-07-26"},{"fy":1994,"period":"1994-12-31","dps":0.35,"interim":false,"plan_notice":"1995-07-01","ex_date":"1995-07-10"}]},"coverage":{"fy":2025,"years":[{"fy":2021,"ocf":232.4,"capex":73.7,"dep":50.6,"fcf":158.6,"div":42.9,"cover":3.7},{"fy":2022,"ocf":202.6,"capex":82.1,"dep":60.5,"fcf":120.5,"div":52.7,"cover":2.29},{"fy":2023,"ocf":265.4,"capex":105.4,"dep":76.4,"fcf":159.9,"div":74.5,"cover":2.15},{"fy":2024,"ocf":263.2,"capex":100.8,"dep":81.0,"fcf":162.4,"div":89.7,"cover":1.81},{"fy":2025,"ocf":260.0,"capex":88.5,"dep":87.5,"fcf":171.5,"div":107.9,"cover":1.59}],"y3_fcf":493.8,"y3_div":272.1,"y3_ratio":1.81,"pressure20":1.24,"pressure30":1.07,"extreme50":0.73,"ocf_ni":[{"fy":2021,"v":1.78},{"fy":2022,"v":1.38},{"fy":2023,"v":1.6},{"fy":2024,"v":1.41},{"fy":2025,"v":1.33}],"ocf_ni_avg":1.5,"cash_ratio":[{"fy":2021,"v":1.14},{"fy":2022,"v":1.06},{"fy":2023,"v":1.06},{"fy":2024,"v":1.07},{"fy":2025,"v":1.07}],"clab":[{"fy":2021,"v":100.3},{"fy":2022,"v":93.5},{"fy":2023,"v":78.5},{"fy":2024,"v":108.7},{"fy":2025,"v":85.3}],"inv_days":[{"fy":2021,"v":93.4},{"fy":2022,"v":90.8},{"fy":2023,"v":72.6},{"fy":2024,"v":76.4},{"fy":2025,"v":77.1}],"ar_days":[{"fy":2021,"v":23.5},{"fy":2022,"v":23.8},{"fy":2023,"v":30.2},{"fy":2024,"v":33.8},{"fy":2025,"v":32.7}],"expansion":false,"note":"校验口径 = 严格口径 = 经营现金流净额 − 购建固定资产、无形资产和其他长期资产支付的现金（非扩张期，capex/折旧摊销 1.01 ≤2）；单位：亿元"},"valuation":{"pe_cur":15.05,"pe_quote":12.73,"pe_center10":16.83,"pe_center5":15.01,"pe_used":16.83,"pe_src":"10 年","pe_years":6,"pe_years_list":["2020","2021","2022","2023","2024","2025"],"bubble_years":[],"pe_a_valid":true,"pe_ann":{"2020":34.42,"2021":28.37,"2022":18.66,"2023":14.82,"2024":15.01,"2025":12.51,"2026":11.83},"pe_pct5":60.7,"pe_pct10":44.0,"pb":1.78,"pb_pct5":16.4,"yield_pct5":65.6,"yield_pct10":82.6,"yield_median5":2.74,"yield_median10":2.15,"modelA":{"pe":16.83,"eps":1.514,"eps_gross":1.563,"price":25.49,"price_gross":26.31,"valid":true,"formula":"价格 A = 扣非 PE 中枢 × 利润锚 EPS（含补贴价与还原价取低）","detail":"中枢 16.83x（10 年）× 还原后利润锚 140.79 亿 ÷ 92.97 亿股 = ¥25.49（EPS ¥1.514）；同锚含补贴价 ¥26.31（145.30 亿）→ 取低 ¥25.49"},"modelB":{"valid":true,"d1_profit":1.1607,"d1_profit_gross":1.1607,"d1_cash":0.9757,"d1_base":0.9757,"d1":1.0049,"g":3.0,"r":6.5,"r_minus_g":3.5,"price":28.71,"price_restored":28.71,"price_gross":28.71,"r_cands":{"bond_x2":3.12,"bond_plus_prem":6.06,"floor":6.5},"r_src":"6.5% 下限","d1_profit_src":"当年常规股息（锚取当年数）","d1_min_src":"D₁ = min(利润 1.1607, 现金 0.9757) = 0.9757","cash_leg":[{"fy":2023,"dps":0.8013,"fcf_ps":1.7204,"v":0.8013},{"fy":2024,"dps":0.965,"fcf_ps":1.7466,"v":0.965},{"fy":2025,"dps":1.1607,"fcf_ps":1.8448,"v":1.1607}],"g_parts":{"div_growth":25.94,"retention_roe":7.13,"cap":3.0},"formula":"内在价值 B = D₁ / (r − g)，D₁ = min(D₁_利润, D₁_现金) × (1 + g)（还原价与含补贴价取低）","detail":"D₁ = 0.9757 × 1.030 = 1.0049；r = 6.50%（6.5% 下限），g = 3.00%，r−g = 3.50% → 还原价 ¥28.71"},"anchor":{"value_yi":140.79,"src":"当年（TTM）还原后扣非取低","gross_yi":145.3,"current_yi":140.79,"current_gross_yi":145.3,"median5_yi":152.02,"median5_gross_yi":158.24,"eps":1.514,"eps_gross":1.563,"alt_price":27.52},"subsidy":{"rows":[{"fy":2021,"other":9.59,"nonrec":7.17,"in_ded":2.41,"share":25.2,"ded":118.31,"ded_restored":115.9,"denial_share":2.0,"est":false,"other_src":null},{"fy":2022,"other":10.7,"nonrec":7.66,"in_ded":3.03,"share":28.4,"ded":139.63,"ded_restored":136.6,"denial_share":2.2,"est":false,"other_src":null},{"fy":2023,"other":17.16,"nonrec":10.94,"in_ded":6.23,"share":36.3,"ded":158.24,"ded_restored":152.02,"denial_share":3.9,"est":false,"other_src":null},{"fy":2024,"other":17.04,"nonrec":13.24,"in_ded":3.8,"share":22.3,"ded":178.05,"ded_restored":174.25,"denial_share":2.1,"est":false,"other_src":null},{"fy":2025,"other":18.82,"nonrec":13.15,"in_ded":5.66,"share":30.1,"ded":186.04,"ded_restored":180.38,"denial_share":3.0,"est":false,"other_src":null}],"share_med_pct":28.4,"ttm_other_yi":15.9,"ttm_in_ded_yi":4.51,"ttm_ded_yi":145.3,"ttm_restored_yi":140.79,"fy":2025,"fy_est":false,"fy_other_yi":18.82,"fy_nonrec_yi":13.15,"fy_ded_yi":186.04,"fy_in_ded_yi":5.66,"fy_restored_yi":180.38,"median5_restored_yi":152.02},"buy_price":25.49,"buy_src":"模型 A · 还原价","lower_bound":9.92,"lower_bound_years":["2016","2017"],"ma":{"20":23.12,"60":21.8,"120":21.58},"vol_1y":24.1,"vol_3y":26.6,"drawdown":-10.9,"high_1y":26.4,"avg_amt_yi":9.97,"note":"模型 A 中枢 PE 仅取 2020 年收入准则切换后的完整年度（2020、2021、2022、2023、2024、2025）；2016–2019 不混入。PE = 月末总市值 ÷ 最近可得 TTM 扣非归母净利润。"},"cycle":{"series":[{"year":2016,"v":9004,"yoy":8.7},{"year":2017,"v":9454,"yoy":9.3},{"year":2018,"v":8863,"yoy":8.9},{"year":2019,"v":9139,"yoy":5.6},{"year":2020,"v":8571,"yoy":-6.5},{"year":2021,"v":9340,"yoy":8.9},{"year":2022,"v":8890,"yoy":-3.9},{"year":2023,"v":8719,"yoy":0.4},{"year":2024,"v":10307,"yoy":12.3},{"year":2025,"v":11695,"yoy":11.0}],"mean3":10240.3,"p80":9624.6,"p20":8834.2,"high_pos":true,"low_pos":false,"low_pos_raw":false,"misentry":false,"pulse":false,"pulse_annual":false,"pe_pct5":60.7,"retail_p90_5":11139.8,"profit_anchor":{"value_yi":140.79,"src":"当年（TTM）还原后扣非取低","current_ttm_yi":140.79,"current_ttm_gross_yi":145.3,"fy_yi":180.38,"median5_yi":152.02,"median5_gross_yi":158.24,"alt_price":27.52},"sanwen":{"price":false,"demand":false,"channel":false},"sanwen_n":0,"price_fail":false,"demand_fail":false,"channel_fail":false,"source":"国家统计局 社会消费品零售总额「家用电器和音像器材类」限额以上零售额（亿元，年度）；C1 与 C3 共用该序列","note":"高位开关：近 3 个完整年度均值 ≥ 近 10 年 80 分位 → 利润锚取「当年与近 5 年中位数较低者」，不降档；低位开关（仅 C1/C3）：≤20 分位且最近一年 FCF 覆盖 ≥1 → 改中周期，不降档。"},"score":{"groups":[{"g":"股息与分红质量","max":20,"earned":18,"p":20},{"g":"分红可持续性压力测试","max":15,"earned":12,"p":15},{"g":"现金流与利润含金量","max":12,"earned":12,"p":12},{"g":"盈利能力与稳定性","max":10,"earned":10,"p":10},{"g":"成长性","max":6,"earned":6,"p":6},{"g":"财务安全与排雷","max":12,"earned":9,"p":12},{"g":"行业地位与护城河","max":5,"earned":3,"p":5},{"g":"政策与消息","max":6,"earned":6,"p":6},{"g":"估值与买入时机","max":14,"earned":10,"p":14}],"items":[{"g":"股息与分红质量","key":"yield","label":"可持续股息率","w":6,"e":4,"st":"ok","read":"FY2025 常规 DPS 1.1607 元 ÷ 现价 23.52 元 = 4.93%；门槛 3% / 4.0%（max(10Y×2,4%)）/ 5.0%（max(10Y×2.5,5%)）","rule":"<3% 为 0；≥3% 但低于 max(10Y×2,4%) 为 2；达到该线但低于 max(10Y×2.5,5%) 为 4；达到 max(10Y×2.5,5%) 为 6"},{"g":"股息与分红质量","key":"payout","label":"派息率（扣非口径）","w":4,"e":4,"st":"ok","read":"扣非派息率 58.0% 落在成熟期区间 30%–70%（归母口径 55.2%）","rule":"落在 14.1 区间内或 1.1 六条全部成立：4；高于上限或低于 30% 但 ≥15%：2；<15% 或 >100% 且豁免不成立：0"},{"g":"股息与分红质量","key":"streak","label":"连续现金分红 ≥10 年","w":4,"e":4,"st":"ok","read":"连续分红 ≥10 年（FY2016–FY2025 无断档），单年常规股息未出现 >30% 下降","rule":"无断档且单年常规股息未降超 30%：4；有过该幅度下降：2；有断档：0"},{"g":"股息与分红质量","key":"div_growth","label":"股息增速相对通胀","w":3,"e":3,"st":"ok","read":"近 5 个年度（FY2021–FY2025）常规 DPS 复合增速 25.9% vs 同一 5 年 CPI 复合增速 0.68%（近 3 个年度 DPS 复合 20.4%）","rule":"近 5 年常规股息复合增速 > 同一 5 年 CPI 复合增速：3；近 3 年为正、近 5 年为负：1；近 3 年仍为负：0"},{"g":"股息与分红质量","key":"path","label":"持有路径（波动与回撤）","w":3,"e":3,"st":"ok","read":"近 1 年年化波动 24.1% ≤35%，自 1 年高点 26.40 回撤 -10.9%（≤30%）","rule":"按顺序取第一档：波动>40% 为 0；回撤>30% 且波动≤40% 为 1；波动≤40% 且回撤≤30% 为 2；波动≤35% 且回撤≤30% 为 3"},{"g":"分红可持续性压力测试","key":"cover3","label":"近 3 年覆盖","w":6,"e":6,"st":"ok","read":"近 3 年（FY2023–FY2025）FCF 合计 493.8 亿 ÷ 现金分红合计 272.1 亿 = 55%（FCF/分红 1.81）","rule":"分红总额/FCF 总额 <80%：6；80%–100%：3；未终止但分红合计超过 FCF 合计：0"},{"g":"分红可持续性压力测试","key":"pressure","label":"常规压力","w":5,"e":5,"st":"ok","read":"扣非下滑 30%：FCF 171.5 − 0.3×186.0 = 115.7 亿 ÷ 分红 107.9 = 1.07，仍覆盖","rule":"扣非利润下滑 30% 仍覆盖：5；20% 能覆盖、30% 不能：2；20% 已不能：0"},{"g":"分红可持续性压力测试","key":"extreme","label":"极端情景","w":2,"e":0,"st":"fail","read":"按规则两个相关情景均以「利润下滑 50%」测试（同幅度、两个触发原因）：①以旧换新/国补退坡 → FCF 171.5 − 0.5×186.0 = 78.5 亿 ÷ 分红 107.9 = 0.73；②海外需求/关税冲击 → 同为 0.73 → 不覆盖","rule":"两个相关情景在利润下滑 50% 后仍覆盖：2；否则 0（规则对两个情景规定同一 50% 幅度，失败不终止、不降档）"},{"g":"分红可持续性压力测试","key":"nodes","label":"历史节点","w":2,"e":1,"st":"warn","read":"FY2008 0.150(-25.0%)、FY2015 0.212(-13.8% 复权)、FY2018 0.351(+2.6%)、FY2020 0.366(-2.4%)、FY2022 0.567(+22.9%)（有下降无断档（下降：2008 年 -25.0%、2015 年 -13.8%、2020 年 -2.4%）→ 1 分；按 2.5 字面「均无下降」才 2 分，2014 年 10 送 10，2015 年 DPS 已按复权可比）","rule":"上市后可评估节点均无断档、常规股息无下降：2；有下降无断档：1；有断档：0；可评估节点少于 3 个：最高 1"},{"g":"现金流与利润含金量","key":"ocf_ni","label":"经营现金流 / 净利润","w":4,"e":4,"st":"ok","read":"近 5 年 OCF/归母净利：1.78、1.38、1.60、1.41、1.33，均值 1.50","rule":"近 5 年平均 ≥1 且每年 ≥0.8：4；平均 ≥1：2；平均 <1：0"},{"g":"现金流与利润含金量","key":"fcf","label":"校验口径 FCF","w":4,"e":4,"st":"ok","read":"近 5 年 FCF 均为正且每年覆盖分红（覆盖：3.70、2.29、2.15、1.81、1.59）","rule":"近 5 年每年为正且每年覆盖分红：4；5 年合计为正且合计覆盖：2；否则 0"},{"g":"现金流与利润含金量","key":"capex","label":"资本开支","w":2,"e":2,"st":"ok","read":"FY2025 购建长期资产 88.5 亿 ÷ 归母净利 195.5 亿 = 45%（非扩张期：capex/折旧摊销 1.01 ≤2，无大额在建扩张）","rule":"非扩张期资本开支/净利润 <80%，或扩张期维护性资本开支/净利润 <80%：2；否则 0"},{"g":"现金流与利润含金量","key":"cash_collect","label":"收现比","w":2,"e":2,"st":"ok","read":"FY2024 / FY2025 收现比 1.07 / 1.07（销售商品提供劳务收到的现金 ÷ 营业收入）","rule":"近 2 年收现比都 ≥1，且合同负债没有被写成分红能力：2；否则 0"},{"g":"盈利能力与稳定性","key":"roe","label":"加权 ROE","w":4,"e":4,"st":"ok","read":"近 5 年加权 ROE：17.26%、16.80%、17.24%、17.61%、16.98%（均 ≥10%）","rule":"近 5 年每年 ≥10%：4；中位数 ≥10%：2；中位数 <10%：0"},{"g":"盈利能力与稳定性","key":"ded_share","label":"扣非占比","w":3,"e":3,"st":"ok","read":"近 5 年扣非/归母：90.5%、94.9%、95.3%、95.0%、95.2%（均 ≥80%）","rule":"近 5 年每年 ≥80%：3；中位数 ≥80%：1；否则 0"},{"g":"盈利能力与稳定性","key":"stability","label":"稳定性","w":3,"e":3,"st":"ok","read":"毛销差近 5 年极差 0.8 个百分点（<5pp）；盈利波动系数 0.16；销售费用率未连续 3 年上升；毛销差：15.22、15.48、15.55、16.07、15.46","rule":"按顺序取第一档：①波动>0.3 且未用规定中周期 →0；②销售费用率连续 3 年上升或毛利率改善只来自原材料 →1；③毛销差近 5 年极差<5pp →3；④其余 →2"},{"g":"成长性","key":"main_growth","label":"主业增长","w":2,"e":2,"st":"ok","read":"销售量 2021 年 11388 万台 → 2025 年 13695 万台，4 年 CAGR 4.72%（0%–8% 区间）","rule":"主指标量 CAGR 在 0%–8%，或高于 8%：2；量为负但结构升级且份额未丢：1；价格/需求失败或量未取得：0"},{"g":"成长性","key":"div_follow","label":"分红跟上主业","w":2,"e":2,"st":"ok","read":"量 CAGR 4.72%（量为非负）；常规股息 5 年 CAGR 25.9% vs 扣非净利 5 年 CAGR 12.0%（需 ≥50%：6.0%：满足）；派息率 58.0%（区间内：满足）→ 满足 3/3 项","rule":"量为非负，且常规股息增速 ≥ 扣非净利增速的 50%，且派息率在区间内或 1.1 成立：2；只满足部分（1–2 项）：1；0 项：0。量为负时最高 1 分，需常规股息增速 ≥0 且派息率合格"},{"g":"成长性","key":"deterioration","label":"增长恶化筛查","w":2,"e":2,"st":"ok","read":"5.5 表 A 触发 0 项：无（C 组不适用「旺季不旺」）","rule":"0 项 2 分；1 项 1 分；2 项及以上 0 分（不额外扣成长分）"},{"g":"财务安全与排雷","key":"goodwill","label":"商誉 / 归母净资产","w":3,"e":0,"st":"fail","read":"期初（FY2025 末）23.0%、期末（2026-09-30）21.1%，取较差 23.0%（>20%）；计提减值/处置不得抬高本小题","rule":"取期初与期末两个比例里较差的一个：<5% 3 分；5%–10% 2 分；10%–20% 1 分；>20% 0 分"},{"g":"财务安全与排雷","key":"pledge","label":"大股东质押","w":3,"e":3,"st":"ok","read":"公告检索近 24 个月质押/平仓 0 条、减持 0 条（窗口 2025-04-30 至 2026-12-24）；质押率未披露，按 0 推断","rule":"无质押，或质押 <30% 且平仓缓冲 ≥20%：3；30%–50% 且缓冲 ≥20%：1；≥50% 或缓冲 <20%：0"},{"g":"财务安全与排雷","key":"governance","label":"治理","w":3,"e":3,"st":"ok","read":"审计：FY2023 标准无保留意见；FY2024 标准无保留意见；FY2025 标准无保留意见；近 12 个月公告监管关键词 0 条、失信/限高 0 条（窗口 2025-04-30 至 2026-12-24）","rule":"审计标准、无财报延迟、无立案、实控人非失信：3；只有问询函：1"},{"g":"财务安全与排雷","key":"liquidity","label":"流动性","w":2,"e":2,"st":"ok","read":"近 3 个月（60 个交易日）日均成交额 9.97 亿元（6.10 门槛 0.30 亿元）","rule":"达到 6.10 成交门槛：2；否则 0 并按 10.3 降档（门槛按质量分档上限取 0.30 亿元或 0.15 亿元）"},{"g":"财务安全与排雷","key":"contingency","label":"或有事项","w":1,"e":1,"st":"ok","read":"对外担保 70.59 亿 / 归母净资产 6.0%（<15%）；其他应收款 31.0 亿 / 流动资产 2.0%（<10%）；存贷双高未命中（货币资金占总资产 16.1% >15%，但剔除租赁的有息负债占总资产 13.8% <15%）","rule":"担保/净资产 <15%，其他应收/流动资产 <10%，且 0.2 第 6 条未命中：1；否则 0"},{"g":"行业地位与护城河","key":"rank","label":"行业位置","w":2,"e":2,"st":"ok","read":"申万白色家电（冰洗）板块，FY2025 归母净利 195.5 亿元，位列 TOP3（样本 ≥5 家）","rule":"申万三级净利润 TOP3：2；TOP5：1；否则 0"},{"g":"行业地位与护城河","key":"moat","label":"量化证据","w":2,"e":0,"st":"gap","read":"仅取得「全球大型家电零售量份额第一」等份额表述，缺少第二项（复购/终端覆盖/同规格价差）连续 3 年量化数据 → 按 0 分","rule":"份额、复购或终端覆盖、同规格价差至少两项有连续 3 年数据且未变差：2；否则 0"},{"g":"行业地位与护城河","key":"return_anchor","label":"回报锚","w":1,"e":1,"st":"ok","read":"近 5 年 ROE 中位数 17.24%（≥15%），未出现连续 3 年下滑（非严格净现金公司，按 ROE 口径）","rule":"ROE 中位数 ≥15%，或非净现金公司 ROIC 中位数 ≥10%，且回报未连续 3 年下滑：1；否则 0"},{"g":"政策与消息","key":"news_priced","label":"利空是否反映在价格里","w":3,"e":3,"st":"ok","read":"近 12 个月未出现 0.2 终止项、0.3 质量/食品安全事件、第十一章股息削减；近 1 年涨跌 -11.4%，现价扣非 PE 15.05（5 年分位 61%）","rule":"最近一次上述事件之后 PE 分位或股价低于事件前一年中枢：3；只消化一部分：1；仍高于事件前：0；近一年无此类事件：3"},{"g":"政策与消息","key":"rate_pos","label":"利率位置","w":2,"e":2,"st":"ok","read":"10Y 国债 1.56%（2026-12-30）较 3 个月前 1.68%（2026-09-30）下行 12bp","rule":"降息或 10 年国债下行：2；利率横盘：1；加息：0"},{"g":"政策与消息","key":"policy_stress","label":"政策进入了压力测试","w":1,"e":1,"st":"ok","read":"第二章极端情景已覆盖「以旧换新/国补退坡」与「海外需求/关税冲击」两个政策情景并给出覆盖倍数","rule":"第八章提到的政策，第二章有覆盖倍数：1；只有新闻复述：0"},{"g":"估值与买入时机","key":"price_pos","label":"现价位置","w":14,"e":10,"st":"ok","read":"现价 23.52 ≤ 可建仓价 25.49（现价/可建仓价 0.92）","rule":"≤0.8× 可建仓价：14；≤可建仓价：10；≤1.15×：4；更高：0"}],"quality":70,"quality_raw":70,"quality_max":80,"buy":16,"buy_max":20},"safety":{"asset_liab":57.4,"int_debt_all":453.2,"int_debt_ex_lease":407.7,"int_ratio_all":15.32,"int_ratio_ex_lease":13.78,"cash":476.2,"net_cash":23.0,"current_ratio":1.07,"quick_ratio":0.74,"goodwill":260.1,"goodwill_start":23.0,"goodwill_end":21.1,"goodwill_used":23.0,"guarantee":70.59,"guarantee_ratio":6.0,"other_rec":31.0,"other_rec_ratio":2.0,"audit":"FY2023 标准无保留意见; FY2024 标准无保留意见; FY2025 标准无保留意见","avg_amt_yi":9.97,"mktcap_yi":2187.0,"p11":[{"k":"1","name":"校验口径 FCF 覆盖分红，近 5 年每年 >1","value":"3.70、2.29、2.15、1.81、1.59","pass":true,"detail":"近 5 年（FY2021–FY2025）FCF / 现金分红；校验口径 = OCF − 购建长期资产（非扩张期，与严格口径一致）"},{"k":"2","name":"有息负债率近 5 年上升幅度 <3 个百分点","value":"11.13% → 13.78%（+2.65pp）","pass":true,"detail":"合并口径借款与债券（短借+长借+应付债券+一年内到期非流动负债；不含租赁负债）÷ 总资产"},{"k":"3","name":"不存在举债分红","value":"当年新增有息负债净额 7.9 亿 < 当年分红 107.9 亿","pass":true,"detail":"近 3 年未发现「分红同时大额定增/发债补流」公告"},{"k":"4","name":"控股股东没有迫切现金需求（B 类替代信号）","value":"公告检索近 24 个月质押/平仓 0 条、减持 0 条（质押率未在结构化接口，按公告推断为 0，已列缺口）；担保/净资产 6.0%（FY2025）；其他应收/流动资产 2.0%","pass":true,"detail":"控股股东为海尔集团公司（B 类：非上市、未检索到分析日存续公开债），按四项替代信号判定；公告检索近 24 个月质押/平仓 0 条、减持 0 条（质押率未在结构化接口，按公告推断为 0，已列缺口）"},{"k":"5","name":"近 5 年经营性负债增加额合计 ≤ 近 5 年现金分红合计的 30%","value":"202.7 亿 vs 上限 110.3 亿（分红合计 367.7 亿 × 30%）","pass":false,"detail":"经营性负债 = 应付票据 + 应付账款（保证金未单列，缺口）；只统计增加年，减少不计；不含合同负债"},{"k":"6","name":"境外利润/收入占比 >30% 时，母公司货币资金 ≥ 最近年度分红","value":"境外收入占比 51.1%；母公司货币资金 68.24 亿 vs 最近年度分红 107.91 亿","pass":false,"detail":"年报未披露覆盖分红的境外子公司分红安排；母公司货币资金已按年报母公司报表录入"}],"p11_all":false,"segments":[{"name":"海外","inc_yi":1545.5,"ratio":51.1,"gross":24.6},{"name":"国内","inc_yi":1460.4,"ratio":48.3,"gross":28.8},{"name":"其他(补充)","inc_yi":17.7,"ratio":0.6,"gross":null}],"overseas_ratio":51.1,"parent_cash":68.24},"profit":{"ttm":{"period":"2026-09-30","y":2026,"m":"09","rev":290112405389.53,"np":17178763751.48,"ded":14530259281.960001,"ocf":19181865044.73,"capex":9698878945.48,"fcf":9482986099.25,"ded_ttm":14530259281.960001,"np_ttm":17178763751.48,"rev_ttm":290112405389.53,"ded_ttm_yi":145.3,"np_ttm_yi":171.79,"rev_ttm_yi":2901.12,"ocf_ttm_yi":191.82,"capex_ttm_yi":96.99,"fcf_ttm_yi":94.83,"notice":"2026-10-30","ded_yoy":-27.39,"np_yoy":-18.02,"rev_yoy":-5.58,"ded_eps":1.5629,"sub_in_ded_yi":4.51,"ded_restored_yi":140.79,"other_income_ttm_yi":15.9},"history":[{"fy":2021,"rev":2271.1,"np":130.8,"ded":118.3,"ded_ratio":90.5,"roe":17.26,"gross":31.33,"sale_exp":16.11,"gap":15.22,"ocf":232.4,"capex":73.7,"eps":1.27,"dps":0.4614},{"fy":2022,"rev":2435.8,"np":147.1,"ded":139.6,"ded_ratio":94.9,"roe":16.8,"gross":31.33,"sale_exp":15.85,"gap":15.48,"ocf":202.6,"capex":82.1,"eps":1.5,"dps":0.5669},{"fy":2023,"rev":2742.0,"np":166.0,"ded":158.2,"ded_ratio":95.3,"roe":17.24,"gross":27.49,"sale_exp":11.94,"gap":15.55,"ocf":265.4,"capex":105.4,"eps":1.7,"dps":0.8013},{"fy":2024,"rev":2860.2,"np":187.3,"ded":178.0,"ded_ratio":95.0,"roe":17.61,"gross":27.82,"sale_exp":11.75,"gap":16.07,"ocf":263.2,"capex":100.8,"eps":1.92,"dps":0.965},{"fy":2025,"rev":3023.5,"np":195.5,"ded":186.0,"ded_ratio":95.2,"roe":16.98,"gross":26.66,"sale_exp":11.2,"gap":15.46,"ocf":260.0,"capex":88.5,"eps":2.0,"dps":1.1607}],"vol":[{"fy":2021,"wan":11388,"yoy":null,"asp":1994.0},{"fy":2022,"wan":11263,"yoy":-1.1,"asp":2163.0},{"fy":2023,"wan":11979,"yoy":6.4,"asp":2289.0},{"fy":2024,"wan":12693,"yoy":6.0,"asp":2253.0},{"fy":2025,"wan":13695,"yoy":7.9,"asp":2208.0}],"vol_cagr5":4.7,"consensus":{"orgs":23,"buy":18,"add":5,"years":[{"year":2025,"mark":"A","eps":2.103150625771},{"year":2026,"mark":"E","eps":1.949826086957},{"year":2027,"mark":"E","eps":2.075565217391},{"year":2028,"mark":"E","eps":2.227090909091}],"cagr":1.93,"note":"东财一致预期为归母 EPS（23 家机构），以 2025A→2028E EPS 计算 CAGR；扣非口径未单独披露，按近似处理（FY2025 扣非占比 95.2%）"},"sanwen_note":"三问：价格失败=False，需求失败=False，渠道透支=False（均未触发）；品类需求 2024 年 +12.3%、2025 年 +11.0%；销量 2024 年 +6.0%、2025 年 +7.9%；合同负债 78.5→108.7→85.3 亿元。"},"events":{"reports":[{"d":"2026-10-30","kind":"2026三季报","period":"2026-09-30","rev":2218.2,"rev_yoy":-5.23,"np":150.0,"np_yoy":-13.67,"ded_yoy":-24.11},{"d":"2026-08-28","kind":"2026中报","period":"2026-06-30","rev":1521.2,"rev_yoy":-2.8,"np":103.2,"np_yoy":-14.27,"ded_yoy":-20.54},{"d":"2026-04-28","kind":"2026一季报","period":"2026-03-31","rev":736.9,"rev_yoy":-6.86,"np":46.5,"np_yoy":-15.22,"ded_yoy":-17.2},{"d":"2026-03-27","kind":"2025年报","period":"2025-12-31","rev":3023.5,"rev_yoy":5.71,"np":195.5,"np_yoy":4.39,"ded_yoy":4.49}],"dividends":[{"d":"2026-08-21","fy":2025,"dps":0.89151,"note":"末期每股 0.8915 元（预案 2026-03-27）"},{"d":"2025-11-07","fy":2025,"dps":0.2692,"note":"中期每股 0.2692 元（预案 2025-08-29）"},{"d":"2025-07-25","fy":2024,"dps":0.9650399999999999,"note":"末期每股 0.9650 元（预案 2025-03-28）"},{"d":"2024-08-16","fy":2023,"dps":0.80131,"note":"末期每股 0.8013 元（预案 2024-03-28）"}],"announcements":[{"d":"2026-12-24","t":"海尔智家:海尔智家股份有限公司关于境外上市外资股(H股)股份变动情况的公告","c":"股本变动,其他"},{"d":"2026-12-11","t":"海尔智家:海尔智家股份有限公司第十二届董事会第九次会议决议公告","c":"董事会决议公告"},{"d":"2026-12-11","t":"海尔智家:海尔智家股份有限公司2027年度“提质增效重回报”2.0行动方案的公告","c":"其他"},{"d":"2026-12-10","t":"海尔智家:2026年12月8日投资者关系活动记录","c":"调研活动"},{"d":"2026-12-02","t":"海尔智家:海尔智家股份有限公司关于回购境外上市外资股(H股)股份的进展公告","c":"其他"},{"d":"2026-12-02","t":"海尔智家:海尔智家股份有限公司关于以集中竞价交易方式回购A股股份的进展公告","c":"回购进展情况"},{"d":"2026-11-28","t":"海尔智家:海尔智家股份有限公司关于召开2026年第三季度业绩说明会的公告","c":"其他"},{"d":"2026-11-21","t":"海尔智家:海尔智家股份有限公司关于以集中竞价交易方式回购A股股份的进展公告","c":"回购进展情况"},{"d":"2026-11-03","t":"海尔智家:海尔智家股份有限公司关于以集中竞价交易方式回购A股股份的进展公告","c":"回购进展情况"},{"d":"2026-10-30","t":"海尔智家:海尔智家股份有限公司关于核心员工持股计划持有人会议决议的公告","c":"员工持股计划"},{"d":"2026-10-30","t":"海尔智家:海尔智家股份有限公司董事会秘书工作制度(2026年修订)","c":"管理办法/制度"},{"d":"2026-10-30","t":"海尔智家:海尔智家股份有限公司第十二届董事会第八次会议决议公告","c":"高管人员任职变动,董事会决议公告"}]},"gaps":[{"item":"补贴还原的剩余不确定性","why":"计入扣非的补贴已按年报「其他收益政府补助合计 − 非经常性政府补助」还原（FY2021–FY2025，见估值区 13.9 表）；但营业外收入中的政府补助未单列（还原值可能偏低）、计入营业收入或冲减成本费用的补助未单列；TTM 计入扣非补贴按近 5 年占比中位 × TTM 其他收益估算"},{"item":"渠道库存月数、经销/直营/电商收入占比","why":"公司未按统一口径披露；C1 专属降档「渠道库存月数上升且应收上升」与 0.3 渠道透支的「经销占比未下降」无法确认，按未触发处理"},{"item":"同规格提价时点、幅度与提售后两季销量","why":"无结构化披露；价格失败按「营收/销量」交叉与提价公告判断，未标记"},{"item":"近 6 个月一致预期下调幅度","why":"仅取得当前一致预期快照（23 家机构），无历史快照；一致预期降档不触发"},{"item":"境外利润占比（分部利润）","why":"年报仅按地区披露收入（境外 51.1%），未披露境外利润占比；按规则用境外收入占比替代"},{"item":"大股东质押率与平仓缓冲","why":"结构化接口未提供质押比例；按公告库近 24 个月标题检索（质押/平仓 0 条、减持 0 条）推断为 0，非中登口径"},{"item":"三项连续 3 年量化护城河证据（份额/复购/价差）","why":"仅取得份额类表述，无可验证的第二项连续 3 年数据 → 维度七量化证据按 0 分"},{"item":"受限资产/总资产、前五大客户集中度","why":"未从结构化接口取得；客户集中度不触发 G1（按法人、未合并集团），无 >50% 证据"},{"item":"行业位置 TOP3（申万白色家电）逐家比对","why":"未拉取申万三级全部成分股净利润逐家排序；按公司规模与公开排名判断为 TOP3（样本 ≥5 家）"},{"item":"逐年总股本（历史 EPS 复权）","why":"a_main 各年均返回最新总股本 92.97 亿股，未提供逐年股本变动；中周期 EPS、D₁_现金、每股 FCF 均按当前总股本计算；若 5 年股本变动 >10% 应改按逐年 EPS 重算（未验证）"}],"notes":["只覆盖 A 股：行情、估值、分红均按 A 股口径；市值按 A 股收盘价 × 总股本计（统一估值口径）。","可持续股息率 = 最近完整会计年度（FY2025）常规每股股息 ÷ 现价；FY2025 常规 DPS 1.1607 元（中期 0.2692 元、末期 0.8915 元）；TTM 股息率仅作附注。","覆盖倍数、1.1、压力测试、D₁_现金统一使用 13.1 校验口径（非扩张期 = 严格口径 = OCF − 购建长期资产）；每股指标（EPS、每股 FCF、D₁_现金）按当前总股本 92.97 亿股计（a_main 无逐年股本，见缺口）。","「利润锚」按 9.0 + 13.9：先还原补贴，再在「当年（TTM）还原后扣非」与「近 5 年还原后扣非中位数」之间取低（高位开关/误入）；当前锚 140.79 亿元（当年（TTM）还原后扣非取低）。还原后 TTM 140.79 亿元（含补贴 145.30）、近 5 年还原后中位 152.02 亿元（含补贴 158.24）；按 FY2025 年报口径（还原后、取中位）模型 A 参考价 ¥27.52（主判断用更保守的 TTM 口径）。","补贴还原（13.9）：先按年报「其他收益」政府补助合计 − 非经常性政府补助 得到计入扣非补贴，再做 还原后扣非 = 扣非 − 计入扣非补贴；FY2025 还原后扣非 180.38 亿元（还原前 186.04），TTM 还原后 140.79 亿元（按 TTM 其他收益 15.90 × 近 5 年占比中位 28.4% 估算补贴 4.51）；开关/脉冲判定与利润锚取低均用还原后数，最后在价格层面对含补贴价与还原价取低。补贴退坡已按 50% 利润下滑情景做压力测试。","动态更新：行情、财务报告（含季报/半年报/年报）、分红、K 线、10Y 国债、CPI、公告按缓存 TTL 自动刷新；社零、销量、母公司货币资金、担保余额、计入扣非补贴为年度静态披露（fetch.STATIC_DISCLOSURES），需在年报披露后更新一次，未更新时在 asof.static_pending / 缺口 中逐项标注并按保守口径处理。公告检索窗口 2025-04-30 至 2026-12-24。"]};</script>
+<script>
+(function () {
+  "use strict";
+  var S = window.INLINE_SNAPSHOT;
+  if (!S) { document.getElementById("banner").innerHTML = '<div class="warn-box">快照数据未加载</div>'; return; }
+  var H = S.hero, V = S.verdict, A = S.asof, IDX = S.index;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c];
+    });
+  }
+  function num(v, d) {
+    if (v === null || v === undefined || isNaN(v)) return "—";
+    return Number(v).toFixed(d === undefined ? 2 : d);
+  }
+  function signed(v, d) {
+    if (v === null || v === undefined || isNaN(v)) return "—";
+    var s = Number(v).toFixed(d === undefined ? 2 : d);
+    return (v > 0 ? "+" : "") + s;
+  }
+  function pcts(v, d) {
+    if (v === null || v === undefined || isNaN(v)) return "—";
+    return (v > 0 ? "+" : "") + Number(v).toFixed(d === undefined ? 2 : d) + "%";
+  }
+  function pct(v, d) { return v === null || v === undefined || isNaN(v) ? "—" : Number(v).toFixed(d === undefined ? 2 : d) + "%"; }
+  function toneClass(t) { return ({ ok: "b-ok", watch: "b-watch", out: "b-out", buy: "b-buy" })[t] || "b-neu"; }
+  function set(id, html) { document.getElementById(id).innerHTML = html; }
+
+  // 头部
+  document.getElementById("sub").innerHTML = esc(IDX.name) + " " + esc(IDX.code) + ".SH · " + esc(IDX.industry) + " · " +
+    esc(IDX.scene) + " · 行情 " + esc(A.price_date) + (A.price_time ? " " + esc(A.price_time) : "") +
+    " · 财报 " + esc(A.report_kind || A.report_period) + (A.report_notice ? "（公告 " + esc(A.report_notice) + "）" : "") +
+    " · 生成 " + esc(A.generated_at);
+  var bannerHtml = "";
+  if (A.degraded && A.degraded.length) {
+    bannerHtml += '<div class="warn-box" style="margin-bottom:12px">数据源降级：' +
+      A.degraded.map(function (x) { return esc(x.source) + "（" + esc(x.error).slice(0, 60) + "）"; }).join("；") +
+      " —— 沿用上次缓存，结果可能滞后。</div>";
+  }
+  if (A.static_pending && A.static_pending.length) {
+    bannerHtml += '<div class="warn-box" style="margin-bottom:12px">年度静态常量待更新：' +
+      A.static_pending.map(function (x) { return esc(x.source) + "（" + esc(x.error) + "）"; }).join("；") +
+      " —— 需在年报披露后更新 fetch.STATIC_DISCLOSURES，面板已按缺口/保守口径处理。</div>";
+  }
+  if (bannerHtml) set("banner", bannerHtml);
+
+  // 顶部结论
+  var C = S.checks;
+  function checkRows(list) {
+    return list.map(function (x) {
+      var mark = x.hit ? (x.info ? '<span class="info">命中（只改口径）</span>' : '<span class="hit">触发</span>') : '<span class="ok">未触发</span>';
+      return '<div class="row"><b>' + esc(x.k) + "</b> · " + esc(x.name) + " · " + mark +
+        '<div class="fine">' + esc(x.detail) + "</div></div>";
+    }).join("");
+  }
+  set("hero",
+    '<h2>结论 <span class="tag">FY' + esc(A.fy) + " 年报 · TTM " + esc(A.report_period) + "</span></h2>" +
+    '<div class="verdict-line">' +
+      '<span class="badge ' + toneClass(V.tone) + '">' + esc(V.tier) + "</span>" +
+      '<span class="badge light">质量分 ' + num(V.quality, 1) + "/80</span>" +
+      '<span class="badge light">买点分 ' + V.buy_score + "/20</span>" +
+    "</div>" +
+    '<div class="tier-txt">' + esc(V.tier_txt) + "</div>" +
+    '<div class="hero">' +
+      '<div class="stat"><div class="k">A 股现价</div><div class="v">¥' + num(H.price) +
+        ' <small class="' + (H.pct == null ? "" : (H.pct >= 0 ? "up" : "down")) + '">' + pcts(H.pct) + "</small></div>" +
+        '<div class="s">总市值 ' + num(H.mktcap_yi, 0) + " 亿 · PB " + num(H.pb) + " · 52 周 " + num(H.p52_low) + "–" + num(H.p52_high) + "</div></div>" +
+      '<div class="stat"><div class="k">可持续股息率（FY' + esc(A.fy) + "）</div><div class=\"v\">" + pct(H.yield) + "</div>" +
+        '<div class="s">DPS ¥' + num(H.dps, 4) + "；TTM " + pct(H.ttm_yield) + " · 近 3 年平均 " + pct(H.avg3_yield) + "</div></div>" +
+      '<div class="stat"><div class="k">可建仓价（模型 A/B 取低）</div><div class="v">¥' + num(H.buy_price) + "</div>" +
+        '<div class="s">' + (H.gap_to_buy == null ? "—" : (H.gap_to_buy >= 0 ? "现价高于可建仓价 " : "现价低于可建仓价 ") + pcts(Math.abs(H.gap_to_buy), 1)) +
+        " · A ¥" + num(H.model_a) + " / B ¥" + num(H.model_b) + "</div></div>" +
+    "</div>" +
+    (V.warnings && V.warnings.length ? '<div class="warn-box"><b>关键提示</b><ul>' +
+      V.warnings.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul></div>" : "") +
+    '<div class="veto"><h3>进池闸门 G1–G8</h3>' + checkRows(C.gates) +
+      '<h3>终止项 0.2</h3>' + checkRows(C.terminations) +
+      '<h3>消费补充筛查 0.3</h3>' + checkRows(C.supplements) +
+      '<h3>C1 白电场景卡</h3>' + C.c1.map(function (x) {
+        return '<div class="row"><b>' + esc(x.name) + '</b><div class="fine">' + esc(x.detail) + "</div></div>";
+      }).join("") + "</div>"
+  );
+
+  // 核心指标
+  set("core",
+    '<h2>核心指标 <span class="tag">C1 白电 · 成熟期</span></h2>' +
+    '<div class="grid">' + S.core.map(function (x) {
+      return '<div class="stat"><div class="k">' + esc(x.k) + '</div><div class="v">' + esc(x.v) +
+        '</div><div class="s">' + esc(x.s) + "</div></div>";
+    }).join("") + "</div>"
+  );
+
+  // 股息与分红
+  var D = S.dividend;
+  var histRows = D.history.map(function (r) {
+    return "<tr><td>FY" + r.fy + "</td><td>" + num(r.dps, 4) + "</td><td>" + num(r.div_total, 1) +
+      "</td><td>" + num(r.np, 1) + "</td><td>" + num(r.ded, 1) + "</td><td>" + num(r.payout_ded, 1) + "%</td></tr>";
+  }).join("");
+  set("dividend",
+    '<h2>股息与分红 <span class="tag">最近完整财年 FY' + D.fy + "</span></h2>" +
+    '<div class="grid">' +
+      '<div class="stat"><div class="k">常规 DPS</div><div class="v">¥' + num(D.dps, 4) + '</div><div class="s">中期 + 末期并入同年度；可持续股息率 ' + pct(D.yield) + "</div></div>" +
+      '<div class="stat"><div class="k">派息率（扣非）</div><div class="v">' + pct(D.payout_ded, 1) + '</div><div class="s">现金分红 ' + num(D.div_total_yi, 1) + " 亿 ÷ 扣非 " + num(D.ded_yi, 1) + " 亿；归母口径 " + pct(D.payout_np, 1) + "</div></div>" +
+      '<div class="stat"><div class="k">股息增速（5 个年度）</div><div class="v">' + pct(D.dgr5, 1) + '</div><div class="s">近 3 个年度 ' + pct(D.dgr3, 1) + " · 同一 5 年 CPI 复合 " + pct(D.cpi5, 2) + "</div></div>" +
+      '<div class="stat"><div class="k">扣非净利增速（5 个年度）</div><div class="v">' + pct(D.np_cagr5, 1) + '</div><div class="s">营收 CAGR ' + pct(D.rev_cagr5, 1) + " · 量价拆分见盈利与安全</div></div>" +
+      '<div class="stat"><div class="k">TTM 股息率（附注）</div><div class="v">' + pct(D.ttm_yield) + '</div><div class="s">近 12 个月已实施/已公告每股分红 ¥' + num(D.ttm_dps, 4) + "；不作 D₁</div></div>" +
+      '<div class="stat"><div class="k">近 3 年平均股息率</div><div class="v">' + pct(D.avg3_yield) + '</div><div class="s">三年常规股息之和 ÷ 3 ÷ 现价</div></div>' +
+    "</div>" +
+    '<h3>近 10 个财年</h3><div class="tbl-wrap"><table><thead><tr><th>财年</th><th>DPS(元)</th><th>现金分红(亿)</th><th>归母(亿)</th><th>扣非(亿)</th><th>扣非派息率</th></tr></thead><tbody>' +
+    histRows + "</tbody></table></div>" +
+    '<div class="note">' + esc(D.commit.note) + " 强约束：是（分红比例写入股东回报规划且近 5 年持续执行）。</div>" +
+    '<div class="note">TTM 股息率只作附注，主判断用可持续股息率（最近完整会计年度常规 DPS ÷ 现价）。</div>'
+  );
+
+  // 现金流与覆盖
+  var CV = S.coverage;
+  var covRows = CV.years.map(function (y) {
+    return "<tr><td>FY" + y.fy + "</td><td>" + num(y.ocf, 1) + "</td><td>" + num(y.capex, 1) + "</td><td>" + num(y.dep, 1) +
+      "</td><td>" + num(y.fcf, 1) + "</td><td>" + num(y.div, 1) + '</td><td><b class="' + (y.cover >= 1 ? "down" : "up") + '">' + num(y.cover) + "</b></td></tr>";
+  }).join("");
+  var lastCov = CV.years[CV.years.length - 1] || {};
+  set("coverage",
+    '<h2>现金流与分红覆盖 <span class="tag">校验口径 13.1</span></h2>' +
+    '<div class="grid">' +
+      '<div class="stat"><div class="k">FY' + esc(CV.fy) + " 校验 FCF</div><div class=\"v\">" + num(lastCov.fcf, 1) + ' 亿</div><div class="s">OCF ' + num(lastCov.ocf, 1) + " − 购建长期资产 " + num(lastCov.capex, 1) + "</div></div>" +
+      '<div class="stat"><div class="k">近 3 年 FCF / 分红</div><div class="v">' + num(CV.y3_ratio) + 'x</div><div class="s">' + num(CV.y3_fcf, 1) + " 亿 ÷ " + num(CV.y3_div, 1) + " 亿（分红/FCF " + num(CV.y3_div / CV.y3_fcf * 100, 0) + "%）</div></div>" +
+      '<div class="stat"><div class="k">压力测试</div><div class="v" style="font-size:15px">20%：' + num(CV.pressure20) + " / 30%：" + num(CV.pressure30) + '</div><div class="s">下滑 50% 覆盖 ' + num(CV.extreme50) + "（<1 极端情景 0 分）</div></div>" +
+      '<div class="stat"><div class="k">OCF / 归母净利（5 年均）</div><div class="v">' + num(CV.ocf_ni_avg) + '</div><div class="s">' + CV.ocf_ni.map(function (x) { return "FY" + x.fy + " " + num(x.v); }).join(" · ") + "</div></div>" +
+      '<div class="stat"><div class="k">收现比（近 2 年）</div><div class="v">' + CV.cash_ratio.slice(-2).map(function (x) { return num(x.v); }).join(" / ") + '</div><div class="s">销售商品提供劳务收到的现金 ÷ 营业收入</div></div>' +
+      '<div class="stat"><div class="k">扩张期判定</div><div class="v" style="font-size:15px">' + (CV.expansion ? "已公告扩张期" : "非扩张期") + '</div><div class="s">capex/折旧摊销 <2；校验口径 = 严格口径</div></div>' +
+    "</div>" +
+    '<h3>近 5 年 FCF 覆盖（亿元）</h3><div class="tbl-wrap"><table><thead><tr><th>财年</th><th>OCF</th><th>资本开支</th><th>折旧摊销</th><th>FCF</th><th>现金分红</th><th>FCF/分红</th></tr></thead><tbody>' +
+    covRows + "</tbody></table></div>" +
+    '<div class="note">' + esc(CV.note) + " 压力测试公式：压力后 FCF = 当年 FCF − 下滑比例 × 当年扣非；常规股息不降。极端情景 ①以旧换新/国补退坡、②海外需求/关税冲击，均按扣非下滑 50% 计。</div>" +
+    '<h3>合同负债 / 周转天数</h3><div class="rowflex">' +
+    CV.clab.map(function (x) { return '<span class="chip">合同负债 FY' + x.fy + "：" + num(x.v, 1) + " 亿</span>"; }).join("") +
+    CV.ar_days.map(function (x) { return '<span class="chip">应收天数 FY' + x.fy + "：" + num(x.v, 1) + " 天</span>"; }).join("") +
+    CV.inv_days.map(function (x) { return '<span class="chip">存货天数 FY' + x.fy + "：" + num(x.v, 1) + " 天</span>"; }).join("") +
+    "</div>" +
+    '<div class="fine">合同负债未被当作分红能力；渠道库存月数未披露（见缺口）。</div>'
+  );
+
+  // 估值与买点
+  var VU = S.valuation, MA = VU.modelA, MB = VU.modelB, SUB = VU.subsidy || { rows: [] };
+  var peAnnRows = Object.keys(VU.pe_ann).sort().map(function (y) {
+    return '<span class="chip">' + y + "：" + num(VU.pe_ann[y]) + "x</span>";
+  }).join("");
+  var trRows = H.tranches.map(function (t) {
+    return "<tr><td>第 " + t.i + " 档</td><td>" + t.w + "</td><td>" + num(t.px) + "</td><td>" + esc(t.note) + "</td></tr>";
+  }).join("");
+  var subRows = (SUB.rows || []).map(function (r) {
+    return "<tr><td>FY" + r.fy + (r.est ? "（估）" : "") + "</td><td>" + num(r.other, 2) + "</td><td>" + num(r.nonrec, 2) + "</td><td><b>" + num(r.in_ded, 2) + "</b></td><td>" + num(r.share, 1) + "%</td><td>" + num(r.ded, 2) + "</td><td><b>" + num(r.ded_restored, 2) + "</b></td></tr>";
+  }).join("");
+  var aPick = (H.buy_src || "").indexOf("模型 A") === 0, bPick = (H.buy_src || "").indexOf("模型 B") === 0;
+  set("valuation",
+    '<h2>估值与买入时机 <span class="tag">模型 A / B 取低</span></h2>' +
+    '<h3>两个模型</h3>' +
+    '<div class="anchor' + (aPick ? " pick" : "") + '"><div class="t"><span>模型 A · 扣非 PE 中枢 × 利润锚 EPS' + (aPick ? "（最低，取用）" : "") + '</span><span class="v">¥' + num(MA.price) + "</span></div>" +
+      '<div class="f">' + esc(MA.detail || MA.formula) + "<br>中枢 PE " + num(VU.pe_used) + "x（取 " + esc(VU.pe_src) + "；仅 2020 准则切换后 " + VU.pe_years + " 个完整年度：" + esc(VU.pe_years_list.join("、")) + "）；泡沫年剔除：" + (VU.bubble_years.length ? VU.bubble_years.map(function (b) { return "FY" + b.fy + "(" + num(b.pe) + "x)"; }).join("、") : "无") + "</div></div>" +
+    '<div class="anchor' + (bPick ? " pick" : "") + '"><div class="t"><span>模型 B · D₁ / (r − g)' + (bPick ? "（最低，取用）" : "") + '</span><span class="v">¥' + num(MB.price) + "</span></div>" +
+      '<div class="f">' + esc(MB.detail || "") + "<br>D₁_利润 ¥" + num(MB.d1_profit, 4) + "（" + esc(MB.d1_profit_src || "") + "）；D₁_现金 ¥" + num(MB.d1_cash, 4) + " = 近 3 年 min(DPS, 每股 FCF) 均值；g = " + num(MB.g, 2) + "%（常规股息增速 " + num(MB.g_parts && MB.g_parts.div_growth, 1) + "%、留存×ROE " + num(MB.g_parts && MB.g_parts.retention_roe, 1) + "%、上限 3%）；r 候选：10Y×2 = " + num(MB.r_cands && MB.r_cands.bond_x2, 2) + "%、10Y+4.5% = " + num(MB.r_cands && MB.r_cands.bond_plus_prem, 2) + "%、下限 6.5% → 取 " + num(MB.r, 2) + "%（" + esc(MB.r_src || "") + "）；r−g = " + num(MB.r_minus_g, 2) + "pp</div></div>" +
+    '<h3>13.9 补贴还原（计入扣非的政府补助）</h3>' +
+    '<div class="tbl-wrap"><table><thead><tr><th>财年</th><th>其他收益补助(亿)</th><th>非经常性(亿)</th><th>计入扣非(亿)</th><th>占其他收益</th><th>报表扣非(亿)</th><th>还原后扣非(亿)</th></tr></thead><tbody>' + subRows + "</tbody></table></div>" +
+    '<div class="note">还原后扣非 = 扣非 − 计入扣非补贴；计入扣非补贴 = 年报附注「其他收益」政府补助合计 − 非经常性损益明细表政府补助。TTM 估算：TTM 其他收益 ' + num(SUB.ttm_other_yi, 2) + ' 亿 × 近 5 年占比中位 ' + num(SUB.share_med_pct, 1) + "% = 补贴 " + num(SUB.ttm_in_ded_yi, 2) + " 亿 → 还原后 TTM 扣非 " + num(SUB.ttm_restored_yi, 2) + " 亿（报表 TTM " + num(SUB.ttm_ded_yi, 2) + " 亿）；FY" + esc(A.fy) + " 还原后 " + num(SUB.fy_restored_yi, 2) + " 亿；近 5 年还原后中位 " + num(SUB.median5_restored_yi, 2) + " 亿。营业外收入中的政府补助未单列，计入扣非补贴为下限。</div>" +
+    '<div class="note"><b>可建仓价 = min(A 还原 ¥' + num(MA.price) + " / A 含补贴 ¥" + num(MA.price_gross) + ", B 还原 ¥" + num(MB.price) + ((MB.price_gross != null && MB.price_gross !== MB.price) ? " / B 含补贴 ¥" + num(MB.price_gross) : "") + ") = ¥" + num(H.buy_price) + "</b>（" + esc(H.buy_src || "") + "）。利润锚 " + num(VU.anchor.value_yi, 2) + " 亿（" + esc(VU.anchor.src) + "，还原后）：当年 TTM " + num(VU.anchor.current_yi, 2) + " 亿（含补贴 " + num(VU.anchor.current_gross_yi, 2) + "）vs 近 5 年还原后中位 " + num(VU.anchor.median5_yi, 2) + " 亿（含补贴 " + num(VU.anchor.median5_gross_yi, 2) + "）；EPS ¥" + num(VU.anchor.eps, 3) + "（含补贴 ¥" + num(VU.anchor.eps_gross, 3) + "）。按 FY" + esc(A.fy) + " 年报口径（还原后、利润锚取中位）模型 A 参考价 ¥" + num(VU.anchor.alt_price) + "，主判断采用更保守的 TTM 口径。</div>" +
+    '<div class="note">挂单下沿 ¥' + num(VU.lower_bound) + "（近 10 年里至少两个不同年份都到过的低价：" + esc((VU.lower_bound_years || []).join("、")) + "），不抬高可建仓价；本股全部限价档均高于下沿。现价 " + num(H.price) + (H.gap_to_buy != null ? (" 相对可建仓价 " + (H.gap_to_buy >= 0 ? "溢价 " : "折价 ") + pcts(Math.abs(H.gap_to_buy), 1)) : "") + "。</div>" +
+    '<h3>分批评细（' + num(H.tranches_n, 0) + " 档 · 权重 1:2:…:" + num(H.tranches_n, 0) + " · 档距 = 近 1 年波动 " + num(VU.vol_1y, 1) + "% ÷ √12 ≈ " + num(H.step, 1) + "%）</h3>" +
+    '<div class="tbl-wrap"><table><thead><tr><th>档位</th><th>权重</th><th>限价(元)</th><th>说明</th></tr></thead><tbody>' + trRows + "</tbody></table></div>" +
+    '<div class="note">第一档在现价（现价 ≤ 可建仓价）；后续档从现价按约 ' + num(H.step, 1) + "% 步长下移，权重逐档加大（每档份数 = 权重 ÷ 权重之和）。已买部分较平均成本上涨 15% 时卖出参考价（仅首档现价计）¥" + num(H.sell15_price) + "；持有满 1 年免税，1 个月–1 年按 10%、不满 1 个月按 20% 红利税。</div>" +
+    '<h3>估值位置（只列示，不改买价）</h3>' +
+    '<div class="rowflex">' +
+      '<span class="chip">扣非 PE ' + num(VU.pe_cur) + "x（5 年分位 " + num(VU.pe_pct5, 0) + "%，10 年分位 " + num(VU.pe_pct10, 0) + "%）</span>" +
+      '<span class="chip">PB ' + num(VU.pb) + "x（5 年分位 " + num(VU.pb_pct5, 0) + "%）</span>" +
+      '<span class="chip">TTM 股息率分位 5 年 ' + num(VU.yield_pct5, 0) + "% / 10 年 " + num(VU.yield_pct10, 0) + "%（中位 " + num(VU.yield_median10) + "%）</span>" +
+      '<span class="chip">MA20/60/120：' + num(VU.ma["20"]) + " / " + num(VU.ma["60"]) + " / " + num(VU.ma["120"]) + "</span>" +
+      '<span class="chip">近 1 年波动 ' + num(VU.vol_1y, 1) + "%，回撤 " + num(VU.drawdown, 1) + "%</span>" +
+      '<span class="chip">日均成交额 ' + num(VU.avg_amt_yi) + " 亿</span>" +
+    "</div>" +
+    '<h3>年度扣非 PE 中位（x）</h3><div class="rowflex">' + peAnnRows + "</div>" +
+    '<div class="note">' + esc(VU.note) + "</div>"
+  );
+
+  // 周期开关与三问
+  var CY = S.cycle;
+  var cyRows = CY.series.map(function (r) {
+    return "<tr><td>FY" + r.year + "</td><td>" + num(r.v, 0) + "</td><td>" + (r.yoy == null ? "—" : pcts(r.yoy, 1)) + "</td></tr>";
+  }).join("");
+  set("cycle",
+    '<h2>周期开关与三问 <span class="tag">C1 白电</span></h2>' +
+    '<div class="grid">' +
+      '<div class="stat"><div class="k">景气位置</div><div class="v">' + (CY.high_pos ? "高位开关" : (CY.low_pos ? "低位开关" : "中性")) + '</div><div class="s">近 3 年均值 ' + num(CY.mean3, 0) + " 亿；P80 " + num(CY.p80, 0) + " / P20 " + num(CY.p20, 0) + "</div></div>" +
+      '<div class="stat"><div class="k">最赚钱时误入</div><div class="v">' + (CY.misentry ? "触发" : "未触发") + '</div><div class="s">扣非 PE 5 年分位 ' + num(CY.pe_pct5, 1) + "%（需 <20%）；" + esc(String(CY.series[CY.series.length - 1].year)) + " 零售 " + num(CY.series[CY.series.length - 1].v, 0) + " 亿</div></div>" +
+      '<div class="stat"><div class="k">盈利脉冲</div><div class="v">' + (CY.pulse ? "触发" : "未触发") + '</div><div class="s">TTM 还原后扣非 ' + num(CY.profit_anchor.current_ttm_yi, 2) + " 亿 vs 5 年还原后中位 " + num(CY.profit_anchor.median5_yi, 2) + " 亿（需 > 中位 ×1.3）；FY" + esc(A.fy) + " " + num(CY.profit_anchor.fy_yi, 2) + " 亿</div></div>" +
+      '<div class="stat"><div class="k">利润锚</div><div class="v" style="font-size:15px">' + num(CY.profit_anchor.value_yi, 2) + ' 亿</div><div class="s">' + esc(CY.profit_anchor.src) + " → 模型 A ¥" + num(CY.profit_anchor.alt_price) + "/FY 口径参考</div></div>" +
+    "</div>" +
+    '<div class="note">' + esc(CY.note) + " 数据来源：" + esc(CY.source) + "。</div>" +
+    '<h3>三问（0.3 #12）</h3><div class="rowflex">' +
+      '<span class="chip">价格失败：' + (CY.price_fail ? "是" : "否") + "</span>" +
+      '<span class="chip">需求失败：' + (CY.demand_fail ? "是" : "否") + "</span>" +
+      '<span class="chip">渠道透支：' + (CY.channel_fail ? "是" : "否") + "</span>" +
+      '<span class="chip">g = ' + num(CY.pulse ? 0 : MB.g, 2) + "%（三问任一失败为 0）</span>" +
+    "</div>" +
+    '<h3>近 10 个完整年度：限额以上家电和音像器材类零售额（亿元）</h3>' +
+    '<div class="tbl-wrap"><table><thead><tr><th>年度</th><th>零售额</th><th>同比</th></tr></thead><tbody>' + cyRows + "</tbody></table></div>"
+  );
+
+  // 评分
+  var SC = S.score;
+  var grp = SC.groups.map(function (g) {
+    var w = g.max ? Math.min(100, g.earned / g.max * 100) : 0;
+    return '<div class="sc-group"><div class="sc-head"><span>' + esc(g.g) + '</span><span>' + num(g.earned, 1) + " / " + g.max +
+      '</span></div><div class="sc-bar"><i style="width:' + w.toFixed(0) + '%"></i></div></div>';
+  }).join("");
+  var scoreGroups = ["股息与分红质量", "分红可持续性压力测试", "现金流与利润含金量", "盈利能力与稳定性", "成长性",
+    "财务安全与排雷", "行业地位与护城河", "政策与消息", "估值与买入时机"];
+  var itemsHtml = "";
+  scoreGroups.forEach(function (g) {
+    var gi = SC.items.filter(function (x) { return x.g === g; });
+    if (!gi.length) return;
+    itemsHtml += "<h3>" + esc(g) + "</h3>" + gi.map(function (x) {
+      var pt = x.e === null ? "缺口" : num(x.e, 1) + " / " + x.w;
+      return '<div class="sc-item"><div class="top"><span class="nm">' + esc(x.label) + '</span><span class="pt ' + x.st + '">' + pt + "</span></div>" +
+        '<div class="rd">' + esc(x.read) + '</div><div class="rl">规则：' + esc(x.rule) + "</div></div>";
+    }).join("");
+  });
+  var dgHtml = V.downgrades && V.downgrades.length ? V.downgrades.map(function (d) {
+    return "<li>" + esc(d.src) + "（降 " + d.n + " 档）</li>";
+  }).join("") : "<li>无降档</li>";
+  set("score",
+    '<h2>质量评分 <span class="tag">质量 ' + num(V.quality, 1) + "/80 · 买点 " + V.buy_score + "/20</span></h2>" +
+    grp + itemsHtml +
+    '<div class="note"><b>降档台账</b>：累计 ' + V.down_n + " 档；质量分 " + V.quality_raw + " → 按 10.2 分档 → 降 " + V.down_n + " 档" + (V.tranches_n > 0 ? "（保留建仓资格，分批 " + V.tranches_n + " 档）" : "（不建仓）") + "。<ul style=\"margin-left:16px\">" + dgHtml + "</ul></div>"
+  );
+
+  // 盈利与安全
+  var PR = S.profit, SF = S.safety;
+  var phRows = PR.history.map(function (r) {
+    return "<tr><td>FY" + r.fy + "</td><td>" + num(r.rev, 1) + "</td><td>" + num(r.np, 1) + "</td><td>" + num(r.ded, 1) +
+      "</td><td>" + num(r.ded_ratio, 1) + "%</td><td>" + num(r.roe, 2) + "%</td><td>" + num(r.gross, 2) +
+      "%</td><td>" + num(r.sale_exp, 2) + "%</td><td>" + num(r.gap, 2) + "%</td><td>" + num(r.ocf, 1) + "</td><td>" + num(r.capex, 1) + "</td></tr>";
+  }).join("");
+  var volRows = PR.vol.map(function (r) {
+    return "<tr><td>FY" + r.fy + "</td><td>" + num(r.wan, 0) + "</td><td>" + (r.yoy == null ? "—" : pcts(r.yoy, 1)) +
+      "</td><td>" + num(r.asp, 0) + "</td></tr>";
+  }).join("");
+  var cons = PR.consensus;
+  var consYears = cons.years.map(function (y) {
+    return "FY" + y.year + "(" + esc(y.mark) + ") " + num(y.eps, 2);
+  }).join(" · ");
+  set("profit",
+    '<h2>盈利与量价 <span class="tag">TTM ' + esc(PR.ttm.period) + "</span></h2>" +
+    '<div class="grid">' +
+      '<div class="stat"><div class="k">TTM 营收 / 归母 / 扣非</div><div class="v" style="font-size:14px">' + num(PR.ttm.rev_ttm_yi, 0) + " / " + num(PR.ttm.np_ttm_yi, 0) + " / " + num(PR.ttm.ded_ttm_yi, 0) + ' 亿</div><div class="s">同比 ' + pcts(PR.ttm.rev_yoy, 1) + " / " + pcts(PR.ttm.np_yoy, 1) + " / " + pcts(PR.ttm.ded_yoy, 1) + "</div></div>" +
+      '<div class="stat"><div class="k">一致预期（' + num(cons.orgs, 0) + ' 家）</div><div class="v" style="font-size:15px">' + pct(cons.cagr, 1) + ' CAGR</div><div class="s">' + esc(consYears) + "</div></div>" +
+      '<div class="stat"><div class="k">销售量（万台）CAGR</div><div class="v">' + pct(PR.vol_cagr5, 1) + '</div><div class="s">' + (PR.vol.length ? (esc(String(PR.vol[0].fy)) + " 年 " + num(PR.vol[0].wan, 0) + " → " + esc(String(PR.vol[PR.vol.length - 1].fy)) + " 年 " + num(PR.vol[PR.vol.length - 1].wan, 0) + " 万台（" + (PR.vol.length - 1) + " 年复合）") : "—") + "</div></div>" +
+    "</div>" +
+    '<h3>近 5 年盈利与现金流（亿元）</h3><div class="tbl-wrap"><table><thead><tr><th>财年</th><th>营收</th><th>归母</th><th>扣非</th><th>扣非占比</th><th>ROE</th><th>毛利率</th><th>销售费用率</th><th>毛销差</th><th>OCF</th><th>资本开支</th></tr></thead><tbody>' +
+    phRows + "</tbody></table></div>" +
+    '<h3>量价拆分（C1 主指标：销量万台 / 均价元/台）</h3><div class="tbl-wrap"><table><thead><tr><th>财年</th><th>销售量(万台)</th><th>同比</th><th>均价(元/台)</th></tr></thead><tbody>' +
+    volRows + "</tbody></table></div>" +
+    '<div class="note">' + esc(cons.note) + " 量与价分开看：量、均价（营收 ÷ 销量）年度交叉列示，未见「同规格提价 + 销量连续 2 年下滑」→ 不构成价格失败；早期销量由下一年报同比反推。</div>"
+  );
+
+  // 安全与 1.1
+  set("safety",
+    '<h2>财务安全 <span class="tag">FY' + esc(A.fy) + "</span></h2>" +
+    '<div class="grid">' +
+      '<div class="stat"><div class="k">资产负债率</div><div class="v">' + pct(SF.asset_liab, 1) + '</div><div class="s">有息负债率（含租赁）' + pct(SF.int_ratio_all, 2) + " · 不含租赁 " + pct(SF.int_ratio_ex_lease, 2) + "</div></div>" +
+      '<div class="stat"><div class="k">有息负债 / 现金</div><div class="v" style="font-size:15px">' + num(SF.int_debt_all, 1) + " / " + num(SF.cash, 1) + ' 亿</div><div class="s">净现金 ' + num(SF.net_cash, 1) + " 亿 · 流动比 " + num(SF.current_ratio, 2) + " · 速动比 " + num(SF.quick_ratio, 2) + "</div></div>" +
+      '<div class="stat"><div class="k">商誉 / 归母净资产</div><div class="v">' + pct(SF.goodwill_used, 1) + '</div><div class="s">期初 ' + pct(SF.goodwill_start, 1) + " / 期末 " + pct(SF.goodwill_end, 1) + "（取较差）；商誉 " + num(SF.goodwill, 1) + " 亿</div></div>" +
+      '<div class="stat"><div class="k">对外担保 / 净资产</div><div class="v">' + pct(SF.guarantee_ratio, 1) + '</div><div class="s">' + num(SF.guarantee, 2) + " 亿（<15%）· 其他应收款/流动资产 " + pct(SF.other_rec_ratio, 1) + "</div></div>" +
+      '<div class="stat"><div class="k">审计（近 3 年）</div><div class="v" style="font-size:14px">' + ((SF.audit.match(/标准无保留/g) || []).length === (SF.audit.match(/FY\d+/g) || []).length ? "标准无保留" : "非标准（见下）") + '</div><div class="s">' + esc(SF.audit) + "</div></div>" +
+      '<div class="stat"><div class="k">日均成交额（3 个月）</div><div class="v">' + num(SF.avg_amt_yi) + ' 亿</div><div class="s">总市值 ' + num(SF.mktcap_yi, 0) + " 亿 · 门槛 0.30 亿</div></div>" +
+    "</div>" +
+    '<h3>主营构成（FY' + esc(A.fy) + "，按地区）</h3><div class=\"rowflex\">" +
+    SF.segments.map(function (s) {
+      return '<span class="chip">' + esc(s.name) + "：" + num(s.inc_yi, 1) + " 亿（" + num(s.ratio, 1) + "%" + (s.gross != null ? "，毛利率 " + num(s.gross, 1) + "%" : "") + "）</span>";
+    }).join("") +
+    "</div>" +
+    '<div class="note">境外收入占比 ' + num(SF.overseas_ratio, 1) + "%；母公司货币资金 " + num(SF.parent_cash, 2) + " 亿（FY" + esc(A.fy) + " 年报母公司资产负债表）vs 最近年度分红 " + num(D.div_total_yi, 1) + " 亿 → " +
+      ((SF.p11 || []).filter(function (x) { return x.k === "6"; })[0] && SF.p11.filter(function (x) { return x.k === "6"; })[0].pass ? "1.1 第 6 条满足" : "1.1 第 6 条不成立" + ((V.downgrades || []).some(function (d) { return d.src.indexOf("境外") >= 0; }) ? "，并按 10.3 降 1 档" : "")) +
+      "；年报未披露境外子公司分红回流安排。</div>"
+  );
+
+  // 1.1 六条
+  var p11Rows = SF.p11.map(function (x) {
+    return "<tr><td>" + esc(x.k) + "</td><td style=\"text-align:left;white-space:normal\"><b>" + esc(x.name) + "</b><div class=\"sub\">" + esc(x.detail) + "</div></td><td style=\"white-space:normal\">" + esc(x.value) + '</td><td><b class="' + (x.pass ? "down" : "up") + '">' + (x.pass ? "满足" : "不满足") + "</b></td></tr>";
+  }).join("");
+  set("p11",
+    '<h2>高派息豁免（1.1 六条） <span class="tag">' + (SF.p11_all ? "全部成立" : "不成立（当前派息率在区间内，无需豁免）") + "</span></h2>" +
+    '<div class="tbl-wrap"><table><thead><tr><th>条</th><th>条件与数据</th><th>数值</th><th>结果</th></tr></thead><tbody>' + p11Rows + "</tbody></table></div>" +
+    '<div class="note">当前扣非派息率 ' + pct(D.payout_ded, 1) + " 落在成熟期 30%–70% 内，1.1 不成立不改变派息率得分；仅当压力测试/5.5 表 C 触发、需要豁免时才构成约束。</div>"
+  );
+
+  // 事件
+  var EV = S.events;
+  var repHtml = EV.reports.map(function (r) {
+    return '<div class="row"><div class="d">' + esc(r.d) + '</div><div><b>' + esc(r.kind) + "</b>（截至 " + esc(r.period) + "）：累计营收 " +
+      num(r.rev, 1) + " 亿（同比 " + pcts(r.rev_yoy, 1) + "），归母 " + num(r.np, 1) + " 亿（同比 " + pcts(r.np_yoy, 1) + "），扣非同比 " + pcts(r.ded_yoy, 1) + "</div></div>";
+  }).join("");
+  var divHtml = EV.dividends.map(function (r) {
+    return '<div class="row"><div class="d">' + esc(r.d) + '</div><div>除权除息（对应 FY' + r.fy + "）：" + esc(r.note) + "</div></div>";
+  }).join("");
+  var annHtml = EV.announcements.map(function (a) {
+    return '<div class="row"><div class="d">' + esc(a.d) + '</div><div>' + esc(a.t) + "</div></div>";
+  }).join("");
+  set("events",
+    '<h2>财报、分红与公告 <span class="tag">最近 4 期 + 近期公告</span></h2>' +
+    '<h3>财报（公告日 · 累计口径）</h3><div class="ev-list">' + repHtml + "</div>" +
+    '<h3>近期派息（除权除息日）</h3><div class="ev-list">' + divHtml + "</div>" +
+    '<h3>近期公告</h3><div class="ev-list">' + annHtml + "</div>"
+  );
+
+  // 缺口与口径
+  var gapsHtml = S.gaps.map(function (g) { return "<li><b>" + esc(g.item) + "</b>：" + esc(g.why) + "</li>"; }).join("");
+  var notesHtml = S.notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("");
+  set("notes",
+    '<h2>信息缺口与口径说明</h2>' +
+    '<h3>数据缺口（未取得按规则处理，未编造）</h3><ul class="fine" style="margin-left:16px">' + gapsHtml + "</ul>" +
+    '<h3>口径与提示</h3><ul class="fine" style="margin-left:16px">' + notesHtml + "</ul>" +
+    '<div class="fine" style="margin-top:8px">数据截至：行情 ' + esc(A.price_date) + " " + esc(A.price_time || "") +
+      " · 财报 " + esc(A.report_period) + (A.report_notice ? "（公告 " + esc(A.report_notice) + "）" : "") +
+      " · 年报 FY" + esc(A.fy) + " · 页面生成 " + esc(A.generated_at) + "</div>"
+  );
+})();
+</script>
+</body>
+</html>
