@@ -22,8 +22,9 @@
 | 宏观 | 美元美债走势 | `panels/usdust/` | 美元指数/美债/中债 10Y | 走势展示（美元指数月线 + 美债/中债 10Y 日线 + 中美利差） |
 | 策略 | ETF动量策略 | `panels/etf_momentum/` | 159915 / 159589 / 159934（ETF） | 回测跟踪（三选一 20 日动量轮动，每日收盘调仓，永不空仓；无档位徽章） |
 | 策略 | 可转债双低 · V2 精简 | `panels/cb_double_low/` | 沪深上市可转债（.NQ 除外） | 回测跟踪（公告口径退出 + 估值温度降仓 + 30 只等权，每周最后交易日收盘调仓；无档位徽章） |
+| 个股 | 中国移动 · 收息规则面板 | `panels/cmcc/` | 600941（A 股） | 4% 闸门 / 进池 · 观察 · 剔除 → 一票否决（V1–V4）→ 质量分 70 + 买点分 30 → 入池 · 低估可分批 / 可建仓首档 / 好公司等价格 / 不建仓 / 回避 |
 
-访问入口：`web/index.html` 是 **总览页**（大盘 / 宽基 / 周期 / 红利 / 宏观 / 策略 六个主题 → 按钮跳转各面板页面）。
+访问入口：`web/index.html` 是 **总览页**（大盘 / 宽基 / 周期 / 红利 / 宏观 / 策略 / 个股 七个主题 → 按钮跳转各面板页面）。
 
 ## 项目结构
 
@@ -90,15 +91,21 @@ a-share-cycle-panels/
 │   │   ├── excel_out.py            #     滚动 Excel 渲染（总览 / 各年份 / 交易记录 / 规则说明）
 │   │   ├── adapter.py              #     build() → 快照 JSON
 │   │   └── template.html           #     H5 模板（资金曲线 + 年度对比 + 年份页签 + 交易记录 + 规则）
-│   └── cb_double_low/              #   策略 · 可转债双低 V2 精简（公告口径退出 + 温度降仓 + 30 只）
+│   ├── cb_double_low/              #   策略 · 可转债双低 V2 精简（公告口径退出 + 温度降仓 + 30 只）
 │       ├── cb_data.py              #     数据层（腾讯日K + 东财估值/列表 + 中证官网 000832 + 深交所日历 + 缓存）
 │       ├── cb_double_low_panel.py  #     回测引擎（公告口径退出 / 最后交易日推算 / 周五调仓 / 汇总）
 │       ├── panel_v2.py             #     V2 精简/严格/原版对比 + 11 项一致性自检 + 温度规则 + 快照组装
 │       ├── adapter.py              #     make_snapshot() → 快照 JSON
 │       └── template.html           #     H5 模板（温度图 + 资金曲线 + 持仓/推演/排名/对照 + 年份/交易/规则页签）
+│   └── cmcc/                       #   个股 · 中国移动（A 股 600941）收息规则面板
+│       ├── fetch.py                #     取数层（腾讯行情/K线 + 东财合并报表(港股 F10)/分红/A股指标 + 外管局汇率 + 国债/CPI/公告，带缓存回退）
+│       ├── cmcc_panel.py           #     计算层（TTM、DPS/派息率/DGR、FCF覆盖、EV/EBITDA 历史、三锚、质量70+买点30、否决V1–V4）
+│       ├── adapter.py              #     make_snapshot() → 快照 JSON
+│       ├── template.html           #     H5 模板（结论 + 核心指标 + 分红/覆盖 + 三锚/合理区间 + 评分 + 事件 + 缺口说明）
+│       └── cache/                  #     各数据源缓存（不入库，走 Actions cache）
 ├── export_snapshot.py             # 导出器：遍历 panels/* → web/data/<id>.json + web/<id>.html
 ├── web/                           # 部署目录（EdgeOne 输出目录 = web）
-│   ├── index.html                 #   总览页（手写静态：大盘/宽基/周期/红利/宏观/策略主题 + 按钮）
+│   ├── index.html                 #   总览页（手写静态：大盘/宽基/周期/红利/宏观/策略/个股主题 + 按钮）
 │   ├── market.html                #   ★ 生成：市场宽度与资金温度自包含面板页（内联快照）
 │   ├── cyb.html                   #   ★ 生成：创业板指自包含面板页（内联快照）
 │   ├── hs300.html                 #   ★ 生成：沪深300自包含面板页（内联快照）
@@ -114,6 +121,7 @@ a-share-cycle-panels/
 │   ├── usdust.html                #   ★ 生成：美元美债走势自包含面板页（内联快照）
 │   ├── etf_momentum.html          #   ★ 生成：ETF动量策略自包含面板页（内联快照）
 │   ├── cb_double_low.html         #   ★ 生成：可转债双低 V2 精简自包含面板页（内联快照）
+│   ├── cmcc.html                  #   ★ 生成：中国移动收息规则面板自包含页面（内联快照）
 │   └── data/                      #   各面板每日快照 JSON（备用/接口化）
 │       ├── market.json
 │       ├── cyb.json
@@ -129,7 +137,8 @@ a-share-cycle-panels/
 │       ├── macro.json
 │       ├── usdust.json
 │       ├── etf_momentum.json
-│       └── cb_double_low.json
+│       ├── cb_double_low.json
+│       └── cmcc.json
 ├── edge-functions/api/cron-dispatch.js  # EdgeOne 边缘函数：定时调 GitHub workflow_dispatch（token 读环境变量 GITHUB_PAT）
 ├── edgeone.json                   # 输出目录 web + schedules 定时任务（工作日 16:00 Asia/Shanghai 触发 /api/cron-dispatch）
 ├── tools/build_dividend_inputs.py # 重建红利面板两个静态输入（分红明细 / 估值月度表）

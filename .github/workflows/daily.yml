@@ -61,6 +61,8 @@ jobs:
             panels/shipping/cache
             panels/aluminum/cache
             panels/dividend/data
+            panels/cb_double_low/cache
+            panels/cmcc/cache
           key: panel-cache-${{ github.run_id }}
           restore-keys: |
             panel-cache-

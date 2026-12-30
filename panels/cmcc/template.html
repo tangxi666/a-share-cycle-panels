@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>中国移动 · 收息规则面板</title>
+<style>
+:root{
+  --red:#C0392B; --green:#1B7A3F; --purple:#6A3D9A; --blue:#1F4FBF; --orange:#D68910;
+  --ink:#1c1e21; --muted:#8a8f98; --bg:#f6f7f9; --card:#ffffff; --line:#e8eaee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+#app{max-width:780px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+  padding:18px 2px 10px;position:sticky;top:0;background:var(--bg);z-index:10}
+header .h-title{font-size:19px;font-weight:800;letter-spacing:.3px}
+header .h-sub{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:6px 11px;font-size:12.5px;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:15px 15px 14px;margin-bottom:13px}
+.card h2{font-size:15px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .tag{font-size:11px;font-weight:500;color:var(--muted);border:1px solid var(--line);
+  border-radius:999px;padding:1px 8px;background:#fafbfc}
+.card h3{font-size:13px;font-weight:700;margin:13px 0 7px;color:#3d4046}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;color:#fff;font-size:12.5px;font-weight:600}
+.b-ok{background:#1B7A3F}.b-watch{background:#B9770E}.b-out{background:#C0392B}.b-buy{background:#C0392B}.b-neu{background:#455a64}
+.badge.light{background:#f2f4f7;color:#455a64;font-weight:500}
+.verdict-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.tier-txt{font-size:13.5px;color:#33373d;line-height:1.75;margin-top:8px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+@media(min-width:600px){.hero{grid-template-columns:repeat(3,1fr)}}
+.stat{background:#f8f9fb;border:1px solid #eef0f3;border-radius:11px;padding:8px 10px}
+.stat .k{font-size:11px;color:var(--muted);line-height:1.45}
+.stat .v{font-size:18px;font-weight:700;margin-top:1px;line-height:1.35}
+.stat .v small{font-size:12px;font-weight:500;color:var(--muted)}
+.stat .s{font-size:11px;color:#7b8088;margin-top:2px;line-height:1.5}
+.up{color:var(--red)}.down{color:var(--green)}.blue{color:var(--blue)}.warnc{color:#B9770E}
+.warn-box{margin-top:10px;font-size:12.5px;color:#8a5a00;background:#fff6e5;
+  border:1px solid #f3dfb5;border-radius:10px;padding:8px 11px;line-height:1.7}
+.warn-box ul{margin-left:16px}
+.veto{margin-top:10px;font-size:12.5px;line-height:1.7}
+.veto .row{padding:5px 0;border-bottom:1px dashed #eef0f3}
+.veto .row:last-child{border-bottom:none}
+.veto .ok{color:#1B7A3F}.veto .hit{color:#C0392B;font-weight:700}
+.veto .gap{color:#8a8f98}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
+.grid .stat .v{font-size:16px}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid #f0f1f4;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500;font-size:11.5px;background:#f8f9fb}
+tr:last-child td{border-bottom:none}
+td .sub{display:block;font-size:11px;color:var(--muted);white-space:normal;line-height:1.5}
+.muted{color:var(--muted);font-size:12px;line-height:1.6}
+.fine{font-size:11.5px;color:#8a8f98;line-height:1.7}
+.note{font-size:12px;color:#6b7480;background:#f8f9fb;border-left:3px solid #cfd8e3;
+  border-radius:0 8px 8px 0;padding:7px 10px;margin-top:9px;line-height:1.7}
+.rowflex{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-block;font-size:11.5px;background:#f4f5f7;border:1px solid #e8eaee;border-radius:999px;
+  padding:2px 9px;color:#4a4e55;line-height:1.6}
+/* 瀑布条 */
+.wf{margin-top:4px}
+.wf .r{display:grid;grid-template-columns:84px 1fr 78px;gap:8px;align-items:center;font-size:12.5px;margin-bottom:5px}
+.wf .lab{color:#4a4e55}
+.wf .track{background:#f4f6f8;border-radius:5px;height:16px;position:relative;overflow:hidden}
+.wf .fill{height:100%;border-radius:5px}
+.wf .val{text-align:right;font-variant-numeric:tabular-nums;color:#33373d}
+.wf .fill.in{background:#1F4FBF}.wf .fill.out{background:#D68910}.wf .fill.fcf{background:#6A3D9A}.wf .fill.div{background:#C0392B}
+/* 评分项 */
+.sc-group{margin-top:10px}
+.sc-head{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;margin-bottom:3px}
+.sc-bar{height:7px;background:#eef0f3;border-radius:4px;overflow:hidden;margin-bottom:7px}
+.sc-bar i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.sc-item{border-bottom:1px dashed #eef0f3;padding:7px 0}
+.sc-item:last-child{border-bottom:none}
+.sc-item .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.sc-item .nm{font-size:13px;font-weight:600}
+.sc-item .pt{font-size:12.5px;font-weight:700;white-space:nowrap}
+.sc-item .rd{font-size:12px;color:#4a4e55;line-height:1.65;margin-top:2px}
+.sc-item .rl{font-size:11px;color:#9aa0a8;line-height:1.55;margin-top:1px}
+.pt.ok{color:#1B7A3F}.pt.warn{color:#B9770E}.pt.fail{color:#C0392B}.pt.gap{color:#8a8f98}
+/* 锚表 */
+.anchor{border:1px solid #eef0f3;border-radius:10px;padding:9px 11px;margin-bottom:8px;background:#fbfcfd}
+.anchor .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px;font-weight:700}
+.anchor .t .v{font-size:16px}
+.anchor .f{font-size:11.5px;color:#6b7480;line-height:1.65;margin-top:3px}
+.anchor.pick{border-color:#f0c9c2;background:#fdf7f5}
+.anchor.pick .t .v{color:var(--red)}
+.band{display:grid;grid-template-columns:1fr;gap:7px;margin-top:6px}
+@media(min-width:600px){.band{grid-template-columns:repeat(3,1fr)}}
+.band .b{border:1px solid #eef0f3;border-radius:10px;padding:8px 10px;background:#fbfcfd}
+.band .b .k{font-size:11.5px;color:var(--muted)}
+.band .b .v{font-size:16px;font-weight:700;margin-top:1px}
+.band .b .s{font-size:11px;color:#8a8f98;line-height:1.5;margin-top:2px}
+.ev-list{font-size:12.5px;line-height:1.8}
+.ev-list .row{display:flex;gap:8px;padding:4px 0;border-bottom:1px dashed #f0f1f4}
+.ev-list .row:last-child{border-bottom:none}
+.ev-list .d{color:var(--muted);font-size:11.5px;white-space:nowrap;padding-top:1px;min-width:74px}
+footer{font-size:11.5px;color:var(--muted);text-align:center;padding:14px 0 28px;line-height:1.8}
+@media(max-width:520px){
+  .card{padding:13px 12px 12px}
+  header .h-title{font-size:17px}
+  .tbl-wrap table{font-size:12px}
+  th,td{padding:6px 6px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title" id="ttl">中国移动 · 收息规则面板</div>
+      <div class="h-sub" id="sub">600941.SH</div>
+    </div>
+    <a class="btn" href="index.html">← 总览</a>
+  </header>
+  <div id="banner"></div>
+  <section class="card" id="hero"></section>
+  <section class="card" id="core"></section>
+  <section class="card" id="dividend"></section>
+  <section class="card" id="coverage"></section>
+  <section class="card" id="valuation"></section>
+  <section class="card" id="score"></section>
+  <section class="card" id="profit"></section>
+  <section class="card" id="events"></section>
+  <section class="card" id="notes"></section>
+  <footer>
+    数据源：东方财富合并报表 / 分红明细 / A 股财务指标 · 腾讯行情与 K 线 · 10Y 国债 · 统计局 CPI<br>
+    本页为量化研究用途，输出的是规则状态与价格区间，不是投资建议，也不构成对股价的预测。
+  </footer>
+</div>
+<!--SNAPSHOT_DATA-->
+<script>
+(function () {
+  "use strict";
+  var S = window.INLINE_SNAPSHOT;
+  if (!S) { document.getElementById("banner").innerHTML = '<div class="warn-box">快照数据未加载</div>'; return; }
+  var H = S.hero, V = S.verdict, A = S.asof;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c];
+    });
+  }
+  function num(v, d) {
+    if (v === null || v === undefined || isNaN(v)) return "—";
+    return Number(v).toFixed(d === undefined ? 2 : d);
+  }
+  function signed(v, d) {
+    if (v === null || v === undefined || isNaN(v)) return "—";
+    var s = Number(v).toFixed(d === undefined ? 2 : d);
+    return (v > 0 ? "+" : "") + s;
+  }
+  function pcts(v, d) {
+    if (v === null || v === undefined || isNaN(v)) return "—";
+    return (v > 0 ? "+" : "") + Number(v).toFixed(d === undefined ? 2 : d) + "%";
+  }
+  function pct(v, d) { return v === null || v === undefined || isNaN(v) ? "—" : Number(v).toFixed(d === undefined ? 2 : d) + "%"; }
+  function toneClass(t) { return ({ ok: "b-ok", watch: "b-watch", out: "b-out", buy: "b-buy" })[t] || "b-neu"; }
+  function set(id, html) { document.getElementById(id).innerHTML = html; }
+  function yl(d) { return d ? d : "—"; }
+
+  // 头部信息
+  document.getElementById("sub").innerHTML = esc(S.index.code) + ".SH · 行情 " + esc(A.price_date) +
+    " · 财报 " + esc(A.report_kind || A.report_period) + (A.report_notice ? "（" + esc(A.report_notice) + "）" : "") + " · 生成 " + esc(A.generated_at);
+  if (A.degraded && A.degraded.length) {
+    set("banner", '<div class="warn-box" style="margin-bottom:12px">数据源降级：' +
+      A.degraded.map(function (x) { return esc(x.source) + "（" + esc(x.error).slice(0, 60) + "）"; }).join("；") +
+      " —— 沿用上次缓存，结果可能滞后。</div>");
+  }
+
+  // ---------------- 顶部结论
+  var vetoHtml = V.vetoes.map(function (x) {
+    var mark = x.hit ? '<span class="hit">触发</span>' : (x.k === "V4" ? '<span class="gap">未触发（审计缺口）</span>' : '<span class="ok">未触发</span>');
+    return '<div class="row"><b>' + esc(x.k) + "</b> · " + esc(x.name) + " · " + mark +
+      '<div class="fine">' + esc(x.detail) + "</div></div>";
+  }).join("");
+  set("hero",
+    '<h2>结论 <span class="tag">' + esc(A.fy) + " 年报 · TTM " + esc(A.report_period) + "</span></h2>" +
+    '<div class="verdict-line">' +
+      '<span class="badge ' + toneClass(V.gate_tone) + '">4% 闸门 · ' + esc(V.gate) + "</span>" +
+      '<span class="badge ' + toneClass(V.tone) + '">' + esc(V.tier) + "</span>" +
+      '<span class="badge light">质量分 ' + num(V.quality, 1) + "/70</span>" +
+      '<span class="badge light">买点分 ' + V.buy_score + "/30</span>" +
+    "</div>" +
+    '<div class="tier-txt">' + esc(V.tier_txt) + "</div>" +
+    '<div class="fine" style="margin-top:4px">闸门：' + esc(V.gate_txt) + "</div>" +
+    '<div class="hero">' +
+      '<div class="stat"><div class="k">A 股现价（' + esc(S.index.code) + '）</div><div class="v">¥' + num(H.price_a) +
+        ' <small class="' + (H.pct_a == null ? "" : (H.pct_a >= 0 ? "up" : "down")) + '">' + pcts(H.pct_a) + "</small></div>" +
+        '<div class="s">52 周 ' + num(H.p52_low) + " – " + num(H.p52_high) + "</div></div>" +
+      '<div class="stat"><div class="k">可持续股息率（A 股）</div><div class="v">' + pct(H.yield_a) + "</div>" +
+        '<div class="s">DPS_A ¥' + num(H.dps_a, 4) + " ÷ 现价 ¥" + num(H.price_a) + "；公司人民币口径 ¥" + num(H.dps_cny, 4) + "</div></div>" +
+      '<div class="stat"><div class="k">可建仓价（三锚取低 × 折价）</div><div class="v">¥' + num(H.buy_price) + "</div>" +
+        '<div class="s">' + (H.gap_to_buy == null ? "距可建仓价 —" : (H.gap_to_buy >= 0 ? "现价高于可建仓价 " : "现价低于可建仓价 ") + pcts(Math.abs(H.gap_to_buy), 1)) + " · 原始锚 " + num(H.buy_price_raw) + " × " + num(H.discount, 2) + "</div></div>" +
+    "</div>" +
+    (V.warnings && V.warnings.length ? '<div class="warn-box"><b>提示</b><ul>' +
+      V.warnings.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul></div>" : "") +
+    '<div class="veto"><h3 style="margin-top:12px">一票否决检查</h3>' + vetoHtml + "</div>"
+  );
+
+  // ---------------- 核心指标
+  set("core",
+    '<h2>核心指标 <span class="tag">价格 ' + esc(A.price_date) + " · 财报 " + esc(A.report_period) + "</span></h2>" +
+    '<div class="grid">' + S.core.map(function (x) {
+      return '<div class="stat"><div class="k">' + esc(x.k) + '</div><div class="v">' + esc(x.v) +
+        '</div><div class="s">' + esc(x.s) + "</div></div>";
+    }).join("") + "</div>"
+  );
+
+  // ---------------- 股息与分红
+  var D = S.dividend;
+  var histRows = D.history.map(function (r) {
+    return "<tr><td>FY" + r.fy + (r.special ? ' <span class="fine">含特别</span>' : "") + "</td>" +
+      "<td>" + num(r.dps_cny, 4) + "</td><td>" + num(r.dps_a, 4) + "</td>" +
+      "<td>" + num(r.np, 0) + "</td><td>" + (r.payout === null ? "—" : num(r.payout, 1) + "%") + "</td></tr>";
+  }).join("");
+  set("dividend",
+    '<h2>股息与分红 <span class="tag">最近完整财年 FY' + D.fy + "</span></h2>" +
+    '<div class="grid">' +
+      '<div class="stat"><div class="k">DPS（A 股实际到手）</div><div class="v">¥' + num(D.dps_a, 4) + '</div><div class="s">用于 A 股股息率与股息率锚</div></div>' +
+      '<div class="stat"><div class="k">DPS（公司公告人民币口径）</div><div class="v">¥' + num(D.dps_cny, 4) + '</div><div class="s">用于派息率</div></div>' +
+      '<div class="stat"><div class="k">派息率</div><div class="v">' + pct(D.payout, 1) + '</div><div class="s">DPS × 年末股本 ÷ 归母净利</div></div>' +
+      '<div class="stat"><div class="k">DGR（5 年）</div><div class="v">' + pct(D.dgr5, 1) + '</div><div class="s">汇率中性口径；净利润 CAGR ' + pct(D.np_cagr5, 1) + " · 营收 CAGR " + pct(D.rev_cagr5, 1) + "</div></div>" +
+      '<div class="stat"><div class="k">增长来源</div><div class="v" style="font-size:15px">' + (D.payout_driven ? "比例驱动" : "利润驱动") +
+        '</div><div class="s">派息率年均贡献约 ' + pct(D.payout_contrib, 1) + "（阈值 1.5pct/年）</div></div>" +
+    "</div>" +
+    '<h3>近 6 个财年</h3><div class="tbl-wrap"><table><thead><tr><th>财年</th><th>DPS(公司人民币)</th><th>DPS(A 股到手)</th><th>归母净利(亿)</th><th>派息率</th></tr></thead><tbody>' +
+    histRows + "</tbody></table></div>" +
+    '<div class="note">DGR 用汇率中性口径（按公司宣告的港元 DPS 计算，剔除汇率与特别股息影响）；FY' + D.fy + " 派息率用公司公告人民币口径 DPS；" +
+    "A 股实际到手 DPS 自 FY2022 起可得（按除权除息日汇率折算）。" +
+    "DGR 明显高于净利 CAGR，说明增长主要来自派息率提升，不可线性外推。</div>"
+  );
+
+  // ---------------- 现金流与覆盖
+  var wf = D.waterfall;
+  var wfMax = Math.max.apply(null, wf.map(function (x) { return x.v == null ? 0 : Math.abs(x.v); })) || 1;
+  var wfHtml = wf.map(function (x) {
+    var w = x.v == null ? 0 : Math.min(100, Math.abs(x.v) / wfMax * 100);
+    var cls = x.v == null ? "" : (x.k === "FCF" ? "fcf" : (x.k === "现金分红" ? "div" : (x.v >= 0 ? "in" : "out")));
+    return '<div class="r"><div class="lab">' + esc(x.k) + '</div><div class="track"><div class="fill ' + cls + '" style="width:' + w.toFixed(1) + '%"></div></div><div class="val">' + signed(x.v, 0) + "</div></div>";
+  }).join("");
+  var covRows = D.coverage.years.map(function (y) {
+    return "<tr><td>FY" + y.fy + "</td><td>" + num(y.ocf, 0) + "</td><td>" + num(y.capex, 0) + "</td><td>" + num(y.lease, 0) +
+      "</td><td>" + num(y.fcf, 0) + "</td><td>" + num(y.div, 0) + '</td><td><b class="' + (y.cov == null ? "" : (y.cov >= 1 ? "down" : "up")) + '">' + num(y.cov) + "</b></td></tr>";
+  }).join("");
+  var covYears = D.coverage.years || [];
+  var covLast = covYears.length ? covYears[covYears.length - 1] : null;
+  var covPrev = covYears.length > 1 ? covYears[covYears.length - 2] : null;
+  var covGapTxt = "";
+  if (D.coverage.y3 !== null && D.coverage.y3 !== undefined && D.coverage.y3 < 1 && D.coverage.div3) {
+    covGapTxt = "缺口由账面净现金补足：" + num(S.safety.net_cash, 0) + " 亿 ≈ " + num(S.safety.net_cash / (D.coverage.div3 / 3), 1) + " 年分红。";
+  }
+  var covTrendTxt = "";
+  if (covLast && covPrev && covLast.fcf !== null && covPrev.fcf > 0 && covLast.fcf < 0.5 * covPrev.fcf) {
+    var drv = [];
+    if (covPrev.ocf != null && covLast.ocf != null) drv.push("经营现金流 " + num(covPrev.ocf, 0) + "→" + num(covLast.ocf, 0) + " 亿");
+    if (covPrev.capex != null && covLast.capex != null) drv.push("资本开支 " + num(covPrev.capex, 0) + "→" + num(covLast.capex, 0) + " 亿");
+    if (covPrev.lease != null && covLast.lease != null) drv.push("租赁本金 " + num(covPrev.lease, 0) + "→" + num(covLast.lease, 0) + " 亿");
+    covTrendTxt = "FY" + covLast.fy + " FCF 由 " + num(covPrev.fcf, 0) + " 亿降至 " + num(covLast.fcf, 0) +
+      " 亿" + (drv.length ? "（" + drv.join("、") + "）" : "") + "，是本年度覆盖偏紧的主因；FY" + covLast.fy + " 分红 " + num(covLast.div, 0) + " 亿。";
+  }
+  set("coverage",
+    '<h2>现金流与分红覆盖 <span class="tag">FY' + D.fy + " 瀑布 · 近 3 年覆盖</span></h2>" +
+    '<div class="wf">' + wfHtml + "</div>" +
+    '<div class="note">口径：FCF = 经营现金流净额 − 购建固定资产 − 偿还融资租赁本金（现金流量表"偿还融资租赁"科目）；单位：亿元。</div>' +
+    '<h3>近 3 年 FCF 覆盖分红</h3><div class="tbl-wrap"><table><thead><tr><th>财年</th><th>OCF</th><th>资本开支</th><th>租赁本金</th><th>FCF</th><th>分红</th><th>FCF/分红</th></tr></thead><tbody>' +
+    covRows + "</tbody></table></div>" +
+    '<div class="note">近 3 年 FCF 合计 <b>' + num(D.coverage.fcf3, 0) + " 亿</b> ÷ 分红合计 <b>" + num(D.coverage.div3, 0) +
+    " 亿</b> = <b>" + num(D.coverage.y3) + "</b>（>1 才由 FCF 完全覆盖）。" + covGapTxt + covTrendTxt + "</div>" +
+    '<h3>经营现金流 / 净利润（5 年）</h3><div class="rowflex">' +
+    D.ocf_ni.years.map(function (x) { return '<span class="chip">FY' + x.fy + "：" + num(x.v) + "</span>"; }).join("") +
+    '<span class="chip">均值 ' + num(D.ocf_ni.avg5) + "</span></div>"
+  );
+
+  // ---------------- 估值与买点
+  var VU = S.valuation, anchors = VU.anchors;
+  var E = VU.evda, Y = VU.yield;
+  var anchorHtml = anchors.map(function (a) {
+    var pick = Math.abs(a.v - H.buy_price_raw) < 0.005;
+    return '<div class="anchor' + (pick ? " pick" : "") + '"><div class="t"><span>' + esc(a.name) + (pick ? "（最低，取用）" : "") +
+      '</span><span class="v">¥' + num(a.v) + "</span></div>" +
+      '<div class="f">' + esc(a.formula) + "<br>代入：" + esc(a.inputs) + "<br>" + esc(a.note) + "</div></div>";
+  }).join("");
+  var band = H.band;
+  var bandDiv = band.div ? "¥" + num(band.div[0]) + " – ¥" + num(band.div[1]) : "—";
+  var bandEv = band.ev ? "¥" + num(band.ev[0]) + " – ¥" + num(band.ev[1]) : "—";
+  var bandComb = band.combined ? "¥" + num(band.combined[0]) + " – ¥" + num(band.combined[1]) : "两法分歧";
+  var combNote = band.combined ? "两法区间取交集" : "两法样本窗口不同（股息率 " + num(VU.yield.years, 1) + " 年、EV/EBITDA " + num(E.years, 1) + " 年），不重叠时不强行合成。";
+  set("valuation",
+    '<h2>估值与买点 <span class="tag">三锚取低 · 合理股价范围</span></h2>' +
+    '<h3>三锚推导</h3>' + anchorHtml +
+    '<div class="note"><b>可建仓价 = min(三锚) × 覆盖折价 = ¥' + num(H.buy_price_raw) + " × " + num(H.discount, 2) + " = <b>¥" + num(H.buy_price) +
+    "</b></b>（覆盖 " + num(D.coverage.y3) + (D.coverage.y3 !== null && D.coverage.y3 < 1 ? " &lt; 1 → ×0.95" : " ≥ 1 → 不折价") + "）。现价 ¥" + num(H.price_a) +
+    " 相对可建仓价 " + (H.gap_to_buy == null ? "—" : (H.gap_to_buy >= 0 ? "溢价 " : "折价 ") + pcts(Math.abs(H.gap_to_buy), 1)) + "，买点分 " + V.buy_score + "/30。</div>" +
+    '<h3>合理股价范围（模型参考，不是目标价）</h3><div class="band">' +
+      '<div class="b"><div class="k">股息率法（A 股）</div><div class="v">' + bandDiv + '</div><div class="s">DPS_A ÷ P80 股息率 ' + pct(Y.p80) + " ～ DPS_A ÷ max(P20 " + pct(Y.p20) + ", 门槛 " + pct(H.threshold) + ")</div></div>" +
+      '<div class="b"><div class="k">EV/EBITDA 法（A 股口径）</div><div class="v">' + bandEv + '</div><div class="s">P20 倍数 ' + num(E.p20) + "x ～ P80 倍数 " + num(E.p80) + "x</div></div>" +
+      '<div class="b"><div class="k">综合参考</div><div class="v">' + bandComb + '</div><div class="s">' + (band.combined ? "两法交集" : "见下方说明") + "</div></div>" +
+    "</div>" +
+    '<div class="note">只买 A 股：EV = A 股收盘价 × 总股本（全部股本按 A 股价格计）+ 有息负债（含租赁）+ 少数股东权益 − 现金及等价物 − 短期/中长期存款 − 中国铁塔 27.93% 股权市值（EBITDA 不含铁塔权益法收益，锚的股权价值中再加回）。正常化 EBITDA = 经营溢利 + 折旧与摊销。EV/EBITDA 序列自 A 股上市（2022-01）起，约 ' + num(E.years, 1) + " 年，" + E.n + " 个月度点，中位 " + num(E.median) + "x（当前 " + num(E.cur) + "x，P20/P80 " + num(E.p20) + "x / " + num(E.p80) + 'x）。</div>' +
+    '<div class="note">' + esc(combNote) + "</div>"
+    );
+
+  // ---------------- 质量评分
+  var grp = V.groups.map(function (g) {
+    var w = g.max ? Math.min(100, g.scaled / g.max * 100) : 0;
+    return '<div class="sc-group"><div class="sc-head"><span>' + esc(g.g) + '</span><span>' + num(g.scaled, 1) + " / " + g.max +
+      (g.p < g.max ? ' <span class="fine">（实得 ' + num(g.e, 1) + "/" + g.p + "，缺口折算）</span>" : "") +
+      '</span></div><div class="sc-bar"><i style="width:' + w.toFixed(0) + '%"></i></div>';
+  }).join("");
+  var itemsHtml = "";
+  ["股息与分红质量", "现金流与分红覆盖", "盈利与成长匹配", "财务安全与排雷"].forEach(function (g) {
+    var gi = S.score_items.filter(function (x) { return x.g === g; });
+    if (!gi.length) return;
+    itemsHtml += '<h3>' + esc(g) + "</h3>" + gi.map(function (x) {
+      var pt = x.e === null ? "缺口" : num(x.e, 1) + " / " + x.w;
+      return '<div class="sc-item"><div class="top"><span class="nm">' + esc(x.label) + '</span><span class="pt ' + x.st + '">' + pt + "</span></div>" +
+        '<div class="rd">' + esc(x.read) + '</div><div class="rl">规则：' + esc(x.rule) + "</div></div>";
+    }).join("");
+  });
+  set("score",
+    '<h2>质量评分 <span class="tag">总分 ' + num(V.quality, 1) + "/70 · 实得 " + num(V.quality_earned, 1) + "/" + V.quality_possible + "（D3 审计缺口不计入分母，其余数据缺口按 0 分计）</span></h2>" +
+    grp + itemsHtml
+  );
+
+  // ---------------- 盈利与安全
+  var PR = S.profit, SF = S.safety;
+  set("profit",
+    '<h2>盈利与安全 <span class="tag">TTM ' + esc(A.report_period) + " / FY" + A.fy + "</span></h2>" +
+    '<div class="grid">' +
+      '<div class="stat"><div class="k">ROE（TTM）</div><div class="v">' + pct(PR.roe_ttm, 1) + '</div><div class="s">近 5 年均值 ' + pct(PR.roe_avg5, 1) + "</div></div>" +
+      '<div class="stat"><div class="k">扣非占比（TTM）</div><div class="v">' + pct(PR.ded_ratio, 1) + '</div><div class="s">扣非 TTM ' + num(PR.ded_ttm, 0) + " 亿（同比 " + signed(PR.ded_yoy, 1) + "%）</div></div>" +
+      '<div class="stat"><div class="k">TTM 营收 / 归母</div><div class="v" style="font-size:14.5px">' + num(PR.rev_ttm, 0) + " / " + num(PR.np_ttm, 0) + ' 亿</div><div class="s">同比 ' + pcts(PR.rev_ttm_yoy, 1) + " / " + pcts(PR.np_ttm_yoy, 1) + "</div></div>" +
+      '<div class="stat"><div class="k">资产负债率</div><div class="v">' + pct(SF.asset_liab, 1) + '</div><div class="s">有息负债率 ' + pct(SF.int_debt_ratio, 2) + "（不含租赁）</div></div>" +
+      '<div class="stat"><div class="k">商誉 / 归母净资产</div><div class="v">' + pct(SF.goodwill_ratio, 2) + '</div><div class="s">有息负债 ' + num(SF.debt_all, 0) + " 亿 · 净现金 " + num(SF.net_cash, 0) + " 亿</div></div>" +
+      '<div class="stat"><div class="k">A 股流动性</div><div class="v" style="font-size:14.5px">' + num(SF.avg_amt_3m_yi, 1) + ' 亿/日</div><div class="s">流通市值 ' + num(SF.float_mcap_yi, 0) + " 亿 · 近 1 年 " + pcts(SF.ret1y, 1) + "</div></div>" +
+    "</div>" +
+    '<h3>ROE 与利润率</h3><div class="tbl-wrap"><table><thead><tr><th>财年</th><th>ROE</th><th>毛利率(A股口径)</th><th>净利率</th><th>EBITDA 率</th></tr></thead><tbody>' +
+    PR.roe_hist.map(function (r, i) {
+      var m = PR.margin_hist[i] || {};
+      return "<tr><td>FY" + r.fy + "</td><td>" + (r.roe === null ? "—" : num(r.roe, 2) + "%") + "</td><td>" +
+        (m.gross == null ? "—" : num(m.gross, 2) + "%") + "</td><td>" + (m.net == null ? "—" : num(m.net, 2) + "%") + "</td><td>" +
+        (m.ebitda == null ? "—" : num(m.ebitda, 2) + "%") + "</td></tr>";
+    }).join("") + "</tbody></table></div>" +
+    '<div class="fine" style="margin-top:6px">ROE = 归母净利 ÷ 期初期末平均归母权益；净利率 = 归母净利 ÷ 营运收入；EBITDA 率 = 正常化 EBITDA ÷ 营运收入。</div>'
+  );
+
+  // ---------------- 事件
+  var EVT = S.events;
+  var repHtml = EVT.reports.map(function (r) {
+    return '<div class="row"><div class="d">' + esc(r.d) + '</div><div><b>' + esc(r.kind) + '</b>（截至 ' + esc(r.period) + '）：累计营收 ' +
+      num(r.rev, 0) + " 亿（同比 " + pcts(r.rev_yoy, 1) + "），归母 " + num(r.np, 0) + " 亿（同比 " + pcts(r.np_yoy, 1) + "），扣非同比 " + pcts(r.np_ded_yoy, 1) + "</div></div>";
+  }).join("");
+  var divHtml = EVT.dividends.map(function (r) {
+    return '<div class="row"><div class="d">' + esc(r.d) + '</div><div>除权除息（对应 ' + esc(r.period) + '）：' + esc(r.note) + "</div></div>";
+  }).join("");
+  set("events",
+    '<h2>财报与分红事件 <span class="tag">最近 5 期 + 近期派息</span></h2>' +
+    '<h3>财报（公告日 · 累计口径）</h3><div class="ev-list">' + repHtml + "</div>" +
+    '<h3>近期 A 股派息（除权除息日）</h3><div class="ev-list">' + divHtml + "</div>"
+  );
+
+  // ---------------- 缺口与口径
+  var gapsHtml = S.gaps.map(function (g) { return "<li><b>" + esc(g.item) + "</b>：" + esc(g.why) + "</li>"; }).join("");
+  var notesHtml = S.notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("");
+  var dropHtml = (S.dropped_fields || []).map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("");
+  set("notes",
+    '<h2>信息缺口与口径说明</h2>' +
+    '<h3>数据缺口（结构性缺口不计入分母；数据缺口按 0 分计）</h3><ul class="fine" style="margin-left:16px">' + gapsHtml + "</ul>" +
+    '<h3>口径与提示</h3><ul class="fine" style="margin-left:16px">' + notesHtml + "</ul>" +
+    '<h3>调研后放弃的字段（无稳定自动口径）</h3><ul class="fine" style="margin-left:16px">' + dropHtml + "</ul>" +
+    '<div class="fine" style="margin-top:8px">数据截至：行情 ' + esc(A.price_date) + "（" + esc(A.quote_time_a) + "）· 汇率 " + esc(A.fx_date) +
+      " · 财报 " + esc(A.report_period) + (A.report_notice ? "（公告 " + esc(A.report_notice) + "）" : "") + "· 年报 FY" + A.fy + "（分红年度 FY" + A.div_fy +
+      "）· 页面生成 " + esc(A.generated_at) + "</div>"
+  );
+})();
+</script>
+</body>
+</html>
