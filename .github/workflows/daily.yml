@@ -67,6 +67,7 @@ jobs:
             panels/taibao/cache
             panels/sanjin/cache
             panels/sanjiu/cache
+            panels/lingrui/cache
             panels/dividend/data
           key: panel-cache-${{ github.run_id }}
           restore-keys: |
