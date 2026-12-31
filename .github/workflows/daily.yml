@@ -60,6 +60,13 @@ jobs:
             panels/baijiu/cache
             panels/shipping/cache
             panels/aluminum/cache
+            panels/cmcc/cache
+            panels/haier/cache
+            panels/tsingtao/cache
+            panels/pingan/cache
+            panels/taibao/cache
+            panels/sanjin/cache
+            panels/sanjiu/cache
             panels/dividend/data
           key: panel-cache-${{ github.run_id }}
           restore-keys: |
