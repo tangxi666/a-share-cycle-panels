@@ -192,7 +192,7 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:14px 0 28px
       (V.terminated
         ? ('<div class="stat"><div class="k">终止项</div><div class="v" style="font-size:16px;color:var(--red)">终止分析</div>' +
            '<div class="s">' + esc(V.term_reason || "终止项命中") + "</div></div>")
-        : ('<div class="stat"><div class="k">可建仓价</div><div class="v">¥' + num(H.buy_price) + "</div>" +
+        : ('<div class="stat"><div class="k">可建仓价</div><div class="v">' + (H.buy_price != null ? "¥" + num(H.buy_price) : "无买价") + "</div>" +
            '<div class="s">' + (H.gap_to_buy == null ? "—" : (H.gap_to_buy >= 0 ? "现价高于买价 " : "现价低于买价 ") + num(Math.abs(H.gap_to_buy), 1) + "%") +
            " · 主模型 ¥" + num(H.model_price) + " / 上限 ¥" + num(H.upper_price) + "</div></div>")) +
     "</div>" +
@@ -203,7 +203,7 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:14px 0 28px
 
   // 核心指标（首屏唯一明细卡）
   set("core",
-    '<h2>核心指标 <span class="tag">火电 75.9% + 风光 24.1%</span></h2>' +
+    '<h2>核心指标 <span class="tag">火电 ' + num(S.valuation.w_th * 100, 1) + '% + 风光 ' + num(S.valuation.w_rn * 100, 1) + '%</span></h2>' +
     '<div class="grid">' + S.core.map(function (x) {
       return '<div class="stat"><div class="k">' + esc(x.k) + '</div><div class="v">' + esc(x.v) +
         '</div><div class="s">' + esc(x.s) + "</div></div>";
@@ -224,7 +224,7 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:14px 0 28px
          ' 封顶（加权目标股息率 ' + pct(VU.L_mix) + '，10Y 国债 ' + pct(VU.y10) + '）</div></div>')
       : ('<div class="warn-box">' + esc(VU.no_buy_reason || "当前无买价") + "</div>")) +
     (H.tranches_n > 0
-      ? ('<h3>分批档位（' + H.tranches_n + " 档 · 按自身波动定档距 " + num(H.step, 1) + "% · 挂单下沿 ¥" + num(VU.lower_bound) + "）</h3>" +
+      ? ('<h3>分批档位（' + H.tranches_n + " 档 · 按自身波动定档距 " + num(H.step * 100, 1) + "% · 挂单下沿 ¥" + num(VU.lower_bound) + "）</h3>" +
          '<div class="tbl-wrap"><table><thead><tr><th>档位</th><th>限价(元)</th><th>平水年股息率</th></tr></thead><tbody>' + trRows + "</tbody></table></div>" +
          '<div class="note">第一档起于现价（现价 ≤ 可建仓价），后续从现价往下按自身波动步长下移；低于挂单下沿的档取消。' +
          (H.sell15_price != null ? "已买部分相对平均成本浮盈 15% 的卖出参考价 ¥" + num(H.sell15_price) + "（仅未打满底仓适用）。" : "") + "</div>")
@@ -232,7 +232,7 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:14px 0 28px
     '<details><summary>历史锚、加权参数与 EV 锚缺口</summary>' +
       '<div class="rowflex">' +
         '<span class="chip">PB 10 年中位 ' + num(VU.pb_med10) + " / 5 年中位 " + num(VU.pb_med5) + " → 采用 " + num(VU.pb_used) + "</span>" +
-        '<span class="chip">股息率 10 年中位 ' + pct(VU.dy_med10) + " / 5 年中位 " + pct(VU.dy_med5) + " → 采用 " + pct(VU.dy_used) + "</span>" +
+        '<span class="chip">股息率 10 年中位 ' + pct(VU.dy_med10 * 100) + " / 5 年中位 " + pct(VU.dy_med5 * 100) + " → 采用 " + pct(VU.dy_used * 100) + "</span>" +
         '<span class="chip">股息率样本 ' + VU.dy_n + " 年</span>" +
         '<span class="chip">PB 锚 ¥' + num(VU.pb_anchor) + " · 股息率锚 ¥" + num(VU.div_anchor) + "</span>" +
         '<span class="chip">挂单下沿 ¥' + num(VU.lower_bound) + "（" + esc((VU.lb_years || []).join("、")) + " 年都到过）</span>" +
@@ -320,7 +320,7 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:14px 0 28px
       '<div class="note">' + esc(D.commit) + "</div>" +
       '<div class="tbl-wrap"><table><thead><tr><th>财年</th><th>DPS(元)</th><th>当年均价股息率</th><th>现金分红(亿)</th><th>归母派息率</th></tr></thead><tbody>' +
       divRows + "</tbody></table></div>" +
-      '<div class="fine">近 5 年 DGR ' + pct(D.dgr5, 2) + " · 近 3 年 DGR " + pct(D.dgr3, 2) + " · 近 5 年 CPI 复合 " + pct(D.cpi5, 2) +
+      '<div class="fine">近 5 年 DGR ' + pct(D.dgr5 * 100, 2) + " · 近 3 年 DGR " + pct(D.dgr3 * 100, 2) + " · 近 5 年 CPI 复合 " + pct(D.cpi5 * 100, 2) +
       " · 最近一年实际股息率 " + pct(D.yield_latest) + " · TTM 股息率 " + pct(D.yield_ttm) + "。</div>" +
     "</details>" +
     '<details><summary>现金流覆盖与电力压力情景（维护性口径）</summary>' +
@@ -337,7 +337,7 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:14px 0 28px
         '<span class="chip">市场煤价 +30%：' + num(ST.cover_main) + "x（冲击 " + num(ST.shock_main, 2) + " 亿）</span>" +
         '<span class="chip">小时−10%+电价−5%：' + num(ST.cover_sub) + "x（冲击 " + num(ST.shock_sub, 2) + " 亿）</span>" +
         '<span class="chip">市场化电价再降 20%：' + num(ST.cover_e1) + "x</span>" +
-        '<span class="chip">煤价回近 10 年高点 ' + num(ST.coal_hi, 2) + " 元/吨：" + num(ST.cover_e2) + "x</span>" +
+        '<span class="chip">煤价回当期可见样本最高点 ' + num(ST.coal_hi, 2) + " 元/吨：" + num(ST.cover_e2) + "x</span>" +
       "</div>" +
       '<div class="note">' + esc(ST.longterm_ratio_note) + "；容量电价下调 50%、碳成本显性化因未披露基数按缺口不测算。" +
       (ST.fuel_src ? " " + esc(ST.fuel_src) + "。" : "") + "</div>" +

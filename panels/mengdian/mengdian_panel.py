@@ -391,36 +391,44 @@ def build(price_date=None, use_consensus=True):
         shp = _asof(sh_series, d)
         if eqp and shp and eqp[1] and shp[1]:
             pb_by_day.append((d, close * shp[1] / eqp[1]))
-    pb_start = fetch.RESTRUCTURE_NOTICE if restructured else "2016-01-01"
+    # 9.0.1：2021 年前属「基准价 + 计划电量」旧体制，PB 倍数不得直接用于今日定价，须剔除；
+    # 重大重组后 PB 窗口必须重置至完成日，不足 3 年标「样本短」，不足 5 年计划金额降一档。
+    pb_start = fetch.RESTRUCTURE_NOTICE if restructured else "2021-01-01"
     pb10 = [v for d, v in pb_by_day if d >= pb_start]
     pb5 = [v for d, v in pb_by_day if d >= max(pb_start,
            (datetime.strptime(price_date, "%Y-%m-%d") - timedelta(days=5 * 365)).strftime("%Y-%m-%d"))]
     pb_med10, pb_med5 = _median(pb10), _median(pb5)
     pb_used = min(x for x in (pb_med10, pb_med5) if x is not None) if (pb_med10 and pb_med5) else (pb_med10 or pb_med5)
     pb_anchor = pb_used * bps if pb_used is not None else None
-    pb_sample_note = ("重组后样本 %s 起（不足 3 年，标「样本短」）" % pb_start) if restructured else "近 10 年前复权/股本口径"
+    pb_sample_note = (("重组后样本 %s 起（不足 3 年标「样本短」）" % pb_start) if restructured
+                      else "2021 年起（剔除旧体制年份）")
 
     # 历史股息率：完整年度常规每股股息 ÷ 当年不复权均价（近 10 年股本稳定无送转，口径一致）
     yr_close = {}
     for d, close, _amt in kl:
         yr_close.setdefault(d[:4], []).append(float(close))
     div_yield_hist = {}
+    zero_div_years = []
+    dy_start_year = int(price_date[:4]) - 10
     for y, dps in dps_annual.items():
-        if y < int(price_date[:4]) - 10 or y > int(price_date[:4]):
+        if y < dy_start_year or y > int(price_date[:4]):
+            continue
+        if dps <= 0:
+            zero_div_years.append(y)
             continue
         avg = _mean(yr_close.get(str(y)) or [])
-        if avg and dps > 0:
+        if avg:
             div_yield_hist[y] = dps / avg
     # 9.0.1：按「最近 10 / 5 个年度」取窗口，再分别取中位数；不得按股息率高低挑样本。
-    # 零股息年份已因 dps <= 0 自动退出股息率样本，仍保留在 PB 样本中（9.0.1 零股息年份规则）。
+    # 零股息年份只退出股息率样本、仍保留在 PB 样本；退出年数 > 样本 20% 则该锚不采用。
     dy_years = sorted(y for y in div_yield_hist if y <= int(price_date[:4]))
     dy10 = [div_yield_hist[y] for y in dy_years[-10:]]
     dy5 = [div_yield_hist[y] for y in dy_years[-5:]]
     dy_med10, dy_med5 = _median(dy10), _median(dy5)
     dy_used = max(x for x in (dy_med10, dy_med5) if x is not None) if (dy_med10 and dy_med5) else (dy_med10 or dy_med5)
+    zero_drop = [y for y in zero_div_years if y >= dy_start_year]
+    dy_zero_ratio_bad = bool(zero_drop) and len(zero_drop) > 0.20 * (len(dy10) + len(zero_drop))
     div_anchor = None
-    if dy_used and dy_used > 0 and len(dy10) >= 7:
-        div_anchor = None  # 待平水年 DPS 算出后填充
 
     # ---------------- 5) 平水年 DPS（1.0 两法规则，法 1 公司未披露平煤价盈利）
     pays = [annual[y]["payout"] for y in years[-5:] if annual.get(y, {}).get("payout") is not None]
@@ -450,10 +458,12 @@ def build(price_date=None, use_consensus=True):
         dps_norm = method2 if method2 is not None else method3
         norm_rule = "仅一法可算，直接采用"
 
-    if dy_used and dy_used > 0 and len(dy10) >= 7 and dps_norm:
+    if dy_used and dy_used > 0 and len(dy10) >= 7 and not dy_zero_ratio_bad and dps_norm:
         div_anchor = dps_norm / dy_used
     elif len(dy10) < 7:
         norm_rule += "；股息率样本 %d 年 <7，股息率锚不采用" % len(dy10)
+    elif dy_zero_ratio_bad:
+        norm_rule += "；零股息退出 %d 年超过样本 20%%，股息率锚不采用" % len(zero_drop)
 
     # ---------------- 6) 估值、上限与可建仓价（9.0.1 / 9.0.2 / 9.0.3 / 9.0.4）
     bond = sorted(data.get("bond10") or [], key=lambda x: x["d"])
@@ -616,8 +626,12 @@ def build(price_date=None, use_consensus=True):
     # 主压力：市场煤价 +30%（长协率未披露 → 缺口保守上界按入炉煤价全额随市场煤；不另叠加「长协<60%降档」避免重复惩罚）
     shock_main = fuel_yi * 0.30 * tax_shield if fuel_yi else None
     cover_main = (maint_base - shock_main) / div_base if (shock_main is not None and div_base > 0) else None
-    # 次压力：利用小时 −10% + 电价 −5%（电量 −10% 使燃料同步 −10%；税前利润减少 = 0.145×R − 0.10×F）
-    rev_elec = (sell_p.get(FY, 0) / 1000.0) * (ongrid.get(FY) or 0) if (FY in sell_p and FY in ongrid) else None
+    # 次压力：火电利用小时 −10% + 电价 −5%（电量 −10% 使燃料同步 −10%；税前利润减少 = 0.145×R − 0.10×F）
+    # 电量与燃料费须同源取火电口径：火电上网电量未单列，以火电发电量近似并注明；缺失才退回全公司口径（偏保守）
+    th_gen_fy = _stat("thermal_gen_yi", FY, price_date)
+    qty_sub = th_gen_fy if th_gen_fy is not None else ongrid.get(FY)
+    qty_sub_scope = ("火电发电量近似火电上网电量" if th_gen_fy is not None else "全公司上网电量（火电量缺口，偏保守）")
+    rev_elec = (sell_p.get(FY, 0) / 1000.0) * qty_sub if (FY in sell_p and qty_sub) else None
     shock_sub = max(0.0, rev_elec * 0.145 - (fuel_yi or 0) * 0.10) * tax_shield if rev_elec else None
     cover_sub = (maint_base - shock_sub) / div_base if (shock_sub is not None and div_base > 0) else None
     # 极端 1：市场化电量电价再降 20%（同用 FY 不含税售电单价，与 FY 电量/市场化占比同口径）
@@ -698,7 +712,9 @@ def build(price_date=None, use_consensus=True):
         if FY - 3 in annual else None
     rev_neg2 = all(annual.get(y, {}).get("rev_yi") and annual.get(y - 1, {}).get("rev_yi")
                    and annual[y]["rev_yi"] < annual[y - 1]["rev_yi"] for y in (FY, FY - 1))
-    c8 = [bool(rev_neg2 and False),  # 区域用电量连续 2 年负增长数据缺口，不同时成立
+    # 第一项需「营收连续 2 年负增长 且 行业/区域用电量连续 2 年负增长」同时成立；区域需求数据缺口 → 按缺口不触发
+    region_neg2 = _stat("region_demand_neg2", FY, price_date)
+    c8 = [bool(rev_neg2 and region_neg2),
           bool(y3_ratio is not None and y3_ratio > 1),
           bool(all(annual.get(y, {}).get("ocf_ni") is not None and annual[y]["ocf_ni"] < 0.8
                    for y in years[-2:])),
@@ -708,19 +724,30 @@ def build(price_date=None, use_consensus=True):
              "营收连续2年负增长=%s 且区域需求连续2年负增长=缺口不计"
              % (sum(c8), c8[1], c8[2], c8[3], rev_neg2))
 
-    # 0.2-9.1 电价机制塌陷（无托底占比 >70% 且逐年下降；或同口径平水年利润塌陷 <60%）
+    # 0.2-9.1 电价机制塌陷（无托底占比 >70% 且该类电量电价逐年下降；或同口径平水年利润塌陷 <60%）
     p3 = [sell_p[y] for y in range(FY - 2, FY + 1) if y in sell_p]
     p3_down = len(p3) == 3 and p3[0] > p3[1] > p3[2]
-    add_term("0.2-9.1", "电价机制塌陷", False,
-             "市场化电量占比 %s%%（含年度及以上中长期合同、容量电价托底，年报未拆分年度合同占比 → 无托底占比按缺口不触发）；"
+    unhedged = _stat("unhedged_market_pct", FY, price_date)
+    t91 = bool(unhedged is not None and unhedged > 70 and p3_down)
+    add_term("0.2-9.1", "电价机制塌陷", t91,
+             "市场化电量占比 %s%%（含年度及以上中长期合同、容量电价托底；%s）；"
              "近 3 年售电单价 %s，%s；平水年重算列缺失无法验证「新电价利润/原电价利润 <60%%」按缺口不触发%s"
-             % (mkt_pct.get(FY), "→".join("%.2f" % v for v in p3) if p3 else "缺失",
+             % (mkt_pct.get(FY),
+                ("无托底占比 %s%%" % unhedged) if unhedged is not None else "年报未拆分年度合同占比 → 无托底占比按缺口不触发",
+                "→".join("%.2f" % v for v in p3) if p3 else "缺失",
                 "逐年下降" if p3_down else "非逐年下降",
                 "；114 号文完善容量电价机制" if policy114 else ""))
 
-    # 0.2-9.2 补贴应收黑洞（风光/水电适用；公司未单列补贴应收）
+    # 0.2-9.2 补贴应收黑洞（风光/水电适用；补贴应收/归母净资产 >50% 且回收率 <50%）
     pledged_ar = _stat("pledged_receivable_yi", FY, price_date)
-    add_term("0.2-9.2", "补贴退坡 + 应收账款黑洞", False,
+    subsidy_ar = _stat("subsidy_receivable_yi", FY, price_date)
+    subsidy_rec = _stat("subsidy_recovery_pct", FY, price_date)
+    t92 = bool(subsidy_ar is not None and equity_yi and subsidy_ar / equity_yi > 0.5
+               and subsidy_rec is not None and subsidy_rec < 50)
+    add_term("0.2-9.2", "补贴退坡 + 应收账款黑洞", t92,
+             ("补贴应收 %s 亿元 / 归母净资产 %s%%、回收率 %s%%；"
+              % (subsidy_ar, _r(subsidy_ar / equity_yi * 100, 2) if equity_yi else "缺失", subsidy_rec))
+             if subsidy_ar is not None and subsidy_rec is not None else
              "年报未单列可再生能源补贴应收账款余额与回收率，按缺口不触发；" +
              ("受限应收账款 %s 亿元为电费收费权质押，非补贴应收" % pledged_ar if pledged_ar is not None else "质押应收账款未披露"))
 
@@ -760,6 +787,9 @@ def build(price_date=None, use_consensus=True):
     if rev_q_neg2 and ongrid_down2:
         growth_triggers.append("营收连续 2 季度同比负增长且上网电量连续 2 年下滑")
     # 2) 近 3 年营收 CAGR < 0 且区域用电量连续 2 年负增长（区域需求数据缺口 → 不触发）
+    rev_cagr3 = _cagr(annual.get(FY - 3, {}).get("rev_yi"), annual.get(FY, {}).get("rev_yi"), 3)
+    if rev_cagr3 is not None and rev_cagr3 < 0 and region_neg2:
+        growth_triggers.append("近 3 年营收 CAGR < 0 且区域用电量连续 2 年负增长")
     # 3) 近 3 年扣非净利 CAGR < 0 且平水年派息率超加权区间上限
     ded_cagr3 = _cagr(annual.get(FY - 3, {}).get("ded_yi"), annual.get(FY, {}).get("ded_yi"), 3)
     if ded_cagr3 is not None and ded_cagr3 < 0 and payout_norm is not None and payout_norm > PAYOUT_HI_MIX:
@@ -792,6 +822,11 @@ def build(price_date=None, use_consensus=True):
             and sell_p.get(FY) and sell_p.get(FY - 1) and sell_p[FY] < sell_p[FY - 1]):
         growth_triggers.append("电量增长靠电价下降维持（降价换量）")
     # 9) 补贴应收连续 2 年增长但回收率 < 50%（年报未单列 → 按缺口不触发）
+    sar1 = _stat("subsidy_receivable_yi", FY - 1, price_date)
+    sar2 = _stat("subsidy_receivable_yi", FY - 2, price_date)
+    if (subsidy_ar is not None and sar1 is not None and sar2 is not None
+            and subsidy_ar > sar1 > sar2 and subsidy_rec is not None and subsidy_rec < 50):
+        growth_triggers.append("补贴应收连续 2 年增长但回收率 < 50%")
     growth_veto = len(growth_triggers) >= 3      # 五.5：触发三项以上直接否决
     growth_downgrade = len(growth_triggers) == 2  # 五.5：触发两项以上降一档
     # 五.5 第 3 行：近 3 年扣非净利 CAGR <0 且平水年派息率超上限 → 视为价值陷阱，单独剔除
@@ -804,14 +839,30 @@ def build(price_date=None, use_consensus=True):
                  "近 3 年扣非 CAGR %s%%、平水年派息率 %s%% > 加权上限 %s%%"
                  % ("%.2f" % (ded_cagr3 * 100), "%.2f" % (payout_norm * 100), "%.2f" % (PAYOUT_HI_MIX * 100)))
 
-    # 10.1 降档台账（同一事实只降一次、累计不超过三档；档数按质量分对应档位逐档下移，不展示任何金额）
+    # 五.7 低估值陷阱警报：一致预期 CAGR<0 且 PB 分位<20%；火电/风光若利用小时连续 3 年下滑直接剔除
+    pb_now = pb_by_day[-1][1] if pb_by_day else None
+    pb_pct_rank = _pct(sum(1 for v in pb10 if v <= pb_now), len(pb10), 2) if (pb10 and pb_now) else None
+    low_val_trap = bool(cons_valid and cons_cagr3 is not None and cons_cagr3 < 0
+                        and pb_pct_rank is not None and pb_pct_rank < 20)
+    if low_val_trap and hours_down3:
+        add_term("五.7", "低估值陷阱（CAGR<0 + PB分位<20% + 利用小时连续3年下滑）", True,
+                 "PB 分位 %s%%（重组后样本 %d 日），一致预期 CAGR %s%%，利用小时连续 3 年下滑"
+                 % (pb_pct_rank, len(pb10), "%.2f" % (cons_cagr3 * 100)))
+
+    # 10.1 降档台账（同一事实只降一次、累计不超过三档；按「计划金额上限」下移一档，不展示任何金额）
     downgrades = []
     def add_down(code, fact, category):
         downgrades.append({"k": code, "fact": fact, "category": category})
 
+    pb_sample_short_3y = bool(pb_used is not None and len(pb10) < 3 * 240)
     pb_sample_short = bool(pb_used is not None and len(pb10) < 5 * 240)
     if pb_sample_short:
-        add_down("9.0.1", "重组后 PB 倍数样本 %d 日（不足 5 年），可建仓价可信度较低" % len(pb10), "安全边际不足")
+        add_down("9.0.1", "重组后 PB 倍数样本 %d 日（不足 3 年标样本短、不足 5 年降一档），可建仓价可信度较低"
+                 % len(pb10), "安全边际不足")
+    tariff_top = _stat("tariff_top_policy", FY, price_date)
+    sell_p_90 = _quantile(sorted(sell_p.values()), 0.90) if sell_p else None
+    if tariff_top and sell_p.get(FY) is not None and sell_p_90 is not None and sell_p[FY] >= sell_p_90:
+        add_down("0.2-3", "电价顶部（处于近 10 年 90 分位以上且已有明确下调政策）", "基本面恶化")
     if growth_downgrade:
         add_down("五.5-合计", "增长恶化筛查触发 2 项", "基本面恶化")
     else:
@@ -824,7 +875,12 @@ def build(price_date=None, use_consensus=True):
     overheat = bool(cons_valid and cons_cagr3 is not None and cons_cagr3 > 0.15
                     and peg is not None and peg > 2.0)
     if overheat:
-        add_down("五.7", "过热警报（一致预期 CAGR >15% 且 PEG >2.0）", "估值偏高")
+        add_down("五.7", "过热警报（一致预期 CAGR >15%% 且 PEG >2.0，%s）"
+                 % ("可持续股息率 <4%" if (yield_norm is not None and yield_norm < 0.04) else "可持续股息率 ≥4%，仅警惕估值偏高"),
+                 "估值偏高")
+    gw_hi_ratio = _pct(cur_bs.get("GOODWILL"), cur_bs.get("TOTAL_PARENT_EQUITY"), 2)
+    if w_rn > 0 and gw_hi_ratio is not None and gw_hi_ratio > 20:
+        add_down("14.2风光卡", "商誉/归母净资产 %s%% >20%%" % gw_hi_ratio, "安全边际不足")
     down_n = min(3, len(downgrades))
 
     terminated = any(t["hit"] for t in terminations)
@@ -897,11 +953,12 @@ def build(price_date=None, use_consensus=True):
     e_pass = sum(1 for c in (cover_e1, cover_e2) if c is not None and c >= 1.0)
     s7 = 4 if e_pass >= 2 else 2 if e_pass == 1 else 0
     sc("分红可持续性压力测试", "极端情景覆盖", s7, 4,
-       "可测算 2 条：市场化电价再降 20%% 覆盖 %s 倍；煤价回近 10 年高点（%s 元/吨）覆盖 %s 倍；"
+       "可测算 2 条：市场化电价再降 20%% 覆盖 %s 倍；煤价回当期可见样本最高点（%s 元/吨，%s）覆盖 %s 倍；"
        "容量电价下调 50%%、碳成本显性化因未披露基数按缺口不测算（达标 %d/2）"
-       % (cover_e1, coal_hi, cover_e2, e_pass))
+       % (cover_e1, coal_hi, "%d–%d" % (min(coal_p), max(coal_p)) if coal_p else "缺失", cover_e2, e_pass))
     halving = any(v <= -0.50 for y, v in dps_yoy if y not in COAL_CYCLE_DROP_YEARS)
-    s8 = 0 if (gap_10y or halving) else (1 if drops else 3)
+    # 10.0 维度二：无断档且无腰斩得 3 分；有单年下降 >30% 但未断档得 1 分；有断档得 0 分
+    s8 = 0 if gap_10y else (1 if (drops or halving) else 3)
     sc("分红可持续性压力测试", "火电历史节点无断档", s8, 3,
        "火电节点 2008/2011-2012/2018/2021-2022 均连续分红、无常规股息腰斩；"
        "近 10 年分红断档=%s、非周期腰斩=%s；剔除煤价/电价周期年份 %s 后 >30%% 单年降幅 %s"
@@ -913,9 +970,11 @@ def build(price_date=None, use_consensus=True):
          3 if (ocf_ni5 is not None and ocf_ni5 >= 1.2) else \
          1 if (ocf_ni5 is not None and ocf_ni5 >= 1.0) else 0
     sc("现金流与利润含金量", "经营现金流/净利润", s9, 4,
-       "近 5 年均值 %s（FY%d %s）；参股型判定：权益法投资收益/归母净利 %s%% ≤50%%，按普通发电公司口径"
-       % (ocf_ni5, FY, annual.get(FY, {}).get("ocf_ni"),
-          "%.2f" % (joint_ratio * 100) if joint_ratio is not None else "缺失"))
+       "近 5 年均值 %s（FY%d %s）；参股型判定：权益法投资收益/归母净利 %s%%（%s）"
+       % (_r(ocf_ni5, 3), FY, annual.get(FY, {}).get("ocf_ni"),
+          "%.2f" % (joint_ratio * 100) if joint_ratio is not None else "缺失",
+          "≤50%，按普通发电公司口径" if not is_holding else
+          ">50%，参股型应加实际收到联营分红（未披露，按缺口保守用 OCF 口径）"))
     s10 = 7 if (cover_maint_eff is not None and cover_maint_eff >= 2.5) else \
           6 if (cover_maint_eff is not None and cover_maint_eff >= 2.0) else \
           5 if (cover_maint_eff is not None and cover_maint_eff >= 1.5) else \
@@ -933,8 +992,13 @@ def build(price_date=None, use_consensus=True):
     sc("现金流与利润含金量", "建设性资本开支效率", 0, 2,
        "在建项目单位造价未披露，按缺口 0 分（FY%d 资本开支 %s 亿元，含基建 %s 亿元）"
        % (FY, annual.get(FY, {}).get("capex_yi"), construction_capex_yi if construction_capex_yi is not None else "未取得"))
-    sc("现金流与利润含金量", "补贴应收与收入质量", 0, 2,
-       "年报未单列可再生能源补贴应收余额，无法核对 <10%/10-30% 门槛，按缺口 0 分")
+    subsidy_rev_pct = _pct(subsidy_ar, annual.get(FY, {}).get("rev_yi"), 2) if subsidy_ar is not None else None
+    s11 = 0 if subsidy_rev_pct is None else \
+          2 if subsidy_rev_pct < 10 else 1 if subsidy_rev_pct <= 30 else 0
+    sc("现金流与利润含金量", "补贴应收与收入质量", s11, 2,
+       ("补贴应收/营收 %s%%（<10%% 得 2 分、10%%–30%% 得 1 分、>30%% 得 0 分）" % subsidy_rev_pct)
+       if subsidy_rev_pct is not None else
+       "年报未单列可再生能源补贴应收余额，无法核对 <10%/10-30% 门槛，按缺口 0 分（无补贴业务的公司披露为 0 时直接得 2 分）")
 
     # 维度四 10 分（9.0.3 4-0 混合公司 ROE 合格线/扣分线按加权，利用小时按电源分别比较）
     s12 = 5 if (roe_norm is not None and roe_norm >= ROE_PASS_MIX) else \
@@ -964,7 +1028,9 @@ def build(price_date=None, use_consensus=True):
     th_h_dir = (th_hours.get(FY) or 0) - (th_hours.get(FY - 1) or 0) if FY in th_hours and FY - 1 in th_hours else None
     p_dir = (sell_p.get(FY) or 0) - (sell_p.get(FY - 1) or 0) if FY in sell_p and FY - 1 in sell_p else None
     pos = sum(1 for v in (th_h_dir, p_dir) if v is not None and v >= 0)
-    s15 = 2 if pos == 2 else 1 if pos == 1 else 0
+    neg = sum(1 for v in (th_h_dir, p_dir) if v is not None and v < 0)
+    # 两项均负得 0 分；一正一负得 1 分；两项均缺失时按缺口保守给 1 分，不把缺失当负
+    s15 = 2 if pos == 2 else 1 if (pos == 1 or (pos + neg) == 0) else 0
     sc("成长性", "主业增长（火电：利用小时与电价）", s15, 2,
        "FY%d 火电利用小时同比 %s 小时、售电单价同比 %s 元/千千瓦时；装机增长不加分"
        % (FY, _r(th_h_dir, 0), _r(p_dir, 2)))
@@ -1108,12 +1174,25 @@ def build(price_date=None, use_consensus=True):
 
     buy_price = _r(buy_price, 2) if buy_price is not None else None
 
+    # 10.0b / 10.3 / 10.1：质量分先决定「计划金额上限」档位，再按降档台账逐档下移上限；
+    # 上限最高档降一档档数不变（仍 6 档），最低档（质量 48–55）降一档 → 不建仓（0 档、不留挂单，但不剔除）。
+    # 全程不展示任何金额字样。
+    amt_tier = 0 if quality < 48 else 1 if quality < 56 else 2 if quality < 64 else 3 if quality < 72 else 4
+    eff_tier = max(0, amt_tier - down_n)
+    tranche_n = {0: 0, 1: 4, 2: 5, 3: 6, 4: 6}[eff_tier]
+    downgraded_out = bool(eff_tier == 0 and not terminated and not quality_fail and not growth_stock)
+    if downgraded_out and buy_price is not None:
+        buy_price = None
+        can_buy = False
+        buy_items[-1]["got"] = 0
+        buy_items[-1]["why"] = "降档后暂不挂单，估值分 0 分"
+        buy_score = sum(i["got"] for i in buy_items)
+        no_buy_reason = "10.1 降档台账累计降 %d 档，质量分 %d 对应上限降至不建仓（不剔除）" % (down_n, quality)
+
     # 分档价格（10.3：按自身波动定档距、按质量分对应档数，不展示任何计划金额）
     # 档距 = max(近 1 年年化波动率/100 × 0.5, 0.06)；波动 >40% 必须按该波动放宽，不设 15% 上限
     step = (vol_1y / 100.0 * 0.5) if (vol_1y is not None and vol_1y > 40) \
         else max(0.06, min(0.15, (vol_1y or 25) / 100.0 * 0.5))
-    tranche_n = 4 if quality < 56 else 5 if quality < 64 else 6
-    tranche_n = max(1, tranche_n - down_n)   # 10.1 台账降档（累计≤3），不展示金额
     tranches = []
     if buy_price is not None and not terminated and not quality_fail and not growth_stock and not no_order_c:
         base_p = price if can_buy else buy_price
@@ -1132,7 +1211,8 @@ def build(price_date=None, use_consensus=True):
                 "质量分不足 48，剔除" if quality_fail else
                 "成长股，不进收息池" if growth_stock else
                 "现价不高于可建仓价，可按最小一笔建仓" if can_buy else
-                ("当前分红政策下无够得着的买价，不留挂单" if no_order_c else
+                ("10.1 降档后上限降至不建仓，暂不挂单（不剔除）" if downgraded_out else
+                 "当前分红政策下无够得着的买价，不留挂单" if no_order_c else
                  "现价高于可建仓价，等待（不剔除）"))
     tone = "bad" if (terminated or quality_fail or growth_stock) else "good" if can_buy else "wait"
 
@@ -1204,8 +1284,9 @@ def build(price_date=None, use_consensus=True):
                 "供电煤耗与长协煤覆盖率未披露，无法按 9.0.1 逐年倒推平水年 ROE，逐年列示扣非口径作参照"},
         {"item": "近 10 年入炉标煤价与重组后 PB 倍数样本",
          "why": "入炉标煤价仅取得当期可见 %d 个年度（%s），0.2-3 的「近 10 年 20 分位以下」按可见样本最低点保守判定；"
-                "重组后 PB 倍数样本 %d 日（不足 5 年），按 9.0.1 标「样本短」并降一档"
-                % (len(coal_p), "%d–%d" % (min(coal_p), max(coal_p)) if coal_p else "无", len(pb10))},
+                "PB 倍数剔除 2021 年前旧体制年份%s，样本 %d 日（不足 3 年标「样本短」、不足 5 年按 9.0.1 降一档）"
+                % (len(coal_p), "%d–%d" % (min(coal_p), max(coal_p)) if coal_p else "无",
+                   ("、重组后重置至 %s 起" % fetch.RESTRUCTURE_NOTICE) if restructured else "", len(pb10))},
     ]
     if dps_est_note:
         gaps.append({"item": "全年 DPS 归属", "why": dps_est_note})
@@ -1215,7 +1296,7 @@ def build(price_date=None, use_consensus=True):
         "重组处理：2025-12-31 完成同一控制下风电资产收购及配套募资（%s 公告），主导电源未变 → 股息率窗口不重置；"
         "PB 倍数按 9.0.1 重置至 %s 起，样本不足 3 年标「样本短」。" % (restruct_anns, fetch.RESTRUCTURE_NOTICE)
         if restructured else
-        "重组处理：当期未见同一控制下风电资产收购/配套募资公告；PB 倍数按 9.0.1 近 10 年窗口计算。")
+        "重组处理：当期未见同一控制下风电资产收购/配套募资公告；PB 倍数按 9.0.1 剔除 2021 年前旧体制年份后计算。")
     cons_note = ("一致预期为 %s 抓取快照（≥3 家机构）。" % CONSENSUS_ASOF if cons_valid
                  else "一致预期当期未取得或不足 3 家机构，不使用。")
     coal_bottom_note = (
@@ -1239,11 +1320,12 @@ def build(price_date=None, use_consensus=True):
            DEBT_LO_MIX, DEBT_HI_MIX, div_base),
         coal_bottom_note,
         "%s" % ev_note,
-        ("PB 锚样本短：重组后 %d 个交易日（不足 5 年），可建仓价可信度较低，按 9.0.1 档数降一档。"
-         % len(pb10)) if pb_sample_short else "PB 锚样本满足两窗口要求，无需样本短降档。",
-        ("档距口径：近 1 年年化波动 %.2f%% > 40%%，按 10.3 以波动 ×0.5 放宽至 %.2f；"
-         "低于挂单下沿的档取消。" % (vol_1y, step)) if (vol_1y is not None and vol_1y > 40) else
-        ("档距口径：近 1 年年化波动 %s%%，按 10.3 取 %.2f；低于挂单下沿的档取消。" % (vol_1y, step)),
+        ("PB 锚样本短：可见 %d 个交易日%s，可建仓价可信度较低，按 9.0.1 上限档位降一档（非档数减 1）。"
+         % (len(pb10), ("（不足 3 年标样本短、不足 5 年降一档）" if pb_sample_short_3y else "（不足 5 年降一档）")))
+        if pb_sample_short else "PB 锚样本满足两窗口要求，无需样本短降档。",
+        ("档距口径：近 1 年年化波动 %.2f%% > 40%%，按 10.3 以波动 ×0.5 放宽至每档下移 %.1f%%；"
+         "低于挂单下沿的档取消。" % (vol_1y, step * 100)) if (vol_1y is not None and vol_1y > 40) else
+        ("档距口径：近 1 年年化波动 %s%%，按 10.3 取每档下移 %.1f%%；低于挂单下沿的档取消。" % (vol_1y, step * 100)),
     ]
 
     ann_recent = [{"d": a["d"], "t": a["t"]} for a in anns[:20]]
@@ -1276,10 +1358,11 @@ def build(price_date=None, use_consensus=True):
          "detail": "九行表触发 %d 项（%s）；%s"
          % (len(growth_triggers), "；".join(growth_triggers) if growth_triggers else "无",
             "≥3 项直接否决" if growth_veto else "价值陷阱剔除" if value_trap else
-            "2 项降一档（档数减 1）" if growth_downgrade else "无触发")},
+            "2 项降一档（上限档位下移一档）" if growth_downgrade else "无触发")},
         {"k": "10.1 降档台账", "hit": down_n > 0,
-         "detail": "累计降 %d 档（上限 3 档）：%s"
-         % (down_n, "；".join("%s %s（%s）" % (d["k"], d["fact"], d["category"]) for d in downgrades) or "无")},
+         "detail": "质量分对应上限档位 %d → %d，累计降 %d 档（上限 3 档），实际档数 %d：%s"
+         % (amt_tier, eff_tier, down_n, tranche_n,
+            "；".join("%s %s（%s）" % (d["k"], d["fact"], d["category"]) for d in downgrades) or "无")},
     ]
 
     return {
@@ -1314,9 +1397,11 @@ def build(price_date=None, use_consensus=True):
             "quality": quality, "quality_raw": quality_raw, "quality_max": 80,
             "buy_score": buy_score, "buy_max": 20,
             "can_buy": can_buy, "buy_price": buy_price,
+            "downgraded_out": downgraded_out, "amt_tier": amt_tier, "eff_tier": eff_tier, "down_n": down_n,
             "warnings": [g["item"] for g in gaps[:4]],
         },
-        "checks": {"terminations": terminations, "gates": gates, "supplements": [], "downgrades": downgrades},
+        "checks": {"terminations": terminations, "gates": gates, "supplements": [],
+                   "downgrades": downgrades, "down_n": down_n, "amt_tier": amt_tier, "eff_tier": eff_tier},
         "core": core,
         "dividend": {
             "fy": dps_latest_fy, "dps_latest": _r(dps_latest, 4),
@@ -1351,6 +1436,7 @@ def build(price_date=None, use_consensus=True):
                 "main_coal_up_pct": 30, "longterm_ratio_note": "长协率未披露，缺口保守上界按入炉煤价全额随市场煤，不另叠加长协<60%降档",
                 "shock_main": _r(shock_main, 2), "cover_main": _r(cover_main, 3),
                 "shock_sub": _r(shock_sub, 2), "cover_sub": _r(cover_sub, 3),
+                "sub_qty_scope": qty_sub_scope,
                 "shock_e1": _r(shock_e1, 2), "cover_e1": _r(cover_e1, 3),
                 "coal_hi": coal_hi, "coal_now": coal_now, "shock_e2": _r(shock_e2, 2), "cover_e2": _r(cover_e2, 3),
                 "fuel_yi": fuel_yi, "fuel_src": fuel_src,
@@ -1363,6 +1449,8 @@ def build(price_date=None, use_consensus=True):
             "pb_anchor": _r(pb_anchor, 2), "pb_sample_note": pb_sample_note, "pb_sample_n": len(pb10),
             "dy_med10": _r(dy_med10, 4), "dy_med5": _r(dy_med5, 4), "dy_used": _r(dy_used, 4),
             "dy_n": len(dy10), "div_anchor": _r(div_anchor, 2),
+            "zero_div_years": zero_drop, "dy_zero_ratio_bad": dy_zero_ratio_bad,
+            "pb_pct_rank": pb_pct_rank, "pb_start": pb_start,
             "ev_anchor": None, "ev_note": ev_note,
             "p_thermal": _r(p_thermal, 2), "p_renew": _r(p_renew, 2),
             "w_th": _r(w_th, 4), "w_rn": _r(w_rn, 4),
