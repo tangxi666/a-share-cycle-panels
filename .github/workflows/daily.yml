@@ -71,6 +71,7 @@ jobs:
             panels/lirui/cache
             panels/dongeejiao/cache
             panels/yili/cache
+            panels/mengdian/cache
             panels/dividend/data
           key: panel-cache-${{ github.run_id }}
           restore-keys: |
